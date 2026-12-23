@@ -40,6 +40,20 @@
 
   "courses": [
     {
+      "title": "Build an MCP server",
+      "provider": "Claude Academy",
+      "completed": "2026-12-23",
+      "badge": "build-an-mcp-server.webp",
+      "verify": "https://academy.claude.com/verify/12f963ef3c150f8f29d3c9551be567d3"
+    },
+    {
+      "title": "Tool use with the Messages API",
+      "provider": "Claude Academy",
+      "completed": "2026-12-23",
+      "badge": "tool-use-with-the-messages-api.webp",
+      "verify": "https://academy.claude.com/verify/02ab8f8107304eaa215a8d0b25780798"
+    },
+    {
       "title": "Claude Platform 101",
       "provider": "Claude Academy",
       "completed": "2026-12-23",
