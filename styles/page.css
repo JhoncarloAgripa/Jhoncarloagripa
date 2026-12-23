@@ -337,6 +337,8 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 @media (min-width: 43.01rem) { .email { font-size: min(5.26vw, 14vh); } } /* from margin to margin, like the name */
 @media (hover: hover) { .email:hover { color: var(--light-near); } }
 
+.privacy { flex: 0 0 100%; color: var(--ink-soft); font-size: 1rem; line-height: 1.45; text-wrap: balance; } /* a row of its own, below everything */
+
 /* Two labels share one place, so the button keeps its size when it confirms. */
 #copy-email span { grid-area: 1 / 1; transition: opacity 200ms, transform 300ms var(--rise); }
 #copy-email:not(.copied) span:last-child { opacity: 0; transform: translateY(0.6em); }

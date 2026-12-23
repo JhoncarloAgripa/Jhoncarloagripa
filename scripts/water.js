@@ -5,7 +5,7 @@
   "use strict";
 
   const RINGS = 6; // rings on the water at the same time
-  const BLOCKS = 5; // blocks of text on one shore, at most
+  const BLOCKS = 6; // blocks of text on one shore, at most
 
   const VERTEX = `
     attribute vec2 corner;
