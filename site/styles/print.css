@@ -35,7 +35,7 @@ h1 span { display: inline; }
 .about { order: 2; display: block; margin-top: 5mm; }
 .credentials { order: 3; }
 .skills { order: 4; }
-.statement { display: none; }
+.statement { max-width: none; font-size: inherit; font-weight: inherit; letter-spacing: 0; line-height: inherit; }
 .background { display: block; max-width: none; }
 .facts { grid-template-columns: max-content 1fr max-content 1fr; gap: 0.6mm 5mm; margin-top: 2mm; }
 .portrait { position: absolute; top: 0; right: 0; width: 27mm; border-radius: 1.5mm; background: #e4eee9; -webkit-mask: none; mask: none; overflow: hidden; }

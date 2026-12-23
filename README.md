@@ -29,7 +29,7 @@ Run `node --test "tools/*.test.mjs"` to check the whole site.
 Good to know:
 
 - Dates are written as `2026-12-31`. If the year is not known, `12-31` works too.
-- A new course needs its badge as a `.webp` picture in `site/assets/badges/`.
+- A new course needs its badge as a `.webp` picture in `site/assets/badges/`: the whole certificate, 720 by 491.
 - `index.html`, `_headers` and the CV in `site/` are made by the build, so changes made there by hand are lost.
 
 ## Change the look
@@ -52,7 +52,7 @@ the parts. It needs the Figma desktop app.
 
 The plugin adds two pages, "Screens" and "Design system", and leaves everything else in the file alone. To draw the design
 again after a change, build, delete those two pages and run it once more. The pictures in `figma/pictures/` are
-snapshots of the site, so a new course shows a plain disc until its badge is saved there as a `.png`.
+snapshots of the site, so a new course shows a plain box until its badge is saved there as a `.png`.
 
 ## Publish
 

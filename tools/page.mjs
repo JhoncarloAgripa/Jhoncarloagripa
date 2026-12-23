@@ -91,7 +91,7 @@ const experience = (jobs) => html`
       </div>`;
 
 const course = ({ title, badge, verify }) => html`<li id="${slug(title)}">
-                <img src="assets/badges/${badge}" width="400" height="400" alt="" loading="lazy" decoding="async">
+                <img src="assets/badges/${badge}" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>${title}</h4>
                 <a class="link" href="${verify}" aria-label="Verify badge: ${title}">Verify badge</a>
               </li>

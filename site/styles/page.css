@@ -220,10 +220,11 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 }
 .duties, .other-skill ul { display: grid; gap: 0.35rem var(--gap); }
 
+.course-ledger { --badge: min(9rem, 34vw); } /* the width of a certificate */
 .courses li {
   position: relative;
   display: grid;
-  grid-template-columns: 4.5rem 1fr;
+  grid-template-columns: var(--badge) 1fr;
   align-items: center;
   column-gap: 1.25rem;
   padding-block: 0.9rem;
@@ -243,7 +244,7 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   .entries, .ledger h3 + ul { grid-column: 4 / -1; }
   .duties { grid-template-columns: repeat(2, 1fr); }
   .other-skill ul { grid-template-columns: repeat(3, 1fr); }
-  .courses li { grid-template-columns: 4.5rem 1fr auto; }
+  .courses li { grid-template-columns: var(--badge) 1fr auto; }
   .courses img { grid-row: auto; }
   .courses h4, .courses .link { align-self: center; }
 }
@@ -255,9 +256,9 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   .ledger h4 { margin-top: -0.1em; } /* sits on the same line as its date */
   .courses h4 { margin: 0; }
   .courses { margin-top: -0.9rem; }
-  /* Level with the middle of the first badge: half its height, less half a line of text. */
-  .course-ledger h3 { padding-top: calc(2.25rem - 0.7em); }
-  .course-ledger .when { padding-top: calc(2.25rem - 0.775em); }
+  /* Level with the middle of the first badge: half its height (0.341 of its width), less half a line of text. */
+  .course-ledger h3 { padding-top: calc(var(--badge) * 0.341 - 0.7em); }
+  .course-ledger .when { padding-top: calc(var(--badge) * 0.341 - 0.775em); }
 }
 
 /* Skills: the main strength is set large, the rest stays quiet.
