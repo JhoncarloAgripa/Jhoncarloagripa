@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- A J for Jhoncarlo: the stem is a light over the water, the hook is its reflection. -->
+  <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop stop-color="#178a62" stop-opacity=".85"/><stop offset="1" stop-color="#178a62" stop-opacity="0"/></radialGradient>
+  <linearGradient id="light" x2="0" y2="1"><stop stop-color="#46e0a0"/><stop offset=".65" stop-color="#b9ffe2"/><stop offset="1" stop-color="#5fe9b0"/></linearGradient>
+  <clipPath id="ripples"><path d="M0 20.200h32v2.300H0zM0 23.300h32v2.200H0zM0 26.300h32v3H0z"/></clipPath>
+  <rect width="32" height="32" rx="7" fill="#020806"/>
+  <ellipse cx="19.500" cy="12" rx="9" ry="13" fill="url(#glow)"/>
+  <path d="M3 19.200h26" stroke="#2b8f69" stroke-width="1"/>
+  <path d="M19.500 2.500c1.500 4 2.200 9 2.200 16.700h-4.400c0-7.700.7-12.700 2.200-16.700z" fill="url(#light)"/>
+  <path clip-path="url(#ripples)" d="M19.500 19c0 5.500-2 8-5.300 8-3 0-4.700-1.800-4.900-5" fill="none" stroke="#46e0a0" stroke-width="4.200"/>
+</svg>

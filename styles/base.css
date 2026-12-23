@@ -1,0 +1,118 @@
+/* The basics every part of the page shares: font, colours, spacing and plain elements. */
+
+@font-face {
+  font-family: "Commissioner";
+  src: url("../assets/fonts/commissioner.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Night water, and the light on it */
+  --night: #020806;
+  --line: #1c4636;
+  --link-line: #6fae93;
+  --ink: #e9f7f0;
+  --ink-soft: #a6cab8;
+  --light: #46e0a0; /* only for the main action and for where you are */
+  --light-near: #82f2c5; /* pointed at */
+  --light-pressed: #2fc088;
+  --on-light: #02150d;
+
+  /* The gutter also clears the notch when a phone is held sideways. */
+  --gutter: max(clamp(1.25rem, 4.6vw, 5.5rem), env(safe-area-inset-left), env(safe-area-inset-right));
+  --gap: clamp(1rem, 2vw, 2rem);
+  --breath: clamp(6.5rem, 13vw, 12rem);
+
+  --rise: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-padding-top: 5.5rem;
+  background: var(--night);
+  scrollbar-color: #2b6a51 var(--night);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 clamp(1.125rem, 0.9rem + 0.25vw, 1.375rem)/1.55 "Commissioner", "Gill Sans", "Trebuchet MS", sans-serif;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, h4, p, ul, dl, dd { margin: 0; }
+h1, h2, h3, h4 { line-height: 1.1; text-wrap: balance; }
+/* No word is left alone on the last line. */
+p { text-wrap: pretty; }
+li, dd { text-wrap: balance; }
+ul { padding: 0; list-style: none; }
+img { display: block; max-width: 100%; height: auto; }
+[hidden] { display: none !important; }
+
+::selection { background: var(--light); color: var(--on-light); }
+:focus-visible { outline: 2px solid var(--light-near); outline-offset: 5px; border-radius: 3px; }
+main:focus { outline: none; }
+
+.link {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-color: var(--link-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.32em;
+  transition: text-decoration-color 200ms, color 200ms;
+}
+.link:active { color: var(--light-near); }
+
+.button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 3.5rem;
+  padding: 0.5rem 1.9rem 0.6rem;
+  border: 2px solid transparent; /* Windows high contrast hides the fill and shows this instead */
+  border-radius: 999px;
+  background: var(--light);
+  color: var(--on-light);
+  font: inherit;
+  font-weight: 620;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 200ms, transform 200ms var(--rise);
+}
+.button:active { background: var(--light-pressed); transform: scale(0.97); }
+
+@media (hover: hover) {
+  .link:hover { text-decoration-color: var(--light); color: var(--light-near); }
+  .button:hover { background: var(--light-near); }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 20;
+  top: 0.75rem;
+  left: var(--gutter);
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-light);
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+
+.paper-only { display: none; }
