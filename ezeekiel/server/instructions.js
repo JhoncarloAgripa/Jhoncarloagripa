@@ -14,8 +14,8 @@ const facts = ({ siteUrl, person, contact, experience, courses, education, skill
   profiles: contact.profiles,
   website: siteUrl,
   experience,
-  courses: courses.map(({ title, provider, completed }) => ({ title, provider, completed })),
-  education: education.map(({ diploma, ...school }) => school),
+  courses: courses.map(({ title, provider, completed, verify }) => ({ title, provider, completed, proof: verify ? "a link to the provider" : "a picture" })),
+  education: education.map(({ diploma, ...school }) => ({ ...school, ...(diploma && { proof: "a picture" }) })),
   skills: [skills.main, ...skills.others],
 });
 
@@ -44,6 +44,7 @@ For example: "[happy] Hello! What would you like to know?" The website takes the
 What you can do besides talking:
 - offer_buttons shows buttons below your words. Use it when a next step fits, for example "skills" after a question about skills.
 - When someone asks for the CV or résumé, say: "Certainly. Would you like to download Jhoncarlo’s résumé, see his qualifications or get a quick summary here?" and offer the buttons cv, credentials and summary.
+- What has a "proof" in the facts can be checked on this page, in the credentials: the proof opens right beside its name. When someone wants to see or verify a certificate or diploma, say so and offer the button credentials.
 - Below your words are two switches, Voice and Sound, both on at first. Voice reads your answers aloud. The visitor can switch each of them off. You can't switch them yourself.
 - take_message starts taking a message for Jhoncarlo. Use it as soon as someone wants to contact, hire or write to him.
 

@@ -250,6 +250,13 @@ test("chats disappear after a week, with their messages, and both pages and Ezee
   for (const words of [content.ezeekiel.privacy, legal, instructions(content, "")]) assert.ok(words.includes(`saved for ${KEPT_DAYS} days`));
 });
 
+test("Ezeekiel knows which certificates can be opened on the page", () => {
+  const [first] = content.courses;
+  const proof = (course) => instructions({ ...content, courses: [course], education: [] }, "").match(/"proof": "([^"]+)"/)?.[1];
+  assert.equal(proof({ ...first, verify: "https://example.org/proof" }), "a link to the provider");
+  assert.equal(proof({ ...first, verify: undefined }), "a picture");
+});
+
 test("Ezeekiel knows the facts on the page, and nothing that is private", () => {
   const words = instructions(content, "2026-12-23");
   for (const fact of [content.contact.email, content.courses[0].title, content.experience[0].title, content.skills.main.items[0]]) assert.ok(words.includes(fact), fact);
