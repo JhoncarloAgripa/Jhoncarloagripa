@@ -1,0 +1,11 @@
+{
+  "name": "portfolio",
+  "private": true,
+  "type": "module",
+  "description": "A one-page portfolio, built from content/portfolio.json without any dependencies.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test \"tools/*.test.mjs\""
+  },
+  "engines": { "node": ">=22" }
+}

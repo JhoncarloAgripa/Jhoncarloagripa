@@ -1,0 +1,353 @@
+/* The page from top to bottom: reading light, menu, opening, credentials, skills, about, contact. */
+
+/* Reading light
+   The section being read has its own light, which shines down the page from its link in the menu
+   (scripts/page.js moves it). The two shorelines have the water instead.
+   ---------------------------------------------------------------- */
+body::before,
+.site-header::after { /* the same light again, on the menu's shade, so the menu leaves no dark band */
+  content: "";
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  background:
+    radial-gradient(3% 74% at 40% 0, rgb(53 220 156 / 0.10), transparent),
+    radial-gradient(2.2% 92% at 50% 0, rgb(53 220 156 / 0.24), transparent),
+    radial-gradient(2.6% 66% at 59% 0, rgb(53 220 156 / 0.08), transparent),
+    radial-gradient(48% 86% at 50% 0, rgb(18 128 90 / 0.40), transparent);
+  background-size: 100vw 100vh;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transform: translateX(calc(var(--reading-x, 50vw) - 50vw));
+  transition: transform 1.4s var(--rise), opacity 900ms;
+  pointer-events: none;
+}
+body::before { position: fixed; z-index: -2; height: 100vh; }
+[data-reading]:not([data-reading="contact"]) body::before,
+[data-reading]:not([data-reading="contact"]) .site-header::after { opacity: 1; }
+
+/* Menu
+   ---------------------------------------------------------------- */
+.site-header {
+  position: fixed;
+  z-index: 10;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: clamp(0.5rem, 1.2vw, 1.25rem) var(--gutter);
+}
+.site-header::before { /* the shade: keeps the menu readable while the page passes behind it */
+  content: "";
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  background: var(--night);
+  transition: opacity 400ms;
+  pointer-events: none;
+}
+.site-header::before,
+.site-header::after {
+  position: absolute;
+  height: calc(100% + 2.5rem);
+  -webkit-mask-image: var(--shade);
+  mask-image: var(--shade);
+  --shade: linear-gradient(#000 45%, rgb(0 0 0 / 0.8) 58%, rgb(0 0 0 / 0.28) 80%, transparent);
+}
+.at-top .site-header::before { opacity: 0; }
+.site-header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.site-header nav { display: flex; gap: clamp(1.5rem, 7.6vw, 9rem); margin-left: auto; }
+
+.site-name { font-weight: 560; white-space: nowrap; transition: opacity 300ms, visibility 300ms; }
+.name-in-view .site-name { visibility: hidden; opacity: 0; }
+
+/* A short light hangs from the link of the section being read. */
+.site-header nav a { position: relative; justify-content: center; min-width: 2.75rem; }
+.site-header nav a::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 0.6rem);
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 1.5rem;
+  background: linear-gradient(var(--light), transparent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 500ms var(--rise);
+}
+.site-header nav a[aria-current]::after { transform: none; }
+@media (hover: hover) { .site-header nav a:hover::after { transform: none; } }
+
+@media (max-width: 43rem) {
+  .site-header .site-name { display: none; } /* there is no room for it beside four links */
+  .site-header nav { flex: 1; justify-content: space-between; gap: 0; font-size: clamp(0.875rem, 4.6vw, 1.125rem); }
+}
+/* Large text on a small screen: a menu that follows along would cover too much. */
+@media (max-width: 18rem), (max-height: 19rem) { .site-header { position: absolute; } }
+
+/* The shoreline: the opening and Contact share one scene, with words standing on the water
+   ---------------------------------------------------------------- */
+.shore {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh; /* the visible height, whatever a phone's address bar is doing */
+  padding-inline: var(--gutter);
+}
+/* The sky takes the free space, up to 63% of the screen. On short screens it gives way, so the buttons fit. */
+.standing {
+  position: relative;
+  flex: 9999 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: min-content;
+  padding-top: 5rem; /* room for the menu */
+  max-height: 63vh;
+  max-height: 63svh;
+}
+
+.water {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.opening .water { height: 122%; } /* the light sinks past the edge, into the next section */
+
+/* A still picture of the same scene, for browsers without scripts or WebGL. */
+.still-water .standing::before, .still-water .shallows::after { content: ""; }
+@media (scripting: none) { .standing::before, .shallows::after { content: ""; } }
+.standing::before, .shallows::after { position: absolute; z-index: -1; inset: 0 calc(var(--gutter) * -1); }
+.standing::before { /* the sky, down to the line the words stand on */
+  --glow: rgb(53 220 156 / 0.62), rgb(53 220 156 / 0.16) 45%, transparent;
+  bottom: 1.6vw;
+  background:
+    radial-gradient(1.1rem 44% at var(--light-1, 58%) 56%, var(--glow)),
+    radial-gradient(1rem 36% at var(--light-2, 70.5%) 64%, var(--glow)),
+    radial-gradient(1.2rem 46% at var(--light-3, 81.4%) 54%, var(--glow)),
+    radial-gradient(1.1rem 48% at var(--light-4, 93%) 52%, var(--glow)),
+    radial-gradient(42% 60% at 80% 100%, #0c4a34, transparent),
+    radial-gradient(36% 62% at 97% 12%, #0a3d2b, transparent);
+}
+.standing > *, .shallows > * { width: fit-content; } /* water.js dims the light behind these boxes, so they hug their words */
+.shallows::after { /* the water */
+  top: -1.6vw;
+  background: radial-gradient(45% 60% at 78% 0, #0d5038, transparent);
+}
+@media (max-width: 43rem) { .shore { --light-1: 17%; --light-2: 43%; --light-3: 63%; --light-4: 86%; } }
+
+h1 {
+  margin-left: -0.03em; /* the hook of the J lines up with the text below */
+  font-size: min(8.2vw, 19vh); /* the name runs from one margin to the other */
+  font-weight: 480;
+  letter-spacing: -0.022em;
+  line-height: 1;
+  white-space: nowrap;
+}
+@media (max-width: 43rem), (max-aspect-ratio: 1/1) {
+  h1 { font-size: min(18.4vw, 10.6vh, 8.5rem); line-height: 0.94; }
+  h1 span { display: block; }
+}
+main > section { scroll-margin-top: -5.5rem; } /* a section already starts with room for the menu */
+
+/* What lies just below the waterline. */
+.shallows {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.75rem 3rem;
+  padding-block: clamp(3.5rem, 11vh, 7rem) clamp(1.75rem, 6vh, 4rem);
+}
+.lead { max-width: 21em; font-size: clamp(1.3125rem, 2.1vw, 1.9rem); line-height: 1.3; text-wrap: balance; }
+@media (max-width: 43rem), (max-aspect-ratio: 1/1) { .lead { font-size: clamp(1.1875rem, 5.4vw, 1.9rem); } }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2.25rem; margin-left: auto; }
+.actions .link { display: inline-flex; align-items: center; min-height: 2.75rem; }
+@media (max-width: 43rem) {
+  .shallows { gap: 1.25rem; padding-block: clamp(2.75rem, 8vh, 7rem) clamp(1.25rem, 4vh, 4rem); }
+  .lead { max-width: none; }
+  .actions { flex: 1 1 100%; justify-content: space-between; gap: 0.5rem 1rem; }
+  .actions .link { font-size: clamp(1rem, 4.6vw, 1.125rem); }
+  .actions .button { flex: 1 1 100%; }
+}
+@media (max-height: 30rem) { /* a phone held sideways */
+  .standing { padding-top: 3.75rem; }
+  .shallows { gap: 0.5rem 2rem; padding-block: 2.5rem calc(1rem + env(safe-area-inset-bottom)); }
+  .lead { max-width: none; }
+}
+
+/* Credentials: one ruled ledger. What kind, when, what.
+   ---------------------------------------------------------------- */
+.credentials, .skills, .about { padding: var(--breath) var(--gutter) 0; }
+h2 { font-size: clamp(2.75rem, 5.6vw, 5.5rem); font-weight: 440; letter-spacing: -0.02em; }
+
+.ledger {
+  display: grid;
+  gap: 1.25rem var(--gap);
+  padding-block: 1.75rem 3.5rem;
+  border-top: 1px solid var(--line);
+}
+h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+.ledger h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
+.entries { display: grid; gap: 2.5rem; }
+.entry { display: grid; gap: 0.75rem var(--gap); scroll-margin-top: 1rem; }
+.when, .detail { color: var(--ink-soft); }
+.ledger h4 { font-size: clamp(1.375rem, 2vw, 1.75rem); font-weight: 540; line-height: 1.2; }
+.detail { margin-top: 0.35rem; max-width: 46ch; text-wrap: balance; }
+
+.highlight {
+  max-width: 25em;
+  margin-block: 1.75rem;
+  font-size: clamp(1.5rem, 2.5vw, 2.25rem);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.duties, .other-skill ul { display: grid; gap: 0.35rem var(--gap); }
+
+.courses li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  align-items: center;
+  column-gap: 1.25rem;
+  padding-block: 0.9rem;
+  scroll-margin-top: 1rem;
+}
+.courses li + li { border-top: 1px solid var(--line); }
+.courses img { grid-row: span 2; }
+.courses h4 { align-self: end; font-size: 1.1875rem; }
+.courses .link { justify-self: start; align-self: start; padding-block: 0.3rem; }
+.courses .link::after { content: ""; position: absolute; inset: 0; } /* the whole row opens the certificate */
+.courses li:target h4 { color: var(--light); }
+
+/* Tablets: what kind on the left, and each date above its title. */
+@media (min-width: 43.01rem) {
+  .ledger { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .ledger h3 { grid-column: span 3; }
+  .entries, .ledger h3 + ul { grid-column: 4 / -1; }
+  .duties { grid-template-columns: repeat(2, 1fr); }
+  .other-skill ul { grid-template-columns: repeat(3, 1fr); }
+  .courses li { grid-template-columns: 4.5rem 1fr auto; }
+  .courses img { grid-row: auto; }
+  .courses h4, .courses .link { align-self: center; }
+}
+/* Laptops and up: the dates get a column of their own. */
+@media (min-width: 68rem) {
+  .entry { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+  .when { grid-column: span 3; }
+  .what { grid-column: 4 / -1; }
+  .ledger h4 { margin-top: -0.1em; } /* sits on the same line as its date */
+  .courses h4 { margin: 0; }
+  .courses { margin-top: -0.9rem; }
+  /* Level with the middle of the first badge: half its height, less half a line of text. */
+  .course-ledger h3 { padding-top: calc(2.25rem - 0.7em); }
+  .course-ledger .when { padding-top: calc(2.25rem - 0.775em); }
+}
+
+/* Skills: the main strength is set large, the rest stays quiet.
+   ---------------------------------------------------------------- */
+.main-skill { padding-bottom: 5rem; }
+.main-skill li {
+  padding-left: 0.8em; /* a long skill that wraps stays one item */
+  text-indent: -0.8em;
+  font-size: clamp(1.25rem, 6.5vw, 2.75rem);
+  font-weight: 420;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.main-skill h3 { padding-top: 0.5rem; }
+.other-skill { padding-bottom: 1.75rem; }
+.other-skill ul { font-size: 1.25rem; }
+
+@media (min-width: 43.01rem) {
+  .main-skill li { font-size: clamp(2rem, 4.5vw, 4.5rem); }
+  .main-skill h3 { padding-right: var(--gap); } /* large letters need more room beside them */
+}
+
+/* About
+   ---------------------------------------------------------------- */
+.about { display: grid; gap: 3rem var(--gap); padding-bottom: var(--breath); }
+.statement { font-size: clamp(2rem, 4.5vw, 4.25rem); font-weight: 420; letter-spacing: -0.018em; line-height: 1.14; text-wrap: balance; }
+.background { display: grid; gap: 2rem; align-content: end; max-width: 34rem; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 2rem; }
+.facts dt { color: var(--ink-soft); }
+
+/* The same lights stand behind the portrait. The photo fades into the dark at its edges. */
+.portrait {
+  position: relative;
+  justify-self: end; /* under the light of its menu link */
+  width: min(72vw, 20rem);
+  background:
+    radial-gradient(1.4% 46% at 17% 47%, rgb(194 255 230 / 0.75), transparent),
+    radial-gradient(7% 48% at 17% 49%, rgb(53 220 156 / 0.75), transparent),
+    radial-gradient(1.2% 40% at 84% 42%, rgb(194 255 230 / 0.7), transparent),
+    radial-gradient(8% 46% at 84% 46%, rgb(53 220 156 / 0.8), transparent),
+    radial-gradient(4% 34% at 70% 36%, rgb(53 220 156 / 0.4), transparent),
+    radial-gradient(3% 30% at 31% 34%, rgb(53 220 156 / 0.35), transparent),
+    radial-gradient(50% 50% at 50% 52%, #0f6a4a, transparent);
+  -webkit-mask-image: linear-gradient(#000 70%, transparent 98%);
+  mask-image: linear-gradient(#000 70%, transparent 98%);
+}
+.portrait img {
+  width: 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+}
+
+@media (min-width: 43.01rem) {
+  .about { grid-template-columns: repeat(12, minmax(0, 1fr)); row-gap: 4.5rem; }
+  .statement { grid-column: 1 / 9; }
+  .portrait { grid-column: 9 / -1; grid-row: 1 / 3; align-self: end; width: clamp(15rem, 22vw, 27rem); }
+  .background { grid-column: 1 / 9; }
+}
+@media (min-width: 68rem) { .background { grid-column: 4 / 9; } }
+
+/* Contact: back on the shoreline, with the address standing on the water.
+   ---------------------------------------------------------------- */
+.contact .standing { padding-top: 7rem; }
+.contact h2 { font-size: clamp(2.25rem, 4vw, 3.75rem); }
+.standing p { margin-top: 0.75rem; font-size: 1.25rem; }
+.email {
+  margin: clamp(1.75rem, 8vh, 6rem) 0 0 -0.03em;
+  color: var(--ink);
+  font-size: min(7.2vw, 3rem);
+  font-weight: 480;
+  letter-spacing: -0.03em;
+  line-height: 1.24; /* on phones the address takes two lines, and selecting it must not cut any letter */
+  text-decoration: none;
+  transition: color 200ms;
+}
+@media (min-width: 43.01rem) { .email { font-size: min(5.26vw, 14vh); } } /* from margin to margin, like the name */
+@media (hover: hover) { .email:hover { color: var(--light-near); } }
+
+/* Two labels share one place, so the button keeps its size when it confirms. */
+#copy-email span { grid-area: 1 / 1; transition: opacity 200ms, transform 300ms var(--rise); }
+#copy-email:not(.copied) span:last-child { opacity: 0; transform: translateY(0.6em); }
+#copy-email.copied span:first-child { opacity: 0; transform: translateY(-0.6em); }
+
+/* Preferences
+   ---------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+/* High contrast: no lights behind the words, and no soft greys. */
+@media (prefers-contrast: more), (forced-colors: active) {
+  :root { --ink-soft: var(--ink); --line: var(--link-line); }
+  .water, .standing::before, .shallows::after { display: none; }
+}

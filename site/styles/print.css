@@ -1,0 +1,70 @@
+/* On paper the page becomes a plain CV on one sheet. tools/cv.mjs prints it to the PDF that visitors download. */
+
+@page { size: A4; margin: 15mm 17mm; }
+
+:root {
+  color-scheme: light;
+  --night: #fff;
+  --ink: #0b1a14;
+  --ink-soft: #41564c;
+  --line: #b9c9c1;
+}
+
+html, body { background: none; }
+body { font-size: 9.6pt; line-height: 1.45; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+body::before, .site-header, .skip-link, .water, .standing::before, .shallows::after, .actions, .copy-status, .contact { display: none !important; }
+
+.shore, .standing { display: block; min-height: 0; max-height: none; }
+/* Placed boxes would come last in the PDF's text, and hiring software often reads a CV in that order. */
+.shore, .standing, .shallows, .courses li { position: static; }
+.courses .link::after { content: none; }
+.shore, .standing, .credentials, .skills, .about { padding: 0; }
+main { display: flex; flex-direction: column; }
+
+/* The name, the sentence and how to reach me, with the portrait beside them */
+.opening { padding-right: 33mm; min-height: 33mm; }
+h1 { margin: 0; padding: 0; font-size: 25pt; font-weight: 560; letter-spacing: -0.015em; line-height: 1.1; }
+h1 span { display: inline; }
+.shallows { display: block; padding: 0; }
+.lead { max-width: none; margin-top: 1.5mm; font-size: 11.5pt; }
+.paper-only { display: block; margin-top: 2.5mm; color: var(--ink-soft); }
+.paper-only a { display: table; color: inherit; text-decoration: none; }
+
+/* About moves up, straight after the opening */
+.opening { order: 1; }
+.about { order: 2; display: block; margin-top: 5mm; }
+.credentials { order: 3; }
+.skills { order: 4; }
+.statement { display: none; }
+.background { display: block; max-width: none; }
+.facts { grid-template-columns: max-content 1fr max-content 1fr; gap: 0.6mm 5mm; margin-top: 2mm; }
+.portrait { position: absolute; top: 0; right: 0; width: 27mm; border-radius: 1.5mm; background: #e4eee9; -webkit-mask: none; mask: none; overflow: hidden; }
+.portrait img { -webkit-mask: none; mask: none; }
+
+h2 { margin: 7mm 0 0; padding-bottom: 1.5mm; font-size: 15pt; font-weight: 560; letter-spacing: 0; break-after: avoid; }
+h2 + .ledger { margin-top: 0; }
+.ledger { display: grid; grid-template-columns: 34mm 1fr; gap: 0 5mm; padding-block: 2.5mm; border-top: 0.25mm solid var(--line); }
+.ledger h3 { grid-column: 1; font-size: 9.6pt; line-height: 1.45; }
+.ledger h3 + ul, .entries { grid-column: 2; }
+.entries { gap: 2.5mm; }
+.entry { display: grid; grid-template-columns: 34mm 1fr; gap: 0 5mm; break-inside: avoid; }
+.when { grid-column: 1; line-height: 1.45; }
+.what { grid-column: 2; margin: 0; }
+.ledger h4 { margin: 0; font-size: 10.5pt; line-height: 1.35; }
+.detail { margin-top: 0; }
+.highlight { max-width: none; margin-block: 1.2mm; font-size: 9.6pt; line-height: 1.45; }
+/* Short lists read as one sentence, and a line never ends inside an entry. */
+.duties, .main-skill ul, .other-skill ul { display: block; font-size: inherit; }
+.duties li, .main-skill li, .other-skill li { display: inline-block; padding: 0; text-indent: 0; font-size: 9.6pt; font-weight: 400; letter-spacing: 0; line-height: 1.45; }
+.duties li:not(:last-child)::after, .main-skill li:not(:last-child)::after, .other-skill li:not(:last-child)::after { content: ","; }
+
+.course-ledger h3, .course-ledger .when { padding: 0; }
+.courses li { display: grid; grid-template-columns: 1fr auto; column-gap: 5mm; padding: 0; }
+.courses li + li { border: 0; }
+.courses img { display: none; }
+.courses h4 { align-self: baseline; font-size: 9.6pt; font-weight: 400; }
+.courses .link { align-self: baseline; padding: 0; }
+
+.main-skill, .other-skill { padding-block: 1.6mm; }
+.main-skill h3 { padding: 0; }
+.link { text-decoration-color: var(--line); }

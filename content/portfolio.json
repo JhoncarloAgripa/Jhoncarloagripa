@@ -1,0 +1,119 @@
+{
+  "siteUrl": "https://jhoncarloagripa.github.io/Jhoncarloagripa/",
+
+  "person": {
+    "name": "Jhoncarlo Astillero Agripa",
+    "lead": "I do tech and admin work, and I care about getting the details right.",
+    "summary": "Jhoncarlo does tech and admin work, and is open to freelance.",
+    "statement": "I’m interested in technology, careful with details and always keen to learn more.",
+    "background": "My background is in computer science. I adapt well to change, and I put real effort into whatever I take on.",
+    "basedIn": "Daet, Camarines Norte, Philippines",
+    "openTo": "Freelance, tech and admin work",
+    "languages": "English and Filipino",
+    "portraitDescription": "Jhoncarlo Astillero Agripa in a black suit and tie"
+  },
+
+  "contact": {
+    "invitation": "Write to me",
+    "note": "About freelance, tech or admin work.",
+    "email": "jhoncarloastilleroagripa028@gmail.com",
+    "profiles": [
+      { "name": "GitHub", "url": "https://github.com/JhoncarloAgripa" }
+    ]
+  },
+
+  "experience": [
+    {
+      "title": "Internship at TESDA Iberica",
+      "place": "Labo, Camarines Norte",
+      "from": "06-15",
+      "to": "08-15",
+      "highlight": "I helped clients with their questions and directed them to the right officer, so each issue would be properly dealt with.",
+      "duties": [
+        "Data entry",
+        "Admin support",
+        "Filing and document review",
+        "Basic recording of financial data"
+      ]
+    }
+  ],
+
+  "courses": [
+    {
+      "title": "Claude Code 101",
+      "provider": "Claude Academy",
+      "completed": "2026-12-18",
+      "badge": "claude-code-101.webp",
+      "verify": "https://academy.claude.com/verify/b5c986b688e9e9c452c960bf80793f28"
+    },
+    {
+      "title": "Introduction to Claude Cowork",
+      "provider": "Claude Academy",
+      "completed": "2026-12-18",
+      "badge": "introduction-to-claude-cowork.webp",
+      "verify": "https://academy.claude.com/verify/06dc6edb3cccb5a339f6c3722a797cd9"
+    },
+    {
+      "title": "Claude 101",
+      "provider": "Claude Academy",
+      "completed": "2026-12-18",
+      "badge": "claude-101.webp",
+      "verify": "https://academy.claude.com/verify/aa5ac6714e8a21738b829a3daff4d437"
+    },
+    {
+      "title": "Building effective human-agent teams (beta)",
+      "provider": "Claude Academy",
+      "completed": "2026-12-16",
+      "badge": "building-effective-human-agent-teams.webp",
+      "verify": "https://academy.claude.com/verify/d9381f68aac24eb8a7fa814b3bb56a1c"
+    },
+    {
+      "title": "AI capabilities and limitations",
+      "provider": "Claude Academy",
+      "completed": "2026-12-16",
+      "badge": "ai-capabilities-and-limitations.webp",
+      "verify": "https://academy.claude.com/verify/5f53a1435a4c318a7ec30b06003317ab"
+    },
+    {
+      "title": "AI Fluency: Framework and foundations",
+      "provider": "Claude Academy",
+      "completed": "2026-12-16",
+      "badge": "ai-fluency-framework-foundations.webp",
+      "verify": "https://academy.claude.com/verify/8c37b093fa77b703ed8adc8180bc45c5"
+    }
+  ],
+
+  "education": [
+    {
+      "title": "Bachelor of Science in Computer Science",
+      "school": "Mabini Colleges, Inc.",
+      "from": 2026,
+      "to": 2027
+    },
+    {
+      "title": "Senior high school diploma",
+      "school": "Mabini Colleges, Inc.",
+      "detail": "Academic track, humanities and social sciences strand.",
+      "from": 2022,
+      "to": 2023
+    }
+  ],
+
+  "skills": {
+    "main": {
+      "name": "AI and automation",
+      "items": [
+        "Agentic AI development",
+        "AI chatbot development",
+        "Automation and AI integration",
+        "Prompt engineering",
+        "Claude"
+      ]
+    },
+    "others": [
+      { "name": "Backend", "items": ["Python", "Backend and API integration"] },
+      { "name": "Office and admin", "items": ["Microsoft Office", "Data entry", "Filing and document review"] },
+      { "name": "Design and video", "items": ["Adobe", "DaVinci Resolve"] }
+    ]
+  }
+}

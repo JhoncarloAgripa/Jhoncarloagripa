@@ -1,0 +1,120 @@
+// Reads content/portfolio.json and checks it, so a typing mistake is explained
+// in plain words here instead of showing up on the page.
+
+import { existsSync, readFileSync } from "node:fs";
+
+const CONTENT_FILE = new URL("../content/portfolio.json", import.meta.url);
+const BADGES = new URL("../site/assets/badges/", import.meta.url);
+
+// A rule gets a value and returns what is wrong with it, or "" when it is fine.
+const text = (value) => (typeof value === "string" && value.trim() ? "" : "needs some text");
+const year = (value) => (Number.isInteger(value) && value > 1900 && value < 2200 ? "" : "must be a year, such as 2026");
+const email = (value) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? "" : "must be an email address");
+const day = (value) => (isRealDay(value) ? "" : 'must be a date written as "2026-12-31"');
+const dayMaybeWithoutYear = (value) =>
+  isRealDay(value) || isRealDay(`2024-${value}`) ? "" : 'must be a date written as "2026-12-31", or "12-31" if the year is not known';
+const webAddress = (value) =>
+  URL.canParse(value) && new URL(value).protocol === "https:" ? "" : "must be a web address that starts with https://";
+const badgePicture = (value) =>
+  /^[\w-]+\.webp$/.test(value) && existsSync(new URL(value, BADGES)) ? "" : "must be the name of a .webp picture in site/assets/badges";
+
+const optional = (rule) => ({ optional: rule });
+const listOf = (item) => ({ listOf: item });
+
+/** The shape of portfolio.json: every field the page knows about, and the rule it follows. */
+const SHAPE = {
+  siteUrl: optional(webAddress),
+  person: {
+    name: text,
+    lead: text,
+    summary: text,
+    statement: text,
+    background: text,
+    basedIn: text,
+    openTo: text,
+    languages: text,
+    portraitDescription: text,
+  },
+  contact: {
+    invitation: text,
+    note: text,
+    email,
+    profiles: listOf({ name: text, url: webAddress }),
+  },
+  experience: listOf({
+    title: text,
+    place: text,
+    from: dayMaybeWithoutYear,
+    to: dayMaybeWithoutYear,
+    highlight: text,
+    duties: listOf(text),
+  }),
+  courses: listOf({ title: text, provider: text, completed: day, badge: badgePicture, verify: webAddress }),
+  education: listOf({ title: text, school: text, detail: optional(text), from: year, to: year }),
+  skills: {
+    main: { name: text, items: listOf(text) },
+    others: listOf({ name: text, items: listOf(text) }),
+  },
+};
+
+function isRealDay(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value); // refuses February 30
+}
+
+/** Compares a value with its shape and returns every problem found, each with its place in the file. */
+export function findProblems(value, shape = SHAPE, place = "") {
+  const at = (key) => (place ? `${place}.${key}` : key);
+
+  if (typeof shape === "function") {
+    const problem = shape(value);
+    return problem ? [`${place} ${problem}`] : [];
+  }
+  if (shape.optional) return value === undefined ? [] : findProblems(value, shape.optional, place);
+  if (shape.listOf) {
+    if (!Array.isArray(value) || value.length === 0) return [`${place} must be a list with at least one entry`];
+    return value.flatMap((item, index) => findProblems(item, shape.listOf, `${place}[${index + 1}]`));
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return [`${place || "the file"} must be a group of fields`];
+
+  const unknown = Object.keys(value).filter((key) => !Object.hasOwn(shape, key));
+  return [
+    ...unknown.map((key) => `${at(key)} is not a field the page knows; check the spelling`),
+    ...Object.entries(shape).flatMap(([key, rule]) => {
+      if (value[key] === undefined && !rule.optional) return [`${at(key)} is missing`];
+      return findProblems(value[key], rule, at(key));
+    }),
+  ];
+}
+
+/** Facts that are allowed to be missing, but that a visitor would expect to see. */
+export function findGaps(content) {
+  return [
+    ...content.experience
+      .filter(({ from }) => !isRealDay(from))
+      .map(({ title }) => `"${title}" has no year. Write its dates as "2026-06-15" to add one.`),
+    ...(content.siteUrl ? [] : ["siteUrl is not set. Add the site's address once it is online, so shared links show a picture."]),
+  ];
+}
+
+/** Courses by provider and by day, newest day first: [{ provider, days: [{ completed, taken }] }]. */
+export const coursesByDay = (courses) =>
+  [...Map.groupBy(courses, ({ provider }) => provider)].map(([provider, list]) => ({
+    provider,
+    days: [...Map.groupBy(list, ({ completed }) => completed)]
+      .map(([completed, taken]) => ({ completed, taken }))
+      .sort((a, b) => b.completed.localeCompare(a.completed)),
+  }));
+
+export function readContent() {
+  let content;
+  try {
+    content = JSON.parse(readFileSync(CONTENT_FILE, "utf8"));
+  } catch (error) {
+    throw new Error(`content/portfolio.json could not be read. Look for a missing comma or quote mark.\n  ${error.message}`);
+  }
+  const problems = findProblems(content);
+  if (problems.length) throw new Error(`content/portfolio.json needs fixing:\n${problems.map((line) => `  - ${line}`).join("\n")}`);
+  return content;
+}
