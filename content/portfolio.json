@@ -113,7 +113,7 @@
     "others": [
       { "name": "Backend", "items": ["Python", "Backend and API integration"] },
       { "name": "Office and admin", "items": ["Microsoft Office", "Data entry", "Filing and document review"] },
-      { "name": "Design and video", "items": ["Adobe", "DaVinci Resolve"] }
+      { "name": "Design and video", "items": ["Adobe", "Canva", "DaVinci Resolve"] }
     ]
   }
 }
