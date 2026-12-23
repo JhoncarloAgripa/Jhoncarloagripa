@@ -46,7 +46,7 @@ export const signInPage = ({ problem, closed } = {}) => document("Sign in | Ezee
   <main class="sign-in">
     <img src="/icon.png" width="96" height="96" alt="">
     <h1>Ezeekiel’s inbox</h1>
-    ${closed ? html`<p>This inbox has no password yet, or one that is too short, so it stays closed. The README explains how to set one.</p>` : html`
+    ${closed ? html`<p>This inbox has no password yet, or one that is too short, so it stays closed. A file in the folder “Ezeekiel setup” sets one.</p>` : html`
     <form method="post" action="/sign-in">
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required autofocus ${problem && html`aria-describedby="problem" aria-invalid="true"`}>

@@ -3,7 +3,10 @@
 // sees a visitor's name or email address. The server sends a code to that address, and passes the message on only when
 // the visitor knows the code.
 
-const MOST_TURNS = 13; // what the server accepts: the new question and the six exchanges before it
+// What the server accepts (ezeekiel/server/chat.js): the new question and the six exchanges before it, and so many
+// characters of an earlier answer.
+const MOST_TURNS = 13;
+const MOST_REPLY = 2_000;
 const MESSAGE_START = "I’ll gladly pass a message on to Jhoncarlo. What’s your name?";
 
 const PROBLEMS = {
@@ -36,6 +39,7 @@ export class Talk {
   #answering = null; // stops the answer that is coming in
   #step = "question";
   #draft = { id: "", name: "", email: "", words: "" };
+  #complete = false; // whether the visitor has seen the whole message, so only what is wrong is asked for again
   #started = false;
 
   constructor({ cloud, form, lines, contact, server, move }) {
@@ -54,7 +58,7 @@ export class Talk {
       else this.#submit();
     });
     this.#area.addEventListener("input", () => this.#grow());
-    form.addEventListener("input", () => this.#move.show("typing"));
+    form.addEventListener("input", () => this.#answering || this.#move.show("typing"));
   }
 
   /** The buttons that Claude can offer (ezeekiel/server/tools.js), and what each one does. */
@@ -173,7 +177,10 @@ export class Talk {
       }
     } catch (error) {
       if (answer.signal.aborted) {
-        if (!said) this.#cloud.add("All right, never mind that one.");
+        if (!said) {
+          this.#cloud.add("All right, never mind that one.");
+          this.#move.feel("idle");
+        }
       } else if (said) {
         this.#cloud.add(PROBLEMS.broken);
       } else {
@@ -184,7 +191,7 @@ export class Talk {
       }
     }
     this.#answering = null;
-    if (said || message) this.#turns.push(question, said.trim() || MESSAGE_START);
+    if (said || message) this.#turns.push(question, said.trim().slice(0, MOST_REPLY).toWellFormed() || MESSAGE_START);
     if (this.#step === "question") this.#button.textContent = this.#FIELDS.question.button;
     if (message) return this.#startMessage();
     this.#cloud.finish(buttons);
@@ -203,10 +210,14 @@ export class Talk {
     this.#move.feel("idle");
     this.#cloud.say(words, { buttons });
     this.#take(step);
-    // The next word can be typed at once, unless the visitor has gone elsewhere or a keyboard would cover the screen.
+    this.#invite();
+    if (wrong) (this.#area.hidden ? this.#field : this.#area).setAttribute("aria-invalid", "true");
+  }
+
+  /** The next word can be typed at once, unless the visitor has gone elsewhere or a keyboard would cover the screen. */
+  #invite() {
     const here = document.activeElement;
     if (matchMedia("(pointer: fine)").matches && (here === document.body || here.closest(".ezeekiel"))) this.focus();
-    if (wrong) (this.#area.hidden ? this.#field : this.#area).setAttribute("aria-invalid", "true");
   }
 
   async #nextStep(value) {
@@ -222,11 +233,13 @@ export class Talk {
     }
     const step = this.#step;
     this.#draft[step] = value;
+    if (step === "name") this.#complete = false; // from the beginning
     if (step === "email") { // an address that can't receive email is found out at once
       this.#take("checking");
       const { reason, instead } = await this.#tell("address", { email: value });
+      if (this.#step !== "checking") return; // the visitor has changed their mind meanwhile
       if (reason === "address") return this.#refused(reason, instead);
-      if (this.#draft.words) return this.#check();
+      if (this.#complete) return this.#check();
     }
     if (step === "name") this.#askFor("email", `Nice to meet you, ${value}. What’s your email address, so Jhoncarlo can reply?`);
     else if (step === "email") this.#askFor("words", "Thank you. And what would you like to tell him?");
@@ -236,6 +249,7 @@ export class Talk {
   /** Shows everything once more. Nothing is sent before the visitor presses "Send". */
   #check() {
     const { name, email, words } = this.#draft;
+    this.#complete = true;
     this.#take("check");
     this.#cloud.say("This is what I’ll send to Jhoncarlo. Is it right?", {
       note: "I’ll email you a short code first, to make sure the address is yours.",
@@ -285,6 +299,7 @@ export class Talk {
       : `Your message is saved, so Jhoncarlo can read it. The email to him didn’t go out, though. If it’s urgent, please write to him as well: ${this.#contact.email}`);
     this.#cloud.finish(this.#offer("cv", "skills"));
     this.#take("question");
+    this.#invite();
   }
 
   /** Says why a message was not sent, and goes back to the step where it can be put right. */

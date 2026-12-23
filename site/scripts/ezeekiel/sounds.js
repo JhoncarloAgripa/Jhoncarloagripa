@@ -12,7 +12,10 @@ export class Sounds {
 
   switch(on) {
     this.on = on;
-    if (!on) return this.think(false);
+    if (!on) {
+      this.think(false);
+      return this.#context.suspend(); // also what is still ringing
+    }
     if (!this.#context) this.#build();
     this.#context.resume();
     this.open();

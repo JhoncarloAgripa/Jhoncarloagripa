@@ -6,9 +6,11 @@ import content from "../../content/portfolio.json" with { type: "json" };
 import { database } from "../records/database.test-help.mjs";
 import { KEPT_DAYS, Records } from "../records/records.js";
 import { FACES } from "../robot/face.js";
+import { chat } from "./chat.js";
 import { FEELINGS } from "./feelings.js";
 import { instructions } from "./instructions.js";
 import { Counter, MOST } from "./limits.js";
+import { code } from "./message.js";
 import { serve } from "./server.js";
 import { CHAT, claudeFails, claudeSays, heard, MESSAGE, quietly, send, SITE } from "./server.test-help.mjs";
 import { storage } from "./storage.test-help.mjs";
@@ -76,6 +78,21 @@ test("the page knows every button Claude can offer", async () => {
   const page = readFileSync(new URL("../../site/scripts/ezeekiel/talk.js", import.meta.url), "utf8");
   for (const name of Object.keys(BUTTONS)) assert.match(page, new RegExp(`^ +${name}: `, "m"), name);
   assert.deepEqual(TOOLS[0].input_schema.properties.buttons.items.enum, Object.keys(BUTTONS));
+});
+
+test("the page never sends more than the server accepts", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../../site/scripts/ezeekiel/talk.js", import.meta.url), "utf8");
+  const limit = (pattern) => Number(pattern.exec(page)[1].replace("_", ""));
+  const [turns, reply, question, name, words] = [/MOST_TURNS = (\d+)/, /MOST_REPLY = ([\d_]+)/, /question: .* most: (\d+)/, /name: .* most: (\d+)/, /words: .* most: (\d+)/].map(limit);
+
+  const chatOf = (turns, reply, question) => JSON.stringify({ chat: CHAT, turns: Array.from({ length: turns }, (_, i) => "x".repeat(i % 2 ? reply : question)) });
+  assert.ok(chat.read(chatOf(turns, reply, question)));
+  for (const tooMuch of [[turns + 2, reply, question], [turns, reply + 1, question], [turns, reply, question + 1]]) assert.equal(chat.read(chatOf(...tooMuch)), null);
+
+  const messageOf = (name, words) => JSON.stringify({ ...MESSAGE, name: "x".repeat(name), words: "x".repeat(words) });
+  assert.ok(code.read(messageOf(name, words)));
+  for (const tooMuch of [[name + 1, words], [name, words + 1]]) assert.equal(code.read(messageOf(...tooMuch)), null);
 });
 
 test("answers only this website, at five addresses", async () => {
