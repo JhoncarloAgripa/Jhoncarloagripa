@@ -240,8 +240,11 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .courses img { grid-row: span 2; }
 .courses h4 { align-self: end; font-size: 1.1875rem; }
 .courses .link { justify-self: start; align-self: start; padding-block: 0.3rem; }
-.courses .link::after { content: ""; position: absolute; inset: 0; } /* the whole row opens the certificate */
+.courses .link::after, .diploma .link::after { content: ""; position: absolute; inset: 0; } /* the picture opens too */
 .courses li:target h4 { color: var(--light); }
+
+.diploma { position: relative; width: min(20rem, 100%); margin-top: 1.25rem; }
+.diploma .link { display: inline-block; margin-top: 0.5rem; padding-block: 0.3rem; }
 
 /* Tablets: what kind on the left, and each date above its title. */
 @media (min-width: 43.01rem) {
