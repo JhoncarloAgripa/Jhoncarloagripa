@@ -44,21 +44,25 @@ export class Cloud {
   #status;
   #email;
   #calm;
+  #begins;
   #spoke;
+  #ended;
   #sizes = new ResizeObserver(() => requestAnimationFrame(() => this.#fit()));
   #turn = null;
   #shown = null; // the buttons in the cloud
   #timer = 0;
 
-  /** `spoke` hears every word he says, so his mouth can move with it. */
-  constructor(element, { status, email, calm, spoke }) {
+  /** `begins` hears when he starts something new, `spoke` every word he says, and `ended` when he has said it all. */
+  constructor(element, { status, email, calm, begins, spoke, ended }) {
     this.#element = element;
     this.#words = element.querySelector(".cloud-words");
     this.#buttons = element.querySelector(".cloud-buttons");
     this.#status = status;
     this.#email = email;
     this.#calm = calm;
+    this.#begins = begins;
     this.#spoke = spoke;
+    this.#ended = ended;
     new ResizeObserver(() => this.#draw()).observe(element);
   }
 
@@ -79,6 +83,11 @@ export class Cloud {
 
   get isInUse() {
     return this.#element.matches(":hover, :focus-within");
+  }
+
+  /** What he said last, for somebody who wants to hear it. */
+  get lastWords() {
+    return this.#turn ? this.#turn.spoken.data : "";
   }
 
   get size() {
@@ -107,6 +116,7 @@ export class Cloud {
    */
   say(words, { asked, note, details, buttons = [] } = {}) {
     this.#finish();
+    this.#begins();
     const element = document.createElement("div");
     element.className = "turn";
     const line = (className, text = "") => {
@@ -170,7 +180,9 @@ export class Cloud {
   }
 
   #sayAll() {
-    this.#turn.spoken.data += this.#turn.waiting.splice(0).join("");
+    const words = this.#turn.waiting.splice(0).join("");
+    if (words) this.#spoke(words);
+    this.#turn.spoken.data += words;
     this.#turn.unspoken.textContent = "";
   }
 
@@ -182,6 +194,7 @@ export class Cloud {
     if (!turn || turn.finished) return;
     turn.finished = true;
     this.#sayAll();
+    this.#ended();
     this.#link(turn.said);
     this.#element.classList.remove("speaking");
     this.#status.textContent = Array.from(turn.element.children, ({ textContent }) => textContent).join(" ");
