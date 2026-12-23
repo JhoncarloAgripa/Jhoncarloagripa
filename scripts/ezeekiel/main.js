@@ -133,8 +133,8 @@ const go = (place, options) => {
 
 const corner = () => ({ x: view.width - size * 0.3, y: view.top + view.height - size * 0.42 });
 
-/** Beside whoever is reading: a free place near the edge, or tucked into the corner. */
-const restingPlace = (near = corner()) => (calm.matches ? corner() : spots.find({ view, size, near }));
+/** Beside whoever is reading: a free place near the edge. With less motion he stays there until something is in his way. */
+const restingPlace = (near = corner()) => spots.find({ view, size, near, luck: calm.matches ? 0 : undefined });
 
 /** Speaking he needs more room: for the cloud above him and, in a chat, for the field below him. */
 function speakingPlace() {
