@@ -22,7 +22,11 @@ const within = (x, low, high) => Math.max(low, Math.min(high, x));
 const swell = (p, rise = 0.3, fall = 0.3) => smooth(within(Math.min(p / rise, (1 - p) / fall), 0, 1));
 
 /** What he can do on his own, and how many seconds it takes. */
-const ACTS = { wave: 0, stretch: 3, trick: 1.25, spin: 1.4, yawn: 2.8, lookAround: 3.6 };
+const ACTS = {
+  wave: 0, stretch: 3, trick: 1.25, spin: 1.4, yawn: 2.8, lookAround: 3.6,
+  rise: 1.5, bow: 1.7, cheer: 2, point: 2.6, send: 1.1, nod: 1, shake: 1.1,
+};
+const GLAD = ["trick", "spin", "rise", "bow", "cheer", "send", "nod"]; // he smiles while he does these
 
 /* The page's four green lights, and a softer pale one, are what his paint reflects. */
 function nightLights(renderer) {
@@ -146,12 +150,13 @@ export async function wake(canvas, { model, size, detail }) {
   let syllables = 0; // how much there is left to say
   let nextBlink = 2;
   let smileUntil = 0;
-  let act = null; // { name, since }
+  let act = null; // { name, since, to }
   const pointer = new Vector2(); // where to look, from -1 to 1
   const glance = new Vector2();
   const speed = new Vector2(); // how fast the page moves him: 1 is a brisk flight
   const lean = new Vector2();
   const face = { happy: 0, shut: 0, mouth: 0, light: 0 };
+  const pose = { ponder: 0, listen: 0 }; // how far he has taken on a pose that goes with his mood
 
   const turn = new Quaternion();
   const parent = new Quaternion();
@@ -174,11 +179,12 @@ export async function wake(canvas, { model, size, detail }) {
     if (time > nextBlink + 0.28) nextBlink = time + 2.2 + Math.random() * 3.6;
     const blink = smooth(Math.max(0, 1 - Math.abs(time - nextBlink - 0.14) / 0.14));
     const [yawn, stretch] = [shape("yawn"), shape("stretch")];
-    const smiling = mood === "thinking" || time < smileUntil || playing === clip.Wave || act?.name === "trick" || act?.name === "spin" || progress("lookAround") > 0.72;
+    const smiling = mood === "thinking" || time < smileUntil || playing === clip.Wave || GLAD.includes(act?.name) || progress("lookAround") > 0.72;
     const tired = Math.max(yawn, stretch > 0.5 ? 1 : 0, mood === "asleep" ? 1 : 0);
     face.happy = ease(face.happy, smiling && !tired ? 1 : 0, 0.09, dt);
     face.shut = ease(face.shut, tired, mood === "asleep" ? 0.7 : 0.12, dt);
-    face.light = ease(face.light, mood === "thinking" ? 1 : mood === "asleep" ? -0.65 : 0, 0.3, dt);
+    const pulse = mood === "thinking" ? 0.8 + 0.35 * Math.sin(time * 5) : mood === "listening" ? 0.45 : mood === "asleep" ? -0.65 : 0;
+    face.light = ease(face.light, pulse + 0.8 * shape("rise") + 0.6 * shape("cheer"), 0.18, dt);
 
     const talking = mood === "talking" && syllables > 0;
     syllables = Math.max(0, syllables - dt * 7);
@@ -197,11 +203,18 @@ export async function wake(canvas, { model, size, detail }) {
     for (const [bone, clean] of unturned) clean.copy(bone.quaternion);
 
     // He leans into his flight, and turns over once for a trick.
-    lean.set(ease(lean.x, speed.x, 0.16, dt), ease(lean.y, speed.y, 0.16, dt));
+    lean.set(ease(lean.x, speed.x, 0.13, dt), ease(lean.y, speed.y, 0.13, dt));
+    const [rise, cheer, bow] = ["rise", "cheer", "bow"].map((name) => shape(name, 0.25, 0.35));
     const roll = act?.name === "trick" ? -2 * Math.PI * smooth(progress("trick")) : 0;
-    const spin = act?.name === "spin" ? 2 * Math.PI * smooth(progress("spin")) : 0;
-    middle.rotation.set(lean.y * 0.25, lean.x * 0.55 + spin, -lean.x * 0.34 + roll);
-    middle.scale.setScalar(1 - 0.16 * shape("trick")); // his wings stay inside the picture while he turns
+    const turns = act?.name === "spin" ? smooth(progress("spin")) : act?.name === "rise" ? 2 * (1 - (1 - progress("rise")) ** 3)
+      : act?.name === "cheer" ? smooth(within((progress("cheer") - 0.3) / 0.45, 0, 1)) : 0;
+    const still = mood === "asleep" ? 0 : 1 - Math.min(1, lean.length() * 2); // he only sways while he hovers in one place
+    middle.rotation.set(lean.y * 0.32 + bow * 0.34, lean.x * 0.7 + 2 * Math.PI * turns, -lean.x * 0.46 + roll + still * 0.045 * Math.sin(time * 0.9));
+    const far = Math.min(1, lean.length());
+    middle.scale.setScalar(1 - 0.16 * shape("trick") - 0.06 * (rise + cheer)); // his wings stay inside the picture while he turns
+    middle.scale.y *= 1 + 0.05 * Math.abs(lean.y) - 0.03 * far; // a fast flight stretches him a little
+    middle.position.y = MIDDLE + still * 0.022 * Math.sin(time * 1.7) + 0.12 * cheer * Math.abs(Math.sin(time * 6)) - 0.05 * bow;
+    clip.Fly.timeScale = 1 + 0.9 * far; // the faster he flies, the faster his wings beat
     figure.updateWorldMatrix(true, true);
 
     const thinking = mood === "thinking";
@@ -212,8 +225,35 @@ export async function wake(canvas, { model, size, detail }) {
     const pace = asleep ? 0.9 : 0.22;
     glance.set(ease(glance.x, goalX, pace, dt), ease(glance.y, goalY, pace, dt));
     const [yawn, stretch] = [shape("yawn"), shape("stretch")];
-    turnBone(bones.body, -glance.y * 0.05 - stretch * 0.12, glance.x * 0.16, 0);
-    turnBone(bones.head, -glance.y * LOOK.tilt - yawn * 0.3 - stretch * 0.2, glance.x * LOOK.turn, thinking ? 0.2 : 0);
+    pose.ponder = ease(pose.ponder, thinking ? 1 : 0, 0.2, dt);
+    pose.listen = ease(pose.listen, mood === "listening" ? 1 : 0, 0.25, dt);
+    const nod = shape("nod", 0.2, 0.2) * Math.sin((progress("nod") ?? 0) * 4 * Math.PI) * 0.26;
+    const shake = shape("shake", 0.15, 0.2) * Math.sin((progress("shake") ?? 0) * 5 * Math.PI) * 0.5;
+    turnBone(bones.body, -glance.y * 0.05 - stretch * 0.12 + pose.listen * 0.1, glance.x * 0.16, 0);
+    turnBone(bones.head, -glance.y * LOOK.tilt - yawn * 0.3 - stretch * 0.2 + nod + bow * 0.35 - cheer * 0.2 - pose.ponder * 0.12,
+      glance.x * LOOK.turn + shake, pose.ponder * 0.2 - pose.listen * (0.24 + 0.03 * Math.sin(time * 2)));
+    // His wings are never quite still, open for a big moment, and fold back a little while he listens.
+    const open = 0.05 * Math.sin(time * 2.3) * still + 0.3 * rise + 0.26 * cheer - 0.12 * bow - 0.1 * pose.listen;
+    turnBone(bones.wingL, 0, 0, open);
+    turnBone(bones.wingR, 0, 0, -open);
+    if (rise || cheer) {
+      const up = rise * 1.1 + cheer * (2.3 + 0.18 * Math.sin(time * 14));
+      turnBone(bones.armL, 0, 0, up);
+      turnBone(bones.armR, 0, 0, -up);
+    }
+    if (bow) turnBone(bones.armR, -0.9 * bow, 0.5 * bow, 0.2 * bow); // one hand to his chest
+    if (pose.ponder > 0.01) { // a hand to his chin, and a finger that taps
+      turnBone(bones.armR, -0.95 * pose.ponder, 0.35 * pose.ponder, 0);
+      turnBone(bones.foreR, (-1.15 + 0.07 * Math.sin(time * 7)) * pose.ponder, 0, 0);
+    }
+    const [point, send] = [shape("point", 0.16, 0.2), shape("send", 0.2, 0.45)];
+    if (point || send) {
+      const side = (act.to?.x ?? 1) < 0 ? -1 : 1; // the arm on the side that he shows
+      const arm = side > 0 ? bones.armL : bones.armR;
+      const height = 1.45 + 0.5 * within(act.to?.y ?? 0.3, -1, 1);
+      if (point) turnBone(arm, 0, 0, side * point * (height + 0.05 * Math.sin(time * 6)));
+      if (send) turnBone(arm, 0, 0, side * (-0.5 * swell(Math.min(1, progress("send") / 0.35), 0.5, 0.5) + 2.3 * smooth(within((progress("send") - 0.25) / 0.25, 0, 1)) * swell(progress("send"), 0.1, 0.4)));
+    }
     if (stretch) {
       for (const [arm, wing, side] of [[bones.armL, bones.wingL, 1], [bones.armR, bones.wingR, -1]]) {
         turnBone(arm, 0, 0, side * stretch * (2.35 + 0.06 * Math.sin(time * 9)));
@@ -276,15 +316,17 @@ export async function wake(canvas, { model, size, detail }) {
       if (far && playing === clip.Hover) change(clip.Fly, 0.25);
       else if (!far && playing === clip.Fly) change(clip.Hover, 0.6);
     },
-    act(name) {
+    /** `to` is the direction he shows or throws in: x and y from -1 to 1, to the right and up. */
+    act(name, to) {
       if (mood === "asleep") mood = "idle";
       if (name === "wave") change(clip.Wave, 0.35);
-      else act = { name, since: time };
+      else act = { name, since: time, to };
     },
-    /** "idle", "thinking" or "asleep". Talking starts by itself with the first words. */
+    /** "idle", "listening", "thinking" or "asleep". Talking starts by itself with the first words. */
     feel(newMood, { glad = false } = {}) {
+      if (mood === newMood && !glad) return;
       mood = newMood;
-      act = null;
+      if (mood !== "listening") act = null;
       if (glad) smileUntil = time + 2.2;
     },
     say(words) {

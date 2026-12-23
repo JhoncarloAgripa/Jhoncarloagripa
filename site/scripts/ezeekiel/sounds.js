@@ -1,0 +1,107 @@
+// The sounds around Ezeekiel: wings, water and bells. They are made here, note by note, so there is nothing to download,
+// and they are off until the visitor switches them on.
+
+const LOUDNESS = 0.32;
+
+export class Sounds {
+  #context = null;
+  #out = null;
+  #noise = null;
+  #thinking = 0;
+  on = false;
+
+  switch(on) {
+    this.on = on;
+    if (!on) return this.think(false);
+    if (!this.#context) this.#build();
+    this.#context.resume();
+    this.open();
+  }
+
+  #build() {
+    const context = (this.#context = new AudioContext());
+    const [out, room, wet, limit] = [context.createGain(), context.createConvolver(), context.createGain(), context.createDynamicsCompressor()];
+    out.gain.value = LOUDNESS;
+    wet.gain.value = 0.34;
+    // The room: noise that dies away, like an open shore at night.
+    const echo = context.createBuffer(2, context.sampleRate * 1.9, context.sampleRate);
+    for (const side of [0, 1]) {
+      const data = echo.getChannelData(side);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 3.2;
+    }
+    room.buffer = echo;
+    out.connect(limit);
+    out.connect(room).connect(wet).connect(limit);
+    limit.connect(context.destination);
+    this.#out = out;
+    this.#noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
+    const noise = this.#noise.getChannelData(0);
+    for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
+  }
+
+  /** One note, which can slide from one height to another. */
+  #note(from, { to = from, after = 0, lasts = 0.5, loud = 0.4, type = "sine", rise = 0.008 } = {}) {
+    if (!this.on) return;
+    const start = this.#context.currentTime + after;
+    const [note, level] = [this.#context.createOscillator(), this.#context.createGain()];
+    note.type = type;
+    note.frequency.setValueAtTime(from, start);
+    note.frequency.exponentialRampToValueAtTime(to, start + lasts * 0.6);
+    level.gain.setValueAtTime(0.0001, start);
+    level.gain.exponentialRampToValueAtTime(loud, start + rise);
+    level.gain.exponentialRampToValueAtTime(0.0001, start + lasts);
+    note.connect(level).connect(this.#out);
+    note.start(start);
+    note.stop(start + lasts);
+  }
+
+  /** A bell is a note with two quieter ones above it. */
+  #bell(height, after = 0, loud = 0.26, lasts = 1.3) {
+    this.#note(height, { after, lasts, loud });
+    this.#note(height * 2.01, { after, lasts: lasts * 0.6, loud: loud * 0.32 });
+    this.#note(height * 3.98, { after, lasts: lasts * 0.28, loud: loud * 0.16 });
+  }
+
+  /** Moving air. */
+  #air(from, to, { after = 0, lasts = 0.6, loud = 0.3, narrow = 1.1 } = {}) {
+    if (!this.on) return;
+    const start = this.#context.currentTime + after;
+    const [air, filter, level] = [this.#context.createBufferSource(), this.#context.createBiquadFilter(), this.#context.createGain()];
+    air.buffer = this.#noise;
+    air.loop = true;
+    filter.type = "bandpass";
+    filter.Q.value = narrow;
+    filter.frequency.setValueAtTime(from, start);
+    filter.frequency.exponentialRampToValueAtTime(to, start + lasts * 0.7);
+    level.gain.setValueAtTime(0.0001, start);
+    level.gain.exponentialRampToValueAtTime(loud, start + lasts * 0.35);
+    level.gain.exponentialRampToValueAtTime(0.0001, start + lasts);
+    air.connect(filter).connect(level).connect(this.#out);
+    air.start(start, Math.random() * 0.4);
+    air.stop(start + lasts);
+  }
+
+  fly(far = 1) { this.#air(260, 1100, { lasts: 0.45 + 0.35 * far, loud: 0.22 + 0.3 * far }); }
+  open() { this.#bell(659, 0, 0.16, 0.7); this.#bell(988, 0.07, 0.14, 0.9); }
+  close() { this.#bell(784, 0, 0.1, 0.5); this.#bell(523, 0.07, 0.1, 0.6); }
+  drop() { this.#note(620, { to: 1500, lasts: 0.16, loud: 0.22 }); this.#note(420, { to: 980, after: 0.07, lasts: 0.2, loud: 0.12 }); }
+  rise() {
+    this.#air(180, 2400, { lasts: 1.5, loud: 0.26 });
+    this.#note(98, { to: 196, lasts: 1.5, loud: 0.3, rise: 0.4 });
+    for (const [i, height] of [392, 523, 659, 784, 1047].entries()) this.#bell(height, 0.55 + i * 0.09, 0.15);
+  }
+  send() {
+    this.#air(420, 3600, { lasts: 1.1, loud: 0.24 });
+    for (const [i, height] of [523, 659, 784, 1047, 1319].entries()) this.#bell(height, 0.12 + i * 0.075, 0.12, 0.8);
+  }
+  done() { for (const [height, after] of [[659, 0], [784, 0.12], [1047, 0.26]]) this.#bell(height, after, 0.24, 1.6); }
+  no() { this.#note(330, { to: 262, lasts: 0.3, loud: 0.2, type: "triangle" }); this.#note(262, { to: 208, after: 0.2, lasts: 0.45, loud: 0.2, type: "triangle" }); }
+  think(on) {
+    clearInterval(this.#thinking);
+    if (!on || !this.on) return;
+    let i = 0;
+    const tick = () => this.#bell([523, 659, 587, 784][i++ % 4], 0, 0.055, 0.5);
+    tick();
+    this.#thinking = setInterval(tick, 340);
+  }
+}

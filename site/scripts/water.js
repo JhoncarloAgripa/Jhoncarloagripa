@@ -84,6 +84,64 @@
       return side * flicker * (thin * thin * thin * 0.75 + wide * wide * 0.30) * pillar(height, top);
     }
 
+    // Northern lights: two curtains that sway, bright at their foot and with rays that fade upwards. They fill the dark side.
+    float curtains(float x, float height) {
+      float up = height / uWaterline;
+      float sum = 0.0;
+      for (int i = 0; i < 2; i++) {
+        float k = float(i);
+        float wide = x / uSpread;
+        float bend = wide + 90.0 * sin(wide * 0.0052 + uTime * 0.10 + k * 2.4) + 34.0 * sin(wide * 0.0131 - uTime * 0.13 + k);
+        float foot = 0.36 + 0.20 * k + 0.115 * sin(wide * (0.0058 - 0.0027 * k) + uTime * (0.085 - 0.03 * k) + k * 3.6) + 0.045 * sin(wide * 0.0149 - uTime * 0.12 + k * 4.0);
+        float fold = smoothstep(0.12, 0.78, noise(vec2(bend * 0.0068 + k * 3.7, uTime * 0.07 + k * 5.0)));
+        float broad = noise(vec2(bend * 0.021, uTime * 0.16 + k * 11.0));
+        float fine = noise(vec2(bend * 0.088, uTime * 0.30 + k * 7.0));
+        float above = up - foot;
+        float reach = 2.6 + 4.0 * (1.0 - broad); // some rays are taller than others
+        sum += fold * (0.25 + 0.75 * broad) * (0.55 + 0.45 * fine) * smoothstep(-0.035, 0.03, above)
+          * (0.75 * exp(-max(above, 0.0) * 15.0) + 0.80 * exp(-max(above, 0.0) * reach)) * (1.0 - 0.45 * k);
+      }
+      return sum * mix(1.0, 0.30, smoothstep(0.42, 0.80, x / uView.x));
+    }
+
+    float stars(vec2 p) {
+      vec2 cell = floor(p / 46.0);
+      float kind = hash(cell + 7.0);
+      if (kind < 0.42) return 0.0;
+      vec2 at = (cell + 0.15 + 0.7 * vec2(hash(cell + 1.3), hash(cell + 4.1))) * 46.0;
+      float large = pow(hash(cell + 2.7), 5.0);
+      float twinkle = 0.62 + 0.38 * sin(uTime * (0.7 + 2.2 * hash(cell + 9.0)) + 40.0 * kind);
+      return (0.42 + 1.6 * large) * twinkle * (bell(distance(p, at), 1.1 + 0.8 * large) + 0.10 * large * bell(distance(p, at), 7.0));
+    }
+
+    // A shooting star crosses the dark side every nine seconds.
+    float shootingStar(vec2 p) {
+      float turn = floor(uTime / 9.0);
+      float t = fract(uTime / 9.0) * 9.0;
+      if (t > 1.2) return 0.0;
+      vec2 start = vec2((0.02 + 0.34 * hash(vec2(turn, 3.0))) * uView.x, (0.10 + 0.20 * hash(vec2(turn, 8.0))) * uWaterline);
+      vec2 way = normalize(vec2(1.0, 0.22 + 0.20 * hash(vec2(turn, 5.0))));
+      vec2 d = p - start - way * t * 0.36 * uView.x;
+      float behind = -dot(d, way);
+      return smoothstep(-2.0, 2.0, behind) * exp(-max(behind, 0.0) / 95.0) * bell(dot(d, vec2(-way.y, way.x)), 1.4) * sin(3.14159 * t / 1.2);
+    }
+
+    // Sparks that rise from the water and go out on their way up.
+    float sparks(vec2 p) {
+      float sum = 0.0;
+      for (int i = 0; i < 2; i++) {
+        float k = float(i);
+        float size = 128.0 - 42.0 * k;
+        vec2 q = vec2(p.x + 16.0 * sin(p.y * 0.012 + uTime * 0.5 + k * 2.0), p.y + uTime * (12.0 + 9.0 * k));
+        vec2 cell = floor(q / size);
+        float kind = hash(cell + k * 17.0 + 3.0);
+        vec2 at = (cell + 0.15 + 0.7 * vec2(hash(cell + 1.0), hash(cell + 6.0))) * size;
+        float d = distance(q, at);
+        sum += step(0.42, kind) * (0.5 + 0.5 * sin(uTime * (0.9 + kind) + kind * 50.0)) * (bell(d, 1.7) + 0.20 * bell(d, 9.0));
+      }
+      return sum * (1.0 - smoothstep(0.08, 0.95, (uWaterline - p.y) / uWaterline));
+    }
+
     float haze(vec2 p) {
       vec2 low = (p - vec2(0.80 * uView.x, uWaterline)) / vec2(0.40 * uView.x, 0.52 * uWaterline);
       vec2 high = (p - vec2(0.97 * uView.x, 0.14 * uWaterline)) / vec2(0.34 * uView.x, 0.56 * uWaterline);
@@ -104,7 +162,11 @@
           GREEN * (bell(away, 15.0) * shine * 0.72 + lamp) +
           pale * (bell(away, 3.2) * shine * 0.62 + bell(away, 4.5) * bell(height, 2.6)));
       }
-      return sum + GREEN * farLights(p.x, height) * clearing * uHaze;
+      sum += GREEN * farLights(p.x, height) * clearing * uHaze;
+      sum += mix(GREEN, DEEP * 1.7, 0.35) * curtains(p.x, height) * uHaze * 0.95;
+      sum += pale * (stars(p) * smoothstep(0.06, 0.5, height / uWaterline) * (1.0 - haze(p) * 1.2) + shootingStar(p) * 1.1) * uHaze;
+      sum += mix(GREEN, pale, 0.45) * sparks(p) * uHaze * 1.25;
+      return sum;
     }
 
     vec3 water(vec2 p, vec3 pale) {
@@ -136,6 +198,9 @@
           GREEN * bell(away, 26.0) * exp(-depth / 170.0) * 1.30 +
           pale * bell(away, 13.0) * exp(-depth / 90.0) * 1.05);
       }
+      sum += GREEN * curtains(x, depth * 2.6 + 0.24 * uWaterline) * exp(-depth / 150.0) * uHaze * 0.55;
+      sum += pale * shootingStar(vec2(x, uWaterline * 0.62 - depth * 2.2)) * exp(-depth / 160.0) * 0.8;
+      sum += GREEN * sparks(vec2(x, uWaterline - depth * 1.5)) * exp(-depth / 130.0) * uHaze * 1.1;
       sum *= glint;
       sum += DEEP * haze(vec2(x, uWaterline - depth * 1.3)) * exp(-depth / 230.0) * uHaze * 0.62;
 

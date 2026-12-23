@@ -28,6 +28,7 @@ const sharing = ({ person, siteUrl }) => html`
 const scripts = ({ ezeekiel }) => html`
   <script src="scripts/page.js" defer></script>
   <script src="scripts/water.js" defer></script>
+  <script src="scripts/air.js" defer></script>
   ${ezeekiel && html`<script type="module" src="scripts/ezeekiel/main.js"></script>`}`;
 
 const opening = ({ person, contact, ezeekiel }) => html`
@@ -181,12 +182,23 @@ const contactSection = ({ person, contact, legal, ezeekiel }) => {
 const assistant = ({ person, contact, ezeekiel: { server, privacy, ...lines } }) => {
   const setup = { server, contact: { email: contact.email, cv: cvFile(person) }, lines };
   return html`
+  <canvas class="sparks" aria-hidden="true"></canvas>
   <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, virtual assistant" data-setup="${JSON.stringify(setup)}" hidden>
     <div class="cloud">
       <svg aria-hidden="true"><path /></svg>
       <button class="close" type="button" aria-label="Close"></button>
       <div class="cloud-words" role="group" aria-label="What Ezeekiel says" tabindex="0"></div>
       <div class="cloud-buttons"></div>
+      <div class="senses">
+        <button type="button" data-sense="voice" aria-pressed="false" aria-label="Read answers aloud" title="Read answers aloud">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5v3 M8 7.5v9 M12 4.5v15 M16 8.5v7 M20 10.5v3" /></svg>
+          <span aria-hidden="true">Voice</span>
+        </button>
+        <button type="button" data-sense="sounds" aria-pressed="false" aria-label="Sound effects" title="Sound effects">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11" /></svg>
+          <span aria-hidden="true">Sound</span>
+        </button>
+      </div>
     </div>
     <div class="body">
       <img src="assets/ezeekiel/ezeekiel.webp" width="480" height="480" alt="" decoding="async">
@@ -212,6 +224,7 @@ const renderPortfolio = (content) =>
       more: [sharing(content), scripts(content)],
     },
     html`
+  <canvas class="air" aria-hidden="true"></canvas>
   <main id="main" tabindex="-1">
     ${opening(content)}
     ${credentials(content)}

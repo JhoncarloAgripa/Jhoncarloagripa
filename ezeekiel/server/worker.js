@@ -2,6 +2,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { Records } from "../records/records.js";
+import { Code, CODE_LASTS } from "./codes.js";
 import { Counter } from "./limits.js";
 import { serve } from "./server.js";
 
@@ -19,5 +20,23 @@ export class Limits extends DurableObject {
 
   allow(visitor, kind) {
     return this.#counter.allow(visitor, kind);
+  }
+}
+
+/** The code for one message. Ten minutes later nothing of it is left. */
+export class Codes extends DurableObject {
+  #code = new Code(this.ctx.storage);
+
+  async make(message) {
+    await this.ctx.storage.setAlarm(Date.now() + CODE_LASTS);
+    return this.#code.make(message);
+  }
+
+  check(message, code) {
+    return this.#code.check(message, code);
+  }
+
+  alarm() {
+    return this.ctx.storage.deleteAll();
   }
 }

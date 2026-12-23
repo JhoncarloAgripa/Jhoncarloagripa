@@ -3,6 +3,7 @@
 const PULL = 3.4; // how eagerly he flies to his goal
 const FASTEST = 1500; // pixels a second
 const BRISK = 700; // the speed at which he leans all the way
+const CURVE = 1.5; // how wide the bow is that he flies over a longer way
 const STEP = 0.016; // seconds; a slow device shows fewer pictures of the same flight
 
 export class Flight {
@@ -45,9 +46,37 @@ export class Flight {
     this.#goal = { x, y };
     this.#pull = PULL * hurry;
     if (!this.#frame) {
+      const way = { x: x - this.#at.x, y: y - this.#at.y };
+      const far = Math.hypot(way.x, way.y);
+      if (far > 160) { // from a standstill he sets off to the side, upwards when he can, and curves in to his goal
+        const side = way.x > 0 ? 1 : -1;
+        const push = Math.min(far * CURVE, 820) / far;
+        this.#speed = { x: way.y * side * push, y: -way.x * side * push };
+      }
       this.#last = performance.now();
       this.#frame = requestAnimationFrame(this.#step);
     }
+    return new Promise((resolve) => { this.#arrived = resolve; });
+  }
+
+  /** A loop in the air that ends where it began. It lies above him, to the right (`way` 1) or to the left (-1). */
+  loop(radius, { way = 1, lasts = 1.5 } = {}) {
+    this.#arrived(false);
+    cancelAnimationFrame(this.#frame);
+    const from = this.at;
+    this.#goal = from;
+    const began = performance.now();
+    const round = (now) => {
+      const part = Math.min(1, Math.max(0, now - began) / 1000 / lasts);
+      const angle = Math.PI / 4 + 2 * Math.PI * part * part * (3 - 2 * part);
+      const fast = (6 * part * (1 - part) * 2 * Math.PI * radius) / lasts;
+      this.#at = { x: from.x + way * radius * (Math.SQRT1_2 - Math.cos(angle)), y: from.y - radius * (Math.SQRT1_2 - Math.sin(angle)) };
+      this.#show();
+      if (part === 1) return this.#finish(true);
+      this.#frame = requestAnimationFrame(round);
+      this.#moved(this.at, { x: (way * fast * Math.sin(angle)) / BRISK, y: (-fast * Math.cos(angle)) / BRISK });
+    };
+    this.#frame = requestAnimationFrame(round);
     return new Promise((resolve) => { this.#arrived = resolve; });
   }
 

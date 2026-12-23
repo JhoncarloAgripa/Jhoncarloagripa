@@ -7,8 +7,11 @@ export const MOST = {
     perVisitor: 60, // from one visitor in a day
     perDay: 300, // from everybody in a day
   },
-  message: { perMinute: 3, perVisitor: 6, perDay: 60 },
-  emailed: { perMinute: 3, perVisitor: 6, perDay: 60 }, // the page's note that a message was emailed
+  address: { perMinute: 8, perVisitor: 40, perDay: 400 }, // looking up whether it can receive email
+  code: { perMinute: 3, perVisitor: 8, perDay: 45 }, // Google sends 100 emails a day: a code and a message for each
+  mailbox: { perMinute: 2, perVisitor: 4, perDay: 45 }, // codes to one email address, whoever asks for them
+  message: { perMinute: 6, perVisitor: 20, perDay: 200 }, // tries to send one, with a right or a wrong code
+  voice: { perMinute: 20, perVisitor: 80, perDay: 400 }, // sentences; the free voice lasts for about 100 a day
   signIn: { perMinute: 5, perVisitor: 30, perDay: 10_000 }, // high, so that strangers can't easily lock Jhoncarlo out
 };
 

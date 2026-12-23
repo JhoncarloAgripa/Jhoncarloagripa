@@ -3,9 +3,12 @@
 // works without him.
 
 import { Cloud } from "./cloud.js";
+import { Effects } from "./effects.js";
 import { Flight } from "./flight.js";
+import { Sounds } from "./sounds.js";
 import { BODY, clamp, PUFFS, Spots } from "./spots.js";
 import { Talk } from "./talk.js";
+import { Voice } from "./voice.js";
 
 const GREETING_STAYS = 16_000; // milliseconds, unless somebody is using it
 const PAUSE = [8_000, 15_000]; // between two things he does on his own
@@ -108,8 +111,13 @@ const look = () => {
   robot.tell("look", ...(target ? [(target.x - x) / 320, (y - target.y) / 320] : [0, 0]));
 };
 
+const effects = new Effects(document.querySelector(".sparks"), () => !calm.matches);
+const sounds = new Sounds();
+const voice = new Voice(server, (words) => robot.tell("say", words));
+
 const flight = new Flight(layer, ({ x, y }, speed) => {
   robot.tell("fly", speed.x, speed.y);
+  effects.trail({ x, y }, speed, size);
   look();
   if (skimmed && Math.abs(x - skimmed.x) > 46) ripple({ x, y });
 });
@@ -119,12 +127,21 @@ const cloud = new Cloud(layer.querySelector(".cloud"), {
   status: layer.querySelector("[role=status]"),
   email: contact.email,
   calm: () => calm.matches,
-  spoke: (words) => robot.tell("say", words),
+  begins: () => voice.stop(),
+  spoke: (words) => {
+    robot.tell("say", words);
+    voice.add(words);
+  },
+  ended: () => voice.finish(),
 });
 
 /** He flies, or is simply there for visitors who asked for less motion. */
 const go = (place, options) => {
-  if (!calm.matches) return flight.to(place, options);
+  if (!calm.matches) {
+    const far = Math.hypot(place.x - flight.at.x, place.y - flight.at.y) / view.width;
+    if (far > 0.18) sounds.fly(Math.min(1, far * 1.6));
+    return flight.to(place, options);
+  }
   flight.put(place);
   return Promise.resolve(true);
 };
@@ -190,8 +207,10 @@ async function greet() {
   });
   await arrange();
   if (mode !== "greeting") return;
-  robot.tell("act", "wave");
+  robot.tell("act", "bow");
   cloud.open();
+  await wait(1700);
+  if (mode === "greeting") robot.tell("act", "wave");
   await wait(GREETING_STAYS);
   while (mode === "greeting" && cloud.isInUse) await wait(2000);
   if (mode === "greeting") beFree();
@@ -208,7 +227,8 @@ async function decline() {
 function beFree() {
   setMode("free");
   cloud.close();
-  robot.tell("feel", "idle");
+  voice.stop();
+  feel("idle");
   go(restingPlace());
 }
 
@@ -243,7 +263,10 @@ async function show(id) {
   if (mode !== "tour") return;
   cloud.open();
   arrange();
-  glanceAt(section.querySelector("h2"));
+  const title = section.querySelector("h2");
+  const box = title.getBoundingClientRect();
+  glanceAt(title);
+  robot.tell("act", "point", { x: box.left + Math.min(box.width, 200) / 2 - flight.goal.x, y: (flight.goal.y - box.top) / view.height });
 }
 
 async function endTour() {
@@ -255,6 +278,41 @@ async function endTour() {
 
 // ---------- Chatting ----------
 
+function feel(mood, ...more) {
+  const thinking = mood === "thinking";
+  robot.tell("feel", mood, ...more);
+  effects.ponder(thinking ? () => ({ ...flight.at, x: flight.at.x, y: flight.at.y - size * 0.24, size }) : null);
+  sounds.think(thinking);
+}
+
+let typing = 0;
+const above = (part) => ({ x: flight.at.x, y: flight.at.y - size * part });
+
+/** The moments of a conversation that he acts out. */
+const MOMENTS = {
+  typing() {
+    robot.tell("feel", "listening");
+    clearTimeout(typing);
+    typing = setTimeout(() => mode === "chat" && robot.tell("feel", "idle"), 1600);
+  },
+  code() {
+    robot.tell("act", "send", { x: -1 });
+    sounds.send();
+    effects.letter(above(0.1), { x: view.width * 0.06, y: view.top + view.height * 0.12 }, 1.2);
+  },
+  sent() {
+    robot.tell("act", "cheer");
+    sounds.send();
+    effects.burst(above(0), 60);
+    effects.ring(above(0), size * 1.1, { colour: "green" });
+    effects.letter(above(0.2), { x: view.width * 0.93, y: view.top + view.height * 0.12 }).then(() => sounds.done());
+  },
+  refused() {
+    robot.tell("act", "shake");
+    sounds.no();
+  },
+};
+
 const talk = new Talk({
   cloud,
   form,
@@ -262,7 +320,8 @@ const talk = new Talk({
   contact,
   server,
   move: {
-    feel: (...mood) => robot.tell("feel", ...mood),
+    feel,
+    show: (moment) => MOMENTS[moment](),
     guide: show,
     changed: () => mode === "chat" && arrange({ hurry: 1.6 }),
   },
@@ -272,6 +331,9 @@ function openChat() {
   wakeUp();
   layer.hidden = false; // the link in the opening works before he has arrived
   setMode("chat");
+  clearTimeout(typing);
+  sounds.open();
+  effects.ring(flight.at, size * 0.8, { colour: "green" });
   talk.open();
   arrange({ hurry: 1.3 });
   cloud.open();
@@ -281,12 +343,26 @@ function openChat() {
 
 function closeChat() {
   const hadFocus = layer.contains(document.activeElement);
+  sounds.close();
   beFree();
   if (hadFocus) button.focus({ preventScroll: true });
 }
 
 button.addEventListener("click", () => (mode === "chat" ? closeChat() : openChat()));
 closer.addEventListener("click", closeChat);
+
+// The two switches on the cloud. Both start switched off, because nobody expects a page to make a sound.
+for (const [name, sense] of Object.entries({ voice, sounds })) {
+  const control = layer.querySelector(`[data-sense="${name}"]`);
+  control.addEventListener("click", () => {
+    sense.switch(!sense.on);
+    control.setAttribute("aria-pressed", String(sense.on));
+    if (sense === voice) {
+      voice.add(cloud.lastWords);
+      voice.finish();
+    }
+  });
+}
 addEventListener("keydown", (event) => {
   if (event.key === "Escape" && ["chat", "tour", "greeting"].includes(mode)) closeChat();
 });
@@ -359,6 +435,8 @@ let lastDone = "";
 
 function ripple({ x, y }) {
   skimmed = { x, y };
+  sounds.drop();
+  effects.splash({ x, y: y + size * BODY.below }, 0.5);
   dispatchEvent(new CustomEvent("ripple", { detail: { clientX: x, clientY: y + size * BODY.below + 6, strength: 0.7 } }));
 }
 
@@ -367,6 +445,10 @@ const PASTIMES = {
   lookAround: () => robot.tell("act", "lookAround"),
   stretch: () => robot.tell("act", "stretch"),
   trick: () => robot.tell("act", Math.random() < 0.5 ? "trick" : "spin"),
+  loop: () => {
+    sounds.fly();
+    return flight.loop(Math.min(110, view.height * 0.14), { way: flight.at.x > view.width / 2 ? -1 : 1 });
+  },
   async skim(waterline) {
     const water = { top: waterline - size * BODY.below + 2, bottom: waterline + size * 0.3 };
     const place = spots.find({ view, size, edge: 0, near: flight.at, within: water });
@@ -437,11 +519,35 @@ function refit() {
 for (const target of [window, window.visualViewport]) target?.addEventListener("resize", refit);
 window.visualViewport?.addEventListener("scroll", () => mode === "chat" && refit());
 
+/** The first time he rises out of the water, in a light of his own. */
+async function riseFromTheWater(waterline) {
+  const x = view.width * (view.width < 700 ? 0.74 : 0.8);
+  const surface = waterline + Math.min(70, (view.height - waterline) * 0.3);
+  flight.put({ x, y: surface - size * 0.1 });
+  effects.pillar({ x, y: surface }, waterline * 0.92);
+  sounds.rise();
+  for (const [after, reach] of [[0, 150], [180, 110], [420, 190]]) setTimeout(() => effects.ring({ x, y: surface }, reach, { flat: 0.2, lasts: 1.4, colour: "green" }), after);
+  dispatchEvent(new CustomEvent("ripple", { detail: { clientX: x, clientY: surface, strength: 1 } }));
+  await wait(620);
+  if (mode !== "away") return;
+  effects.splash({ x, y: surface }, 1.3);
+  layer.classList.remove("below");
+  robot.tell("act", "rise");
+  await flight.to({ x, y: waterline - size * 0.95 }, { hurry: 0.95 });
+  effects.burst(flight.at, 26, ["green", "foam", "flame"], 0.7);
+  await wait(250);
+}
+
 async function arrive() {
+  const first = !remember() && scrollY <= view.height * 0.5;
+  const waterline = first && !calm.matches ? waterlineInView() : null;
   flight.put({ x: view.width + size, y: view.top + view.height * 0.3 });
+  layer.classList.toggle("below", Boolean(waterline));
   layer.hidden = false;
   await Promise.race([robot.awake, wait(6000)]);
   await wait(600);
+  if (waterline && mode === "away") await riseFromTheWater(waterline);
+  layer.classList.remove("below");
   if (mode !== "away") return; // somebody was quicker
   if (remember() || scrollY > view.height * 0.5) return beFree();
   greet();

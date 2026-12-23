@@ -2,15 +2,13 @@
 //   {"say": "Jhoncarlo builds"}         words for the cloud
 //   {"offer": ["cv", "summary"]}        buttons to put below them
 //   {"start": "message"}                the visitor wants to write to Jhoncarlo
-// The API key is a secret of the server (ANTHROPIC_API_KEY). It never reaches the page.
 
-import Anthropic from "@anthropic-ai/sdk";
 import content from "../../content/portfolio.json" with { type: "json" };
+import { claudeFor, MODEL, reasonOf } from "./claude.js";
 import { instructions } from "./instructions.js";
 import { isId, parse } from "./request.js";
 import { chosenButtons, TOOLS } from "./tools.js";
 
-const MODEL = "claude-haiku-5-5";
 const MOST = {
   turns: 13, // the new question and the six exchanges before it
   question: 500, // characters
@@ -77,9 +75,8 @@ async function answer({ chat, question, messages }, { env, headers, refuse, reco
     .then((words) => records.exchange(chat, question, words))
     .catch((error) => console.error("The chat was not saved:", error.message)));
 
-  const claude = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL, maxRetries: 1, timeout: 30_000, fetch });
   try {
-    const events = await claude.messages.create({
+    const events = await claudeFor(env, fetch).messages.create({
       model: MODEL,
       max_tokens: 1024, // room for a little thinking and a short answer
       output_config: { effort: "low" }, // quick, and enough for a chat
@@ -92,12 +89,7 @@ async function answer({ chat, question, messages }, { env, headers, refuse, reco
     return new Response(speak(events, keep), { headers: { ...headers, "Content-Type": "application/x-ndjson; charset=utf-8" } });
   } catch (error) {
     keep("");
-    // The owner finds the cause in Cloudflare's log. The visitor only needs to know that Ezeekiel can't answer now.
-    if (error instanceof Anthropic.AuthenticationError) console.error("Claude does not accept the API key.");
-    else if (error instanceof Anthropic.RateLimitError) console.error("The Claude account has reached its limit.");
-    else if (error instanceof Anthropic.APIConnectionError) console.error("Claude could not be reached.");
-    else if (error instanceof Anthropic.APIError) console.error(`Claude answered with an error: ${error.message}`);
-    else console.error("Something went wrong on the server:", error);
+    console.error(reasonOf(error)); // the visitor only needs to know that Ezeekiel can't answer now
     return refuse(503, "claude");
   }
 }

@@ -1,8 +1,8 @@
 // The conversation: questions go to Ezeekiel's own server (ezeekiel/server), which asks Claude and sends back his
 // words as they come. A message for Jhoncarlo is put together here, step by step and with fixed words, so Claude never
-// sees a visitor's name or email address. It goes into his inbox, and to his email through FormSubmit.
+// sees a visitor's name or email address. The server sends a code to that address, and passes the message on only when
+// the visitor knows the code.
 
-const EMAILER = "https://formsubmit.co/ajax/"; // needs no key, and refuses servers, so the page has to ask it
 const MOST_TURNS = 13; // what the server accepts: the new question and the six exchanges before it
 const MESSAGE_START = "I’ll gladly pass a message on to Jhoncarlo. What’s your name?";
 
@@ -20,7 +20,7 @@ const NOT_SENT = {
   other: "Something went wrong, and your message is not sent yet. Try again, or write to him yourself:",
 };
 
-/** `move` is what the talk needs from the rest of the page: feel(mood), guide(section) and changed(). */
+/** `move` is what the talk needs from the rest of the page: feel(mood), show(moment), guide(section) and changed(). */
 export class Talk {
   #cloud;
   #form;
@@ -54,6 +54,7 @@ export class Talk {
       else this.#submit();
     });
     this.#area.addEventListener("input", () => this.#grow());
+    form.addEventListener("input", () => this.#move.show("typing"));
   }
 
   /** The buttons that Claude can offer (ezeekiel/server/tools.js), and what each one does. */
@@ -97,6 +98,7 @@ export class Talk {
     name: { label: "Your name", hint: "Your name", button: "Next", most: 100, autocomplete: "name" },
     email: { label: "Your email address", hint: "name@example.com", button: "Next", most: 254, autocomplete: "email", inputMode: "email" },
     words: { label: "Your message", hint: "Your message", button: "Next", most: 3000 },
+    code: { label: "The 6-digit code from your email", hint: "6-digit code", button: "Send", most: 12, autocomplete: "one-time-code", inputMode: "numeric" },
   };
 
   /** Turns the field into the one for this step. While the message is being checked there is none. */
@@ -193,22 +195,36 @@ export class Talk {
     this.#askFor("name", MESSAGE_START);
   }
 
-  #askFor(step, words) {
+  #askFor(step, words, buttons = [{ label: "Never mind", act: () => this.#giveUp() }], { wrong = false } = {}) {
     this.#move.feel("idle");
-    this.#cloud.say(words, { buttons: [{ label: "Never mind", act: () => this.#giveUp() }] });
+    this.#cloud.say(words, { buttons });
     this.#take(step);
+    // The next word can be typed at once, unless the visitor has gone elsewhere or a keyboard would cover the screen.
+    const here = document.activeElement;
+    if (matchMedia("(pointer: fine)").matches && (here === document.body || here.closest(".ezeekiel"))) this.focus();
+    if (wrong) (this.#area.hidden ? this.#field : this.#area).setAttribute("aria-invalid", "true");
   }
 
-  #nextStep(value) {
+  async #nextStep(value) {
+    if (this.#step === "code") {
+      const code = value.replace(/\D/g, "");
+      return code.length === 6 ? this.#send(code) : this.#refused("code");
+    }
     if (this.#step === "email" && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(value)) {
-      this.#askFor("email", "Hmm, that doesn’t look like an email address. Could you check it?");
+      this.#askFor("email", "Hmm, that doesn’t look like an email address. Could you check it?", undefined, { wrong: true });
       this.#field.value = value;
-      this.#field.setAttribute("aria-invalid", "true");
       return;
     }
-    this.#draft[this.#step] = value;
-    if (this.#step === "name") this.#askFor("email", `Nice to meet you, ${value}. What’s your email address, so Jhoncarlo can reply?`);
-    else if (this.#step === "email") this.#askFor("words", "Thank you. And what would you like to tell him?");
+    const step = this.#step;
+    this.#draft[step] = value;
+    if (step === "email") { // an address that can't receive email is found out at once
+      this.#take("checking");
+      const { reason, instead } = await this.#tell("address", { email: value });
+      if (reason === "address") return this.#refused(reason, instead);
+      if (this.#draft.words) return this.#check();
+    }
+    if (step === "name") this.#askFor("email", `Nice to meet you, ${value}. What’s your email address, so Jhoncarlo can reply?`);
+    else if (step === "email") this.#askFor("words", "Thank you. And what would you like to tell him?");
     else this.#check();
   }
 
@@ -217,40 +233,74 @@ export class Talk {
     const { name, email, words } = this.#draft;
     this.#take("check");
     this.#cloud.say("This is what I’ll send to Jhoncarlo. Is it right?", {
-      note: "It’s emailed to him through FormSubmit.",
+      note: "I’ll email you a short code first, to make sure the address is yours.",
       details: [["Name", name], ["Email", email], ["Message", words]],
       buttons: [
-        { label: "Send", act: () => this.#send() },
+        { label: "Send", act: () => this.#sendCode() },
         { label: "Change it", act: () => this.#askFor("name", "Of course. Let’s go through it again. Your name?") },
         { label: "Never mind", act: () => this.#giveUp() },
       ],
     });
   }
 
-  async #send() {
+  /** Has a 6-digit code sent to the address, so nobody can write in somebody else's name. */
+  async #sendCode() {
     this.#take("sending");
     this.#move.feel("thinking");
     this.#cloud.say("");
-    const { id, name, email } = this.#draft;
-    const { emailed: before, reason: problem } = await this.#tell("/message", { ...this.#draft, chat: this.#chat });
-    const saved = typeof before === "boolean";
-    const mayEmail = saved || !["minute", "day", "offline"].includes(problem); // when only his inbox is away, the email still works
-    const emailed = before || (mayEmail && (await this.#email()));
-    if (emailed && saved && !before) this.#tell("/emailed", { id, chat: this.#chat });
-
-    if (!saved && !emailed) {
-      this.#move.feel("idle");
-      const reason = Object.hasOwn(NOT_SENT, problem) ? problem : "other";
-      this.#cloud.add(`${NOT_SENT[reason]}${NOT_SENT[reason].endsWith(":") ? ` ${this.#contact.email}` : ""}`);
-      return this.#cloud.finish([{ label: "Try again", act: () => this.#send() }, { label: "Never mind", act: () => this.#giveUp() }]);
+    const { email } = this.#draft;
+    const { sent, reason, instead } = await this.#tell("code", { ...this.#draft, chat: this.#chat });
+    if (sent) {
+      this.#move.show("code");
+      return this.#askFor("code", `One last step. I’ve emailed a 6-digit code to ${email}, so I know it’s really you. What does it say?`, this.#codeButtons());
     }
+    this.#refused(reason, instead);
+  }
+
+  #codeButtons() {
+    return [
+      { label: "Send a new code", act: () => this.#sendCode() },
+      { label: "Change my address", act: () => this.#askFor("email", "Of course. What’s the right email address?") },
+      { label: "Never mind", act: () => this.#giveUp() },
+    ];
+  }
+
+  /** The message goes out together with the code. The server passes it on only when the code is right. */
+  async #send(code) {
+    this.#take("sending");
+    this.#move.feel("thinking");
+    this.#cloud.say("");
+    const { name, email } = this.#draft;
+    const { saved, emailed, reason } = await this.#tell("message", { ...this.#draft, code, chat: this.#chat });
+    if (!saved) return this.#refused(reason);
     this.#draft = { id: "", name, email, words: "" };
     this.#move.feel("idle", { glad: true });
+    this.#move.show("sent");
     this.#cloud.add(emailed
       ? `Done! Your message is on its way to Jhoncarlo, and he’ll reply to ${email}. Is there anything else I can help with?`
       : `Your message is saved, so Jhoncarlo can read it. The email to him didn’t go out, though. If it’s urgent, please write to him as well: ${this.#contact.email}`);
     this.#cloud.finish(this.#offer("cv", "skills"));
     this.#take("question");
+  }
+
+  /** Says why a message was not sent, and goes back to the step where it can be put right. */
+  #refused(reason, instead) {
+    this.#move.feel("idle");
+    this.#move.show("refused");
+    if (reason === "address") return this.#addressAgain(instead);
+    if (reason === "rude") return this.#askFor("words", "I can’t pass that on, because some of it is rude or not suitable for work. Could you say it in a friendlier way?", undefined, { wrong: true });
+    if (reason === "code") return this.#askFor("code", "That’s not the code I sent. Could you look again?", this.#codeButtons(), { wrong: true });
+    if (reason === "old") return this.#askFor("code", "That code doesn’t work any more. Shall I send you a new one?", this.#codeButtons());
+    const why = Object.hasOwn(NOT_SENT, reason) ? NOT_SENT[reason] : NOT_SENT.other;
+    this.#cloud.add(`${why}${why.endsWith(":") ? ` ${this.#contact.email}` : ""}`);
+    this.#cloud.finish([{ label: "Try again", act: () => this.#sendCode() }, { label: "Never mind", act: () => this.#giveUp() }]);
+  }
+
+  #addressAgain(instead) {
+    const { email } = this.#draft;
+    const right = instead && `${email.split("@")[0]}@${instead}`;
+    this.#askFor("email", right ? `Hmm, “${email.split("@")[1]}” can’t receive email. Did you mean ${right}?` : `Hmm, “${email.split("@")[1]}” can’t receive email. Could you check the address?`,
+      [...(right ? [{ label: `Yes, ${right}`, act: () => this.#nextStep(right) }] : []), { label: "Never mind", act: () => this.#giveUp() }], { wrong: true });
   }
 
   /** Sends something to Ezeekiel's server. Answers what it said, or the reason why nothing came back. */
@@ -266,34 +316,6 @@ export class Talk {
       return response.status === 204 ? {} : await response.json();
     } catch {
       return { reason: navigator.onLine ? "other" : "offline" };
-    }
-  }
-
-  /** Emails the message to Jhoncarlo, with the visitor's address to reply to. Answers whether it went out. */
-  async #email() {
-    const { name, email, words } = this.#draft;
-    try {
-      const response = await fetch(`${EMAILER}${this.#contact.email}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        referrerPolicy: "origin", // it checks which website a message comes from
-        body: JSON.stringify({
-          _subject: `Message from ${name}`,
-          _replyto: email,
-          _url: location.origin + location.pathname,
-          _captcha: "false",
-          name,
-          email,
-          message: words,
-          note: "Left with Ezeekiel on your portfolio. Just reply to this email to answer. Nobody has checked the address.",
-        }),
-        signal: AbortSignal.timeout(45_000), // it can be slow, and then it still sends the email
-        keepalive: true, // also when the visitor leaves right after sending
-      });
-      const { success } = await response.json();
-      return response.ok && String(success) === "true"; // it answers 200 even when it sent nothing
-    } catch {
-      return false;
     }
   }
 

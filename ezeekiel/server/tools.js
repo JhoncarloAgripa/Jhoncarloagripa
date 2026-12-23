@@ -24,7 +24,7 @@ export const TOOLS = [
   },
   {
     name: "take_message",
-    description: "Starts taking a message for Jhoncarlo. Use it as soon as a visitor says that they want to contact, hire, email or write to him. The page then asks for the visitor's name, email address and message, shows it all to check, and sends it. Use this tool without writing anything, and never ask for those details yourself.",
+    description: "Starts taking a message for Jhoncarlo. Use it as soon as a visitor says that they want to contact, hire, email or write to him. The page then asks for the visitor's name, email address and message, shows it all to check, makes sure with a 6-digit code that the address is theirs, and passes it on. Use this tool without writing anything, and never ask for those details yourself.",
     input_schema: { type: "object", properties: {}, additionalProperties: false },
     eager_input_streaming: true,
   },

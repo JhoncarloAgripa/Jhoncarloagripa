@@ -49,8 +49,8 @@ export class Records {
     return kept.emailed === 1;
   }
 
-  async emailed(id, chat) {
-    await this.#run("UPDATE messages SET emailed = 1 WHERE id = ?1 AND chat = ?2", id, chat).run();
+  async emailed(id) {
+    await this.#run("UPDATE messages SET emailed = 1 WHERE id = ?1", id).run();
   }
 
   /** Deletes the chats in which nothing was said for KEPT_DAYS, with their messages. */

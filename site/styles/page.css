@@ -27,6 +27,11 @@ body::before { position: fixed; z-index: -2; height: 100vh; }
 [data-reading]:not([data-reading="contact"]) body::before,
 [data-reading]:not([data-reading="contact"]) .site-header::after { opacity: 1; }
 
+/* Dust in the reading light (scripts/air.js), and the sparks around Ezeekiel (scripts/ezeekiel/effects.js) */
+.air, .sparks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.air { z-index: -1; }
+.sparks { z-index: 16; } /* in front of him, because the dark behind a chat would hide them */
+
 /* Menu
    ---------------------------------------------------------------- */
 .site-header {
@@ -373,6 +378,8 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   will-change: transform;
 }
 .body { position: absolute; width: var(--size); height: var(--size); translate: -50% -50%; pointer-events: none; }
+.body { transition: scale 900ms var(--rise), opacity 300ms; }
+.below .body { scale: 0.12; opacity: 0; }
 .body img, .body canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .body canvas, .body.alive img { opacity: 0; }
 .body.alive canvas { opacity: 1; }
@@ -499,6 +506,30 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   cursor: pointer;
 }
 .ezeekiel:not([data-mode="chat"], [data-mode="tour"]) .close { display: none; }
+
+/* Voice and sound: two switches that lie on the lower edge of the cloud */
+.senses { display: flex; gap: 0.35rem; margin: 0.85rem -0.35rem -0.55rem; }
+.speaking .cloud-buttons ~ .senses { visibility: visible; }
+.senses button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem 0.1rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--cloud-soft);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.cloud .senses svg { position: static; width: 1.25rem; height: 1.25rem; filter: none; }
+.cloud .senses path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.senses span::after { content: " off"; }
+.senses [aria-pressed="true"] { color: #0b4a35; font-weight: 600; }
+.senses [aria-pressed="true"] span::after { content: " on"; }
+@media (hover: hover) { .senses button:hover { color: var(--cloud-ink); background: #cdeadb; } }
 
 .ezeekiel form {
   position: absolute;
