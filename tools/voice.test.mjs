@@ -29,18 +29,19 @@ test("a long answer is read in pieces, and no word is lost or cut", () => {
 function browser(server) {
   const heard = [];
   globalThis.fetch = async (url, { body }) => server(JSON.parse(body).words, String(url));
-  globalThis.AudioContext = class {
-    resume() {}
-    async decodeAudioData(data) { return new TextDecoder().decode(data); }
-    createBufferSource() {
-      return { connect() {}, stop() {}, start() { heard.push(`voice: ${this.buffer}`); setTimeout(this.onended); } };
-    }
+  const speaker = {
+    ready: true,
+    context: {
+      async decodeAudioData(data) { return new TextDecoder().decode(data); },
+      createBufferSource() {
+        return { connect() {}, stop() {}, start() { heard.push(`voice: ${this.buffer}`); setTimeout(this.onended); } };
+      },
+    },
   };
   globalThis.SpeechSynthesisUtterance = class { constructor(words) { this.words = words; } };
   globalThis.speechSynthesis = { getVoices: () => [], cancel() {}, speak: (speech) => { heard.push(`browser: ${speech.words}`); setTimeout(speech.onend); } };
-  const voice = new Voice("https://ezeekiel.example.net/", () => {});
-  voice.switch(true);
-  return { heard, voice, say: async (...sentences) => {
+  const voice = new Voice("https://ezeekiel.example.net/", () => {}, speaker);
+  return { heard, voice, speaker, say: async (...sentences) => {
     voice.stop(); // as the cloud does before he says something new
     const before = heard.length;
     for (const sentence of sentences) voice.add(`${sentence} `);
@@ -76,4 +77,22 @@ test("once the professional voice is used up, the browser speaks for the rest of
   assert.deepEqual(await say("This is the first."), ["browser: This is the first."]);
   assert.deepEqual(await say("This is the second."), ["browser: This is the second."]);
   assert.equal(asked, 1);
+});
+
+test("he is silent before the first click and when switched off, and never begins in the middle", async () => {
+  let asked = 0;
+  const { say, voice, speaker, heard } = browser((words) => (asked++, spoken(words)));
+  speaker.ready = false;
+  voice.stop();
+  voice.add("This is what he says ");
+  speaker.ready = true; // the visitor clicks while he is talking
+  voice.add("before anybody clicked. ");
+  voice.finish();
+  voice.switch(false);
+  voice.add("This is not for you to hear. ");
+  voice.finish();
+  assert.deepEqual([asked, heard], [0, []]);
+
+  voice.switch(true);
+  assert.deepEqual(await say("Now you can hear me."), ["voice: Now you can hear me."]);
 });

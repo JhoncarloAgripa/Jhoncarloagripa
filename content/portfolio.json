@@ -113,7 +113,8 @@
       "title": "Fundamentals of Agents (Agents Course, Unit 1)",
       "provider": "Hugging Face",
       "completed": "2026-12-23",
-      "badge": "fundamentals-of-agents.webp"
+      "badge": "fundamentals-of-agents.webp",
+      "verify": "https://huggingface.co/datasets/agents-course/certificates/commit/41e06ac29c6155dc20d5e24786dcf8e308bbd6e3"
     }
   ],
 
@@ -157,7 +158,7 @@
     "privacy": [
       {
         "about": "This website",
-        "words": "There are no cookies, no ads and no tracking. Your browser only remembers that Ezeekiel has greeted you and how he flew in, until you close the tab. Sounds and Ezeekiel’s voice stay off until you switch them on. If you use his voice, Cloudflare or your own browser turns his answers into speech. GitHub hosts the page and logs visitors’ internet addresses for security."
+        "words": "There are no cookies, no ads and no tracking. Until you close the tab, your browser remembers that Ezeekiel has greeted you, how he flew in, and whether you switched his voice or sounds off. Both are on at first, and the switches are in his cloud. While his voice is on, Cloudflare or your own browser turns his words into speech. GitHub hosts the page and logs visitors’ internet addresses for security."
       },
       {
         "about": "Chats with Ezeekiel",

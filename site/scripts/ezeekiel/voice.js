@@ -1,4 +1,4 @@
-// Ezeekiel's voice. It is off until the visitor switches it on. His server reads English sentences aloud with a
+// Ezeekiel's voice. It is on until the visitor switches it off. His server reads English sentences aloud with a
 // professional voice (ezeekiel/server/voice.js). For other languages, and when that voice is used up for the day, the
 // visitor's own browser speaks.
 
@@ -27,30 +27,29 @@ export const pieces = (text) => text.trim().match(new RegExp(`\\S[^]{0,${MOST - 
 export class Voice {
   #server;
   #speaks;
-  #context = null;
+  #speaker;
+  #silent = true; // for all of what he is saying now, so he never begins in the middle of it
   #waiting = ""; // the beginning of a sentence that is not complete yet
   #queue = Promise.resolve(); // what is being read, one piece after the other
   #stopped = new AbortController();
   #missing = ""; // how long the professional voice can't speak: "answer", "visit", or not at all
-  on = false;
+  on = true;
 
   /** `speaks` hears every word as it is spoken. */
-  constructor(server, speaks) {
+  constructor(server, speaks, speaker) {
     this.#server = server;
     this.#speaks = speaks;
+    this.#speaker = speaker;
   }
 
-  /** Browsers allow sound only right after a click, so everything is made ready in that moment. */
   switch(on) {
     this.on = on;
-    if (!on) return this.stop();
-    this.#context ??= new AudioContext();
-    this.#context.resume();
+    this.stop();
   }
 
   /** More words. A sentence is read as soon as it is whole, so he can begin before an answer is complete. */
   add(words) {
-    if (!this.on) return;
+    if (this.#silent) return;
     this.#waiting += words;
     const end = this.#waiting.search(/[.!?…:][”"’)]?\s[^.!?…:]*$/);
     if (end < 0) return;
@@ -59,11 +58,13 @@ export class Voice {
   }
 
   finish() {
-    if (this.on) this.#read(this.#waiting);
+    if (!this.#silent) this.#read(this.#waiting);
     this.#waiting = "";
   }
 
+  /** Ends what he is saying. What he says next can be heard if the voice is on and the browser allows it by then. */
   stop() {
+    this.#silent = !this.on || !this.#speaker.ready;
     this.#waiting = "";
     if (this.#missing === "answer") this.#missing = "";
     this.#stopped.abort();
@@ -97,7 +98,7 @@ export class Voice {
         body: JSON.stringify({ words }),
         signal: AbortSignal.any([signal, AbortSignal.timeout(PATIENCE)]),
       });
-      if (response.ok) return await this.#context.decodeAudioData(await response.arrayBuffer());
+      if (response.ok) return await this.#speaker.context.decodeAudioData(await response.arrayBuffer());
       this.#missing = "visit"; // used up for today
     } catch {
       if (!signal.aborted) this.#missing ||= "answer"; // too slow, or offline for a moment
@@ -107,9 +108,10 @@ export class Voice {
 
   #play(audio, signal) {
     return new Promise((resolve) => {
-      const source = this.#context.createBufferSource();
+      const { context } = this.#speaker;
+      const source = context.createBufferSource();
       source.buffer = audio;
-      source.connect(this.#context.destination);
+      source.connect(context.destination);
       const mouth = setInterval(() => this.#speaks("word "), MOUTH);
       source.onended = () => {
         clearInterval(mouth);

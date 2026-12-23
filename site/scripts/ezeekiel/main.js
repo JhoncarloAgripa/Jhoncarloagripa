@@ -6,6 +6,7 @@ import { Cloud } from "./cloud.js";
 import { Effects } from "./effects.js";
 import { anyEntrance, ENTRANCES } from "./entrances.js";
 import { Flight } from "./flight.js";
+import { Loudspeaker } from "./loudspeaker.js";
 import { Sounds } from "./sounds.js";
 import { BODY, clamp, PUFFS, Spots } from "./spots.js";
 import { Talk } from "./talk.js";
@@ -13,6 +14,7 @@ import { Voice } from "./voice.js";
 
 const GREETING_STAYS = 16_000; // milliseconds, unless somebody is using it
 const PAUSE = [8_000, 15_000]; // between two things he does on his own
+const SOON = [1_200, 2_000]; // before he comes in once more
 const TIRED = 45_000; // after so long without a sign of the visitor he gets sleepy,
 const BEDTIME = 80_000; // and then he falls asleep
 const EDGE = 16; // room around the cloud and the field
@@ -40,6 +42,7 @@ let sea = null; // how far down the water begins while he is still half in it
 let near = 1; // how close he is: below 1 he is far away, and small
 let typing = 0; // runs out when the visitor pauses while typing
 let feelings = 0; // how many he has had
+let unheard = false; // whether he came in before the browser allowed any sound
 
 // ---------- His body ----------
 
@@ -123,8 +126,9 @@ const look = () => {
 };
 
 const effects = new Effects(document.querySelectorAll(".sparks"), () => !calm.matches, () => ({ ...flight.at, size: size * near }));
-const sounds = new Sounds();
-const voice = new Voice(server, (words) => robot.tell("say", words));
+const speaker = new Loudspeaker(() => scheduleNext());
+const sounds = new Sounds(speaker);
+const voice = new Voice(server, (words) => robot.tell("say", words), speaker);
 
 const flight = new Flight(layer, ({ x, y }, speed) => {
   robot.tell("fly", speed.x, speed.y);
@@ -384,12 +388,18 @@ function closeChat() {
 button.addEventListener("click", () => (mode === "chat" ? closeChat() : openChat()));
 closer.addEventListener("click", closeChat);
 
-// The two switches on the cloud. Both start switched off, because nobody expects a page to make a sound.
+// The two switches on the cloud. Both are on at first, and one that was switched off stays off until the tab is closed.
 for (const [name, sense] of Object.entries({ voice, sounds })) {
   const control = layer.querySelector(`[data-sense="${name}"]`);
+  const choice = memory(name);
+  const press = (on) => {
+    sense.switch(on);
+    control.setAttribute("aria-pressed", String(on));
+  };
+  if (choice() === "off") press(false);
   control.addEventListener("click", () => {
-    sense.switch(!sense.on);
-    control.setAttribute("aria-pressed", String(sense.on));
+    press(!sense.on);
+    choice(sense.on ? "on" : "off");
     if (sense === voice) {
       voice.add(cloud.lastWords);
       voice.finish();
@@ -504,12 +514,14 @@ function waterlineInView() {
 
 function scheduleNext() {
   clearTimeout(nextTime);
-  if (mode === "free" && !calm.matches) nextTime = setTimeout(passTheTime, PAUSE[0] + Math.random() * (PAUSE[1] - PAUSE[0]));
+  const [least, most] = unheard && sounds.audible ? SOON : PAUSE;
+  if (mode === "free" && !calm.matches) nextTime = setTimeout(passTheTime, least + Math.random() * (most - least));
 }
 
 async function passTheTime() {
   scheduleNext();
   if (mode !== "free" || cloud.isOpen || scrolling || tired === "asleep" || document.hidden) return;
+  if (unheard && sounds.audible) return comeInAgain();
   const alone = performance.now() - lastSign;
   if (alone > BEDTIME) {
     tired = "asleep";
@@ -578,10 +590,17 @@ const someoneLooks = () => new Promise((resolve) => {
   else resolve();
 });
 
+/** Nobody sees him until he comes in. */
+function hide() {
+  layer.classList.add("away");
+  effects.rest(true);
+  layer.hidden = false;
+}
+
+const gone = () => mode !== "away"; // somebody was quicker and opened the chat
+
 /** He comes in, each time in another way. */
-async function arrive() {
-  const gone = () => mode !== "away"; // somebody was quicker and opened the chat
-  if (gone()) return;
+async function comeIn() {
   const stage = {
     near(close) { // below 1 he is far away
       near = close;
@@ -593,13 +612,8 @@ async function arrive() {
     },
     show: appear,
   };
-  layer.classList.add("away");
-  effects.rest(true);
-  layer.hidden = false;
-  await Promise.race([robot.awake, wait(6000)]);
-  await someoneLooks();
-  await wait(600);
   if (!calm.matches && !gone()) {
+    unheard = !sounds.audible;
     const waterline = scrollY < view.height * 0.5 ? waterlineInView() : null;
     const name = anyEntrance(lastEntrance(), waterline !== null);
     lastEntrance(name);
@@ -612,9 +626,29 @@ async function arrive() {
   appear();
   stage.near(1);
   stage.wade(null);
+}
+
+async function arrive() {
+  if (gone()) return;
+  hide();
+  await Promise.race([robot.awake, wait(6000)]);
+  await someoneLooks();
+  await wait(600);
+  await comeIn();
   if (gone()) return;
   if (remember() || scrollY > view.height * 0.5) return beFree();
   greet();
+}
+
+/** Browsers allow no sound before the first click. Whoever missed his sounds sees him fly off and come in once more. */
+async function comeInAgain() {
+  setMode("away");
+  await go({ x: flight.at.x < view.width / 2 ? -size : view.width + size, y: flight.at.y - size * 0.4 }, { hurry: 1.3 });
+  if (gone()) return;
+  hide();
+  await wait(400);
+  await comeIn();
+  if (!gone()) beFree();
 }
 
 flight.put({ x: view.width + size, y: view.top + view.height * 0.3 }); // beside the screen
