@@ -62,6 +62,18 @@ test("every file the pages ask for is in the site folder", () => {
   for (const file of asked) assert.ok(existsSync(new URL(file, SITE)), file);
 });
 
+test("every certificate opens: where it can be verified, or else as a picture", () => {
+  for (const { title, badge, verify } of content.courses) {
+    const [label, address] = verify ? ["Verify badge", verify] : ["View certificate", `assets/badges/${badge}`];
+    assert.ok(page.includes(`${html`href="${address}" aria-label="${label}: ${title}">${label}</a>`}`), title);
+  }
+});
+
+test("the CV fits on one sheet", () => {
+  const pdf = readFileSync(new URL(cvFile(content.person), SITE), "latin1");
+  assert.equal(all(/\/Type\s*(\/Page)\b/g, pdf).length, 1);
+});
+
 test("nothing in the page breaks its own security policy", () => {
   assert.ok(page.includes(`${html`${pagePolicy(content)}`}`));
   assert.deepEqual(all(/<script(?![^>]*\ssrc=)([^>]*)>/g), [], "a script written inside the page");

@@ -49,8 +49,8 @@ const SHAPE = {
     highlight: text,
     duties: listOf(text),
   }),
-  courses: listOf({ title: text, provider: text, completed: day, badge: badgePicture, verify: webAddress }),
-  education: listOf({ title: text, school: text, detail: optional(text), from: year, to: year }),
+  courses: listOf({ title: text, provider: text, completed: day, badge: badgePicture, verify: optional(webAddress) }),
+  education: listOf({ title: text, school: text, detail: optional(text), from: year, to: year, diploma: optional(badgePicture) }),
   skills: {
     main: { name: text, items: listOf(text) },
     others: listOf({ name: text, items: listOf(text) }),

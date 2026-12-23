@@ -253,5 +253,5 @@ test("chats disappear after a week, with their messages, and both pages and Ezee
 test("Ezeekiel knows the facts on the page, and nothing that is private", () => {
   const words = instructions(content, "2026-12-23");
   for (const fact of [content.contact.email, content.courses[0].title, content.experience[0].title, content.skills.main.items[0]]) assert.ok(words.includes(fact), fact);
-  assert.ok(!words.includes("undefined"));
+  assert.ok(!words.includes("undefined") && !words.includes(".webp"));
 });

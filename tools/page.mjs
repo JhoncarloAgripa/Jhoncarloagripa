@@ -72,18 +72,22 @@ const experience = (jobs) => html`
         </ul>
       </div>`;
 
-const course = ({ title, badge, verify }) => html`<li id="${slug(title)}">
+// Without an address where it can be verified, a certificate opens its own picture.
+const course = ({ title, badge, verify }) => {
+  const label = verify ? "Verify badge" : "View certificate";
+  return html`<li id="${slug(title)}">
                 <img src="assets/badges/${badge}" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>${title}</h4>
-                <a class="link" href="${verify}" aria-label="Verify badge: ${title}">Verify badge</a>
+                <a class="link" href="${verify ?? `assets/badges/${badge}`}" aria-label="${label}: ${title}">${label}</a>
               </li>
               `;
+};
 
 // One ledger for each provider, newest first, with courses finished on the same day under one date.
 const courses = (list) =>
   coursesByDay(list).map(({ provider, days }) => html`
       <div class="ledger course-ledger">
-        <h3>${provider} courses</h3>
+        <h3>${provider} ${days.flatMap(({ taken }) => taken).length > 1 ? "courses" : "course"}</h3>
         <ul class="entries">
           ${days.map(({ completed, taken }) => html`<li class="entry">
             <p class="when">${time(completed)}</p>
@@ -104,6 +108,10 @@ const education = (schools) => html`
             <div class="what">
               <h4>${entry.title}</h4>
               <p class="detail">${entry.school}${entry.detail && ` ${entry.detail}`}</p>
+              ${entry.diploma && html`<div class="diploma">
+                <img src="assets/badges/${entry.diploma}" width="1400" height="1066" alt="" loading="lazy" decoding="async">
+                <a class="link" href="assets/badges/${entry.diploma}">View diploma</a>
+              </div>`}
             </div>
           </li>
           `)}

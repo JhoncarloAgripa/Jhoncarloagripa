@@ -108,6 +108,12 @@
       "completed": "2026-12-16",
       "badge": "ai-fluency-framework-foundations.webp",
       "verify": "https://academy.claude.com/verify/8c37b093fa77b703ed8adc8180bc45c5"
+    },
+    {
+      "title": "Fundamentals of Agents (Agents Course, Unit 1)",
+      "provider": "Hugging Face",
+      "completed": "2026-12-23",
+      "badge": "fundamentals-of-agents.webp"
     }
   ],
 
@@ -123,7 +129,8 @@
       "school": "Mabini Colleges, Inc.",
       "detail": "Academic track, humanities and social sciences strand.",
       "from": 2022,
-      "to": 2023
+      "to": 2023,
+      "diploma": "senior-high-school-diploma.webp"
     }
   ],
 
@@ -205,7 +212,7 @@
     "questions": ["What can Jhoncarlo do with AI?", "Can I see his CV?"],
     "tour": {
       "start": "Lovely! What would you like to see first?",
-      "credentials": "Here you’ll find Jhoncarlo’s internship, courses and education. Every course has a badge you can check.",
+      "credentials": "Here you’ll find Jhoncarlo’s internship, courses and education. Every course has a certificate you can open.",
       "skills": "AI and automation come first. Below them are backend, office and design skills.",
       "about": "This is Jhoncarlo. He’s based in Daet and open to freelance, tech and admin work.",
       "contact": "This is where you can reach Jhoncarlo. Or tell me your message, and I’ll pass it on.",

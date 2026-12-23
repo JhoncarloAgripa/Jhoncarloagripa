@@ -15,7 +15,7 @@ const facts = ({ siteUrl, person, contact, experience, courses, education, skill
   website: siteUrl,
   experience,
   courses: courses.map(({ title, provider, completed }) => ({ title, provider, completed })),
-  education,
+  education: education.map(({ diploma, ...school }) => school),
   skills: [skills.main, ...skills.others],
 });
 

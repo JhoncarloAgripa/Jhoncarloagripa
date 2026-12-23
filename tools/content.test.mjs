@@ -22,6 +22,7 @@ const mistakes = [
   ["a broken email address", (c) => (c.contact.email = "someone at home"), "contact.email must be an email address"],
   ["a badge that is not there", (c) => (c.courses[2].badge = "none.webp"), "courses[3].badge must be the name of a .webp picture in site/assets/badges"],
   ["a badge outside its folder", (c) => (c.courses[0].badge = "../portrait.webp"), "courses[1].badge must be the name of a .webp picture in site/assets/badges"],
+  ["a diploma that is not there", (c) => (c.education[1].diploma = "none.webp"), "education[2].diploma must be the name of a .webp picture in site/assets/badges"],
   ["an empty list", (c) => (c.experience = []), "experience must be a list with at least one entry"],
 ];
 for (const [name, change, message] of mistakes) {
