@@ -40,6 +40,13 @@
 
   "courses": [
     {
+      "title": "Claude Platform 101",
+      "provider": "Claude Academy",
+      "completed": "2026-12-23",
+      "badge": "claude-platform-101.webp",
+      "verify": "https://academy.claude.com/verify/1acafea1fbd97ceed86f50e6414f2c6e"
+    },
+    {
       "title": "Introduction to Claude Tag",
       "provider": "Claude Academy",
       "completed": "2026-12-23",
