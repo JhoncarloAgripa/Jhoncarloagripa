@@ -17,9 +17,9 @@ const dates = ({ from, to }) => {
   return html`${time(from, start)} to ${time(to, end)}`;
 };
 
-const head = ({ person, siteUrl }) => html`
+const head = ({ person, siteUrl, ezeekiel }) => html`
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="${pagePolicy}">
+  <meta http-equiv="Content-Security-Policy" content="${pagePolicy({ ezeekiel })}">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#020806">
@@ -39,7 +39,8 @@ const head = ({ person, siteUrl }) => html`
   <link rel="stylesheet" href="styles/page.css">
   <link rel="stylesheet" href="styles/print.css" media="print">
   <script src="scripts/page.js" defer></script>
-  <script src="scripts/water.js" defer></script>`;
+  <script src="scripts/water.js" defer></script>
+  ${ezeekiel && html`<script type="module" src="scripts/ezeekiel/main.js"></script>`}`;
 
 const header = ({ person }) => html`
   <header class="site-header">
@@ -50,7 +51,7 @@ const header = ({ person }) => html`
     </nav>
   </header>`;
 
-const opening = ({ person, contact }) => html`
+const opening = ({ person, contact, ezeekiel }) => html`
     <section class="shore opening" id="top">
       <canvas class="water" aria-hidden="true"></canvas>
       <div class="standing">
@@ -61,6 +62,7 @@ const opening = ({ person, contact }) => html`
         <div class="actions">
           <a class="link" href="#credentials">See my experience</a>
           <a class="link" href="${cvFile(person)}" download>Download CV</a>
+          ${ezeekiel && html`<a class="link ask" href="#ezeekiel">Ask Ezeekiel</a>`}
           <a class="button" href="mailto:${contact.email}">Email me</a>
         </div>
       </div>
@@ -145,7 +147,7 @@ const skillGroup = (kind) => ({ name, items }) => html`<div class="ledger ${kind
       </div>
       `;
 
-const skills = ({ main, others }) => html`
+const skills = ({ skills: { main, others } }) => html`
     <section class="skills" id="skills" aria-labelledby="skills-title">
       <h2 id="skills-title">Skills</h2>
       ${skillGroup("main-skill")(main)}
@@ -188,7 +190,29 @@ const contactSection = ({ person, contact }) => {
     </section>`;
 };
 
-export const renderPage = (content) =>
+// The assistant who flies over the page. He stays hidden until scripts/ezeekiel/main.js brings him to life.
+const assistant = ({ person, contact, ezeekiel: { server, ...lines } }) => html`
+  <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, virtual assistant" data-server="${server}" data-lines="${JSON.stringify({ ...lines, email: contact.email, cv: cvFile(person) })}" hidden>
+    <div class="cloud">
+      <svg aria-hidden="true"><path /></svg>
+      <button class="close" type="button" aria-label="Close"></button>
+      <div class="cloud-words" role="group" aria-label="What Ezeekiel says" tabindex="0"></div>
+      <div class="cloud-buttons"></div>
+    </div>
+    <div class="body">
+      <img src="assets/ezeekiel/ezeekiel.webp" width="480" height="480" alt="" decoding="async">
+      <canvas aria-hidden="true"></canvas>
+      <button type="button" aria-label="Talk to Ezeekiel" aria-expanded="false"></button>
+    </div>
+    <form>
+      <input type="text" enterkeyhint="send" spellcheck="true">
+      <textarea rows="2" hidden></textarea>
+      <button class="button" type="submit">Ask</button>
+    </form>
+    <p class="visually-hidden" role="status"></p>
+  </aside>`;
+
+const renderDocument = (content) =>
   `${html`<!DOCTYPE html>
 <!-- Made by tools/build.mjs. To change the words, edit content/portfolio.json and build again. -->
 <html lang="en">
@@ -201,10 +225,14 @@ export const renderPage = (content) =>
   <main id="main" tabindex="-1">
     ${opening(content)}
     ${credentials(content)}
-    ${skills(content.skills)}
+    ${skills(content)}
     ${about(content)}
     ${contactSection(content)}
   </main>
+  ${content.ezeekiel && assistant(content)}
 </body>
 </html>
 `}`.replace(/\n\s*\n/g, "\n");
+
+/** Ezeekiel is on the page only when his server has an address, so visitors never meet a chat that can't answer. */
+export const renderPage = ({ ezeekiel, ...content }) => renderDocument({ ...content, ezeekiel: ezeekiel?.server && ezeekiel });

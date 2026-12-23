@@ -115,5 +115,22 @@
       { "name": "Office and admin", "items": ["Microsoft Office", "Data entry", "Filing and document review"] },
       { "name": "Design and video", "items": ["Adobe", "Canva", "DaVinci Resolve"] }
     ]
+  },
+
+  "ezeekiel": {
+    "server": "https://ezeekiel.ezeekiel-brain.workers.dev/",
+    "greeting": "Hello, and welcome to Jhoncarlo’s portfolio. I’m Ezeekiel, his virtual assistant. Would you like me to show you around?",
+    "declined": "Of course. Feel free to explore, and I’ll be here if you need anything.",
+    "opening": "Hi again! What would you like to know about Jhoncarlo?",
+    "privacy": "Chats are saved for 90 days so Jhoncarlo can read them. I think with Claude, an AI, and I can be wrong.",
+    "questions": ["What can Jhoncarlo do with AI?", "Can I see his CV?"],
+    "tour": {
+      "start": "Lovely! What would you like to see first?",
+      "credentials": "Here you’ll find Jhoncarlo’s internship, courses and education. Every course has a badge you can check.",
+      "skills": "AI and automation come first. Below them are backend, office and design skills.",
+      "about": "This is Jhoncarlo. He’s based in Daet and open to freelance, tech and admin work.",
+      "contact": "This is where you can reach Jhoncarlo. Or tell me your message, and I’ll pass it on.",
+      "end": "That was fun! Tap me whenever you have a question."
+    }
   }
 }

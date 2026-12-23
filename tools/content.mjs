@@ -55,6 +55,15 @@ const SHAPE = {
     main: { name: text, items: listOf(text) },
     others: listOf({ name: text, items: listOf(text) }),
   },
+  ezeekiel: optional({
+    server: optional(webAddress), // where ezeekiel/server is online; without it Ezeekiel is not on the page
+    greeting: text,
+    declined: text,
+    opening: text,
+    privacy: text,
+    questions: listOf(text),
+    tour: { start: text, credentials: text, skills: text, about: text, contact: text, end: text },
+  }),
 };
 
 function isRealDay(value) {
@@ -95,6 +104,7 @@ export function findGaps(content) {
       .filter(({ from }) => !isRealDay(from))
       .map(({ title }) => `"${title}" has no year. Write its dates as "2026-06-15" to add one.`),
     ...(content.siteUrl ? [] : ["siteUrl is not set. Add the site's address once it is online, so shared links show a picture."]),
+    ...(content.ezeekiel && !content.ezeekiel.server ? ["ezeekiel.server is not set. Add the address of Ezeekiel's server to put him on the page."] : []),
   ];
 }
 

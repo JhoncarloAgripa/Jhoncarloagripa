@@ -1,0 +1,451 @@
+// Ezeekiel, Jhoncarlo's assistant, on the page. He flies in and greets once, follows along while somebody reads,
+// passes the time when nothing happens, shows visitors around, and talks with them (talk.js). Everything on the page
+// works without him.
+
+import { Cloud } from "./cloud.js";
+import { Flight } from "./flight.js";
+import { BODY, clamp, PUFFS, Spots } from "./spots.js";
+import { Talk } from "./talk.js";
+
+const GREETING_STAYS = 16_000; // milliseconds, unless somebody is using it
+const PAUSE = [8_000, 15_000]; // between two things he does on his own
+const BEDTIME = 80_000; // after so long without a sign of the visitor he falls asleep
+const EDGE = 16; // room around the cloud and the field
+
+const root = document.documentElement;
+const layer = document.getElementById("ezeekiel");
+const lines = JSON.parse(layer.dataset.lines);
+const body = layer.querySelector(".body");
+const button = layer.querySelector(".body button");
+const form = layer.querySelector("form");
+const closer = layer.querySelector(".close");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const wait = (time) => new Promise((resolve) => { setTimeout(resolve, time); });
+
+let mode = "away"; // then "greeting", "free", "tour" or "chat"
+let size = 0; // of his picture, in pixels
+let view = null; // the part of the page that can be seen, also while a phone's keyboard is open
+let pointer = null; // where the visitor's mouse is
+let lookingAt = null; // what he looks at instead, for a moment
+let lastSign = performance.now(); // of the visitor
+let asleep = false;
+let showing = null; // the part of the page he is telling about
+let skimmed = null; // where he last touched the water, while he skims it
+
+// ---------- His body ----------
+
+const detail = () => clamp(devicePixelRatio, 1.5, 2);
+const SCRIPT = new URL("robot.js", import.meta.url).href;
+const MODEL = new URL("../../assets/ezeekiel/ezeekiel.glb.gz", import.meta.url).href;
+
+/** The moving Ezeekiel in a worker, where drawing him can't slow the page down. `changed` hears "awake" or "gone". */
+function robotInWorker(canvas, changed) {
+  const policy = globalThis.trustedTypes?.createPolicy("ezeekiel", { createScriptURL: (url) => (url === SCRIPT ? url : "") });
+  const worker = new Worker(policy?.createScriptURL(SCRIPT) ?? SCRIPT, { type: "module" });
+  worker.onmessage = ({ data }) => changed(data);
+  worker.onerror = () => changed("gone");
+  const picture = canvas.transferControlToOffscreen();
+  worker.postMessage(["wake", picture, { model: MODEL, size, detail: detail() }], [picture]);
+  return (...order) => worker.postMessage(order);
+}
+
+/** The same for browsers that can't draw in a worker. */
+async function robotOnPage(canvas, changed) {
+  const { wake } = await import("./robot.js");
+  const robot = await wake(canvas, { model: MODEL, size, detail: detail() });
+  canvas.addEventListener("webglcontextlost", () => changed("gone"));
+  robot.run(true);
+  changed("awake");
+  return (name, ...order) => robot[name](...order);
+}
+
+/** Wakes the moving Ezeekiel. Until then, and wherever that is not possible, the still picture shows. */
+function wakeRobot() {
+  const canvas = body.querySelector("canvas");
+  let order = () => {};
+  const awake = new Promise((resolve) => {
+    const show = (state) => {
+      body.classList.toggle("alive", state === "awake");
+      resolve();
+    };
+    const onPage = () => {
+      const fresh = canvas.cloneNode(); // the first one may already belong to the worker
+      canvas.replaceWith(fresh);
+      robotOnPage(fresh, show).then((tell) => { order = tell; }, () => show("gone"));
+    };
+    if (calm.matches || navigator.connection?.saveData) return resolve();
+    let woken = false;
+    try {
+      order = robotInWorker(canvas, (state) => {
+        if (state === "gone" && !woken) return onPage();
+        woken = true;
+        show(state);
+      });
+    } catch {
+      onPage();
+    }
+  });
+  return { awake, tell: (...given) => order(...given) };
+}
+
+function measureView() {
+  const { width, height, offsetTop } = window.visualViewport ?? { width: innerWidth, height: innerHeight, offsetTop: 0 };
+  view = { width: Math.min(width, root.clientWidth), height, top: offsetTop };
+  const fitting = Math.round(clamp(84 + view.width * 0.075, 112, 200) * (view.height < 460 ? 0.85 : 1));
+  if (fitting === size) return;
+  size = fitting;
+  layer.style.setProperty("--size", `${size}px`);
+  robot?.tell("resize", size, detail());
+}
+
+let robot = null;
+measureView();
+robot = wakeRobot();
+
+const look = () => {
+  const { x, y } = flight.at;
+  const target = lookingAt ?? pointer;
+  robot.tell("look", ...(target ? [(target.x - x) / 320, (y - target.y) / 320] : [0, 0]));
+};
+
+const flight = new Flight(layer, ({ x, y }, speed) => {
+  robot.tell("fly", speed.x, speed.y);
+  look();
+  if (skimmed && Math.abs(x - skimmed.x) > 46) ripple({ x, y });
+});
+const spots = new Spots(document.querySelector("main"), document.querySelector(".site-header"));
+
+const cloud = new Cloud(layer.querySelector(".cloud"), {
+  status: layer.querySelector("[role=status]"),
+  email: lines.email,
+  calm: () => calm.matches,
+  spoke: (words) => robot.tell("say", words),
+});
+
+/** He flies, or is simply there for visitors who asked for less motion. */
+const go = (place, options) => {
+  if (!calm.matches) return flight.to(place, options);
+  flight.put(place);
+  return Promise.resolve(true);
+};
+
+// ---------- Where he goes ----------
+
+const corner = () => ({ x: view.width - size * 0.3, y: view.top + view.height - size * 0.42 });
+
+/** Beside whoever is reading: a free place near the edge, or tucked into the corner. */
+const restingPlace = (near = corner()) => (calm.matches ? corner() : spots.find({ view, size, near }));
+
+/** Speaking he needs more room: for the cloud above him and, in a chat, for the field below him. */
+function speakingPlace() {
+  if (mode !== "chat") {
+    const near = { x: view.width * 0.8, y: view.top + view.height * 0.6 };
+    return spots.find({ view, size, near, cloud: cloud.size, edge: 0, clear: mode === "tour" ? titleOf(showing) : undefined });
+  }
+  const width = form.offsetWidth || cloud.size.width;
+  const middle = view.width < 700 ? view.width / 2 : view.width - Math.max(EDGE * 2, view.width * 0.03) - width / 2;
+  const field = form.hidden ? 0 : form.offsetHeight + 10;
+  return { x: middle, y: view.top + view.height - EDGE - field - size * BODY.below };
+}
+
+/** The first lines of a section, which the cloud must not cover while he is telling about it. */
+function titleOf(section) {
+  if (!section) return undefined;
+  const { left, right, top } = (section.querySelector("h2:not(.visually-hidden)") ?? section.querySelector("p")).getBoundingClientRect();
+  return { left, right, top, bottom: top + view.height * 0.3 };
+}
+
+/** Moves him to where there is room for what he is saying. */
+function arrange(options) {
+  const room = mode === "chat" ? speakingPlace().y - view.top - size * BODY.above - PUFFS - EDGE : view.height * 0.6;
+  layer.style.setProperty("--room", `${Math.round(room)}px`);
+  const place = speakingPlace();
+  cloud.hangAbove(place, size, view);
+  return go(place, options);
+}
+
+function setMode(next) {
+  mode = next;
+  layer.dataset.mode = next;
+  button.setAttribute("aria-expanded", String(next === "chat"));
+  scheduleNext();
+}
+
+// ---------- Greeting ----------
+
+const remember = (value) => {
+  try {
+    if (value) sessionStorage.setItem("ezeekiel", value);
+    return sessionStorage.getItem("ezeekiel");
+  } catch {
+    return null; // storage can be switched off
+  }
+};
+
+async function greet() {
+  remember("greeted"); // he asks only once in a visit
+  setMode("greeting");
+  cloud.say(lines.greeting, {
+    buttons: [{ label: "Yes, please", act: startTour }, { label: "No, thank you", act: decline }],
+  });
+  await arrange();
+  if (mode !== "greeting") return;
+  robot.tell("act", "wave");
+  cloud.open();
+  await wait(GREETING_STAYS);
+  while (mode === "greeting" && cloud.isInUse) await wait(2000);
+  if (mode === "greeting") beFree();
+}
+
+async function decline() {
+  setMode("free");
+  await cloud.say(lines.declined);
+  await wait(3500);
+  if (mode === "free") beFree();
+}
+
+/** Back to hovering along. */
+function beFree() {
+  setMode("free");
+  cloud.close();
+  robot.tell("feel", "idle");
+  go(restingPlace());
+}
+
+// ---------- Showing around ----------
+
+const stops = Array.from(document.querySelectorAll(".site-header nav a"), (link) => ({ name: link.textContent, id: link.hash.slice(1) }));
+
+function startTour() {
+  showing = null;
+  setMode("tour");
+  robot.tell("feel", "idle", { glad: true });
+  cloud.say(lines.tour.start, { buttons: stops.map((stop) => ({ label: stop.name, act: () => show(stop.id) })) });
+  arrange();
+}
+
+/** Takes the visitor to a part of the page and says what is there. */
+async function show(id) {
+  talk.leave();
+  setMode("tour");
+  const section = document.getElementById(id);
+  showing = section;
+  section.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" });
+  const next = stops[stops.findIndex((stop) => stop.id === id) + 1];
+  cloud.say(lines.tour[id], {
+    buttons: [
+      ...(next ? [{ label: `Next: ${next.name}`, act: () => show(next.id) }] : []),
+      { label: "Ask something", act: openChat },
+      { label: "That’s all", act: endTour },
+    ],
+  });
+  await scrollingEnds();
+  if (mode !== "tour") return;
+  cloud.open();
+  arrange();
+  glanceAt(section.querySelector("h2"));
+}
+
+async function endTour() {
+  setMode("free");
+  await cloud.say(lines.tour.end);
+  await wait(3000);
+  if (mode === "free") beFree();
+}
+
+// ---------- Chatting ----------
+
+const talk = new Talk({
+  cloud,
+  form,
+  lines,
+  contact: { email: lines.email, cv: lines.cv },
+  server: layer.dataset.server,
+  move: {
+    feel: (...mood) => robot.tell("feel", ...mood),
+    guide: show,
+    changed: () => mode === "chat" && arrange({ hurry: 1.6 }),
+  },
+});
+
+function openChat() {
+  wakeUp();
+  layer.hidden = false; // the link in the opening works before he has arrived
+  setMode("chat");
+  talk.open();
+  arrange({ hurry: 1.3 });
+  cloud.open();
+  // A phone would cover half the screen with its keyboard, so there the visitor opens the field.
+  if (matchMedia("(pointer: fine)").matches) talk.focus();
+}
+
+function closeChat() {
+  const hadFocus = layer.contains(document.activeElement);
+  beFree();
+  if (hadFocus) button.focus({ preventScroll: true });
+}
+
+button.addEventListener("click", () => (mode === "chat" ? closeChat() : openChat()));
+closer.addEventListener("click", closeChat);
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && ["chat", "tour", "greeting"].includes(mode)) closeChat();
+});
+for (const link of document.querySelectorAll('a[href="#ezeekiel"]')) {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    openChat();
+  });
+}
+
+// ---------- Following along ----------
+
+let scrolling = 0;
+let lastScroll = scrollY;
+let scrolledSince = 0; // since the greeting
+let ends = [];
+
+/** Answers when the page has stood still for a moment. */
+const scrollingEnds = () => new Promise((resolve) => {
+  ends.push(resolve);
+  if (!scrolling) scrolling = setTimeout(settle, 180);
+});
+
+function settle() {
+  scrolling = 0;
+  for (const resolve of ends.splice(0)) resolve();
+  if (mode === "free" && !cloud.isOpen) go(restingPlace(flight.at));
+}
+
+function follow() {
+  const moved = scrollY - lastScroll;
+  lastScroll = scrollY;
+  wakeUp();
+  clearTimeout(scrolling);
+  scrolling = setTimeout(settle, 260);
+  if (mode === "greeting") {
+    scrolledSince += Math.abs(moved);
+    if (scrolledSince > 240 && cloud.isOpen) beFree(); // somebody who reads on has answered the question
+  } else if (mode === "free" && !cloud.isOpen && !calm.matches) {
+    skimmed = null;
+    // He glides to the side he is on, and the page pulls him along a little.
+    const { x, y } = flight.goal;
+    const inset = size * (view.width < 700 ? 0.04 : 0.16);
+    go({ x: x < view.width / 2 ? inset : view.width - inset, y: clamp(y - moved * 0.35, view.top + size * 0.75, view.top + view.height - size * 0.4) });
+  }
+}
+
+async function glanceAt(element) {
+  const box = element?.getBoundingClientRect();
+  if (!box) return;
+  const target = { x: box.left + Math.min(box.width, 200) / 2, y: box.top + box.height / 2 };
+  lookingAt = target;
+  look();
+  await wait(1700);
+  if (lookingAt !== target) return;
+  lookingAt = null;
+  look();
+}
+
+// A new section: he looks where it begins.
+new MutationObserver(() => {
+  const section = document.getElementById(root.dataset.reading ?? "");
+  if (section && mode === "free") glanceAt(section.querySelector("h2"));
+}).observe(root, { attributeFilter: ["data-reading"] });
+
+// ---------- Passing the time ----------
+
+let nextTime = 0;
+let lastDone = "";
+
+function ripple({ x, y }) {
+  skimmed = { x, y };
+  dispatchEvent(new CustomEvent("ripple", { detail: { clientX: x, clientY: y + size * BODY.below + 6, strength: 0.7 } }));
+}
+
+const PASTIMES = {
+  explore: () => go(spots.find({ view, size, edge: 0, near: { x: Math.random() * view.width, y: view.top + Math.random() * view.height } })),
+  lookAround: () => robot.tell("act", "lookAround"),
+  stretch: () => robot.tell("act", "stretch"),
+  trick: () => robot.tell("act", Math.random() < 0.5 ? "trick" : "spin"),
+  async skim(waterline) {
+    const water = { top: waterline - size * BODY.below + 2, bottom: waterline + size * 0.3 };
+    const place = spots.find({ view, size, edge: 0, near: flight.at, within: water });
+    if (!(await go(place)) || mode !== "free") return;
+    ripple(place);
+    const way = place.x > view.width / 2 ? -1 : 1;
+    if (await go({ x: place.x + way * Math.min(260, view.width * 0.3), y: place.y }, { hurry: 0.7 })) go(restingPlace(flight.at));
+    skimmed = null;
+  },
+};
+
+/** How far down the water begins, when enough of it is on the screen. */
+function waterlineInView() {
+  if (root.classList.contains("still-water")) return null;
+  const lines = Array.from(document.querySelectorAll(".standing"), (standing) => standing.getBoundingClientRect().bottom);
+  return lines.find((line) => line > view.height * 0.3 && line < view.height * 0.85) ?? null;
+}
+
+function scheduleNext() {
+  clearTimeout(nextTime);
+  if (mode === "free" && !calm.matches) nextTime = setTimeout(passTheTime, PAUSE[0] + Math.random() * (PAUSE[1] - PAUSE[0]));
+}
+
+async function passTheTime() {
+  scheduleNext();
+  if (mode !== "free" || cloud.isOpen || scrolling || asleep || document.hidden) return;
+  if (performance.now() - lastSign > BEDTIME) {
+    asleep = true;
+    robot.tell("act", "yawn");
+    await wait(2900);
+    if (asleep) robot.tell("feel", "asleep");
+    return;
+  }
+  const waterline = waterlineInView();
+  const possible = Object.keys(PASTIMES).filter((name) => name !== lastDone && (name !== "skim" || waterline));
+  lastDone = possible[Math.floor(Math.random() * possible.length)];
+  PASTIMES[lastDone](waterline);
+}
+
+/** The visitor is there. */
+function wakeUp() {
+  lastSign = performance.now();
+  if (!asleep) return;
+  asleep = false;
+  robot.tell("feel", "idle", { glad: true });
+}
+
+// ---------- Starting ----------
+
+addEventListener("scroll", follow, { passive: true });
+document.addEventListener("visibilitychange", () => robot.tell("run", !document.hidden));
+addEventListener("pointermove", ({ pointerType, clientX, clientY }) => {
+  wakeUp();
+  if (pointerType !== "mouse") return;
+  if (!pointer) pointer = {};
+  const waiting = pointer.waiting;
+  Object.assign(pointer, { x: clientX, y: clientY, waiting: true });
+  if (!waiting) requestAnimationFrame(() => { pointer.waiting = false; look(); });
+}, { passive: true });
+for (const sign of ["keydown", "pointerdown"]) addEventListener(sign, wakeUp, { passive: true });
+
+function refit() {
+  measureView();
+  if (mode === "away") return;
+  if (mode !== "free" || cloud.isOpen) arrange({ hurry: 1.6 });
+  else if (!scrolling) go(restingPlace(flight.at));
+}
+for (const target of [window, window.visualViewport]) target?.addEventListener("resize", refit);
+window.visualViewport?.addEventListener("scroll", () => mode === "chat" && refit());
+
+async function arrive() {
+  flight.put({ x: view.width + size, y: view.top + view.height * 0.3 });
+  layer.hidden = false;
+  await Promise.race([robot.awake, wait(6000)]);
+  await wait(600);
+  if (mode !== "away") return; // somebody was quicker
+  if (remember() || scrollY > view.height * 0.5) return beFree();
+  greet();
+}
+
+if (document.readyState === "complete") arrive();
+else addEventListener("load", arrive);

@@ -17,7 +17,7 @@ try {
   const cv = new URL(cvFile(content.person), SITE);
 
   writeFileSync(page, renderPage(content));
-  writeFileSync(new URL("_headers", SITE), headersFile());
+  writeFileSync(new URL("_headers", SITE), headersFile(content));
   console.log("Built site/index.html and site/_headers.");
 
   const problem = printCv(page, cv);

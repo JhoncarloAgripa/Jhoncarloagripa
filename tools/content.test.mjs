@@ -38,9 +38,11 @@ test("points out facts worth adding", () => {
   const content = readContent();
   content.experience[0].from = "06-15";
   delete content.siteUrl;
-  assert.equal(findGaps(content).length, 2);
+  delete content.ezeekiel.server;
+  assert.equal(findGaps(content).length, 3);
 
   content.experience[0].from = "2026-06-15";
   content.siteUrl = "https://example.com/";
+  content.ezeekiel.server = "https://ezeekiel.example.com/";
   assert.deepEqual(findGaps(content), []);
 });
