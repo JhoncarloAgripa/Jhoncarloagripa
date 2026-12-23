@@ -169,7 +169,7 @@ const about = ({ person }) => html`
       </div>
     </section>`;
 
-const contactSection = ({ person, contact }) => {
+const contactSection = ({ person, contact, ezeekiel }) => {
   const [mailbox, host] = contact.email.split("@");
   return html`
     <section class="shore contact" id="contact" aria-labelledby="contact-title">
@@ -186,12 +186,13 @@ const contactSection = ({ person, contact }) => {
           <a class="link" href="${cvFile(person)}" download>Download CV</a>
           <button class="button" type="button" id="copy-email" hidden><span>Copy email</span><span aria-hidden="true">Email copied</span></button>
         </div>
+        ${ezeekiel && html`<p class="privacy">${prose(ezeekiel.privacy)}</p>`}
       </div>
     </section>`;
 };
 
 // The assistant who flies over the page. He stays hidden until scripts/ezeekiel/main.js brings him to life.
-const assistant = ({ person, contact, ezeekiel: { server, ...lines } }) => {
+const assistant = ({ person, contact, ezeekiel: { server, privacy, ...lines } }) => {
   const setup = { server, contact: { email: contact.email, cv: cvFile(person) }, lines };
   return html`
   <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, virtual assistant" data-setup="${JSON.stringify(setup)}" hidden>

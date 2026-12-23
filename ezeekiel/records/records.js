@@ -1,6 +1,6 @@
 // The database of chats and messages. The server writes to it, and Jhoncarlo's inbox reads it.
 
-export const KEPT_DAYS = 90;
+export const KEPT_DAYS = 7; // the page tells visitors this number, so change it in content/portfolio.json too
 export const PER_PAGE = 30;
 
 const DAY = 86_400_000;

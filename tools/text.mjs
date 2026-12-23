@@ -47,5 +47,5 @@ export const period = (from, to) => {
   return [longDate(sameYear ? from.slice(5) : from), longDate(to)];
 };
 
-/** Keeps a lone "I" on the same line as the word after it. */
-export const prose = (text) => text.replace(/\bI /g, "I\u00a0");
+/** Keeps a lone "I" or a number on the same line as the word after it. */
+export const prose = (text) => text.replace(/\b(I|\d+) /g, "$1\u00a0");

@@ -122,6 +122,7 @@
     "greeting": "Hello, and welcome to Jhoncarlo’s portfolio. I’m Ezeekiel, his virtual assistant. Would you like me to show you around?",
     "declined": "Of course. Feel free to explore, and I’ll be here if you need anything.",
     "opening": "Hi again! What would you like to know about Jhoncarlo?",
+    "privacy": "Chats with Ezeekiel are saved for 7 days so I can read them, then deleted. He answers with AI and can be wrong.",
     "questions": ["What can Jhoncarlo do with AI?", "Can I see his CV?"],
     "tour": {
       "start": "Lovely! What would you like to see first?",

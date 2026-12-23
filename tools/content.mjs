@@ -60,6 +60,7 @@ const SHAPE = {
     greeting: text,
     declined: text,
     opening: text,
+    privacy: text, // at the bottom of the page
     questions: listOf(text),
     tour: { start: text, credentials: text, skills: text, about: text, contact: text, end: text },
   }),

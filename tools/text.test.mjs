@@ -29,6 +29,7 @@ test("a period says the year once when both ends share it", () => {
   assert.deepEqual(period(2026, 2027), ["2026", "2027"]);
 });
 
-test("a lone I stays with the next word, and other words are left alone", () => {
+test("a lone I or a number stays with the next word, and other words are left alone", () => {
+  assert.equal(prose("saved for 7 days, in AI4 style"), "saved for 7\u00a0days, in AI4 style");
   assert.equal(prose("I care, and I do AI well"), "I\u00a0care, and I\u00a0do AI well");
 });

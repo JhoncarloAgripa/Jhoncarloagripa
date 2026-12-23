@@ -269,7 +269,7 @@ test("a restart gives nobody new tries, and no address is ever stored", async ()
   assert.ok(yesterday.length === 1 && !store.kept.has(yesterday[0]), "yesterday's visitors are forgotten");
 });
 
-test("chats disappear after 90 days, with their messages, and Ezeekiel knows that number", async () => {
+test("chats disappear after a week, with their messages, and both the page and Ezeekiel say so", async () => {
   let now = Date.parse("2026-01-01T00:00:00Z");
   const records = new Records(database(), () => now);
   await records.exchange(CHAT, "Hi", "Hello");
@@ -283,7 +283,8 @@ test("chats disappear after 90 days, with their messages, and Ezeekiel knows tha
   await records.clear();
   assert.equal(await records.read(CHAT), null);
   assert.ok(await records.read(young));
-  assert.ok(instructions(content, "").includes(`${KEPT_DAYS} days`));
+  assert.equal(KEPT_DAYS, 7);
+  for (const words of [content.ezeekiel.privacy, instructions(content, "")]) assert.ok(words.includes(`saved for ${KEPT_DAYS} days`));
 });
 
 test("Ezeekiel knows the facts on the page, and nothing that is private", () => {

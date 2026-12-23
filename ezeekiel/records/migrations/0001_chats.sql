@@ -1,4 +1,4 @@
--- What visitors and Ezeekiel said to each other, and the messages he passed on. Everything goes after 90 days.
+-- What visitors and Ezeekiel said to each other, and the messages he passed on. Everything goes after KEPT_DAYS (records.js).
 
 CREATE TABLE chats (
   id TEXT PRIMARY KEY,               -- made up by the visitor's page, and different on every visit

@@ -28,7 +28,7 @@ only those facts.
 **Messages.** When somebody wants to reach me, Ezeekiel asks for a name, an email address and the message in fixed steps,
 without the AI model. The message is saved first and emailed second, so a failed email never loses it.
 
-**The inbox.** Chats and messages are kept for 90 days. I read them in a separate app behind a password, in
+**The inbox.** Chats and messages are kept for 7 days. I read them in a separate app behind a password, in
 `ezeekiel/inbox/`.
 
 **Safety.** The page loads only its own files and talks only to the addresses it needs. Questions, messages and sign-ins

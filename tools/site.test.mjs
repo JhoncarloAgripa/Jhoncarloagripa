@@ -7,7 +7,7 @@ import { readContent } from "./content.mjs";
 import { cloudBox } from "../site/scripts/ezeekiel/spots.js";
 import { cvFile, renderPage } from "./page.mjs";
 import { pagePolicy } from "./security.mjs";
-import { html } from "./text.mjs";
+import { html, prose } from "./text.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
 const content = readContent();
@@ -70,8 +70,14 @@ test("Ezeekiel is on the page only when his server has an address, and the page 
 
 test("Ezeekiel gets everything he needs in one piece", () => {
   const [setup] = all(/ data-setup="([^"]+)"/g).map((text) => JSON.parse(text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")));
-  const { server, ...lines } = { ...content.ezeekiel, server: SERVER };
+  const { server, privacy, ...lines } = { ...content.ezeekiel, server: SERVER };
   assert.deepEqual(setup, { server, contact: { email: content.contact.email, cv: cvFile(content.person) }, lines });
+});
+
+test("visitors can read what happens to their chats, wherever they can chat", () => {
+  const line = `${html`${prose(content.ezeekiel.privacy)}`}`;
+  assert.ok(pageWithEzeekiel.includes(line));
+  assert.ok(!renderPage({ ...content, ezeekiel: undefined }).includes(line));
 });
 
 test("Ezeekiel knows a line for every link in the menu", () => {
