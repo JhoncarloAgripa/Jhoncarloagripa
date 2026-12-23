@@ -40,6 +40,13 @@
 
   "courses": [
     {
+      "title": "Introduction to Claude Tag",
+      "provider": "Claude Academy",
+      "completed": "2026-12-23",
+      "badge": "introduction-to-claude-tag.webp",
+      "verify": "https://academy.claude.com/verify/f54883363d4d203af37c0656c102109c"
+    },
+    {
       "title": "Claude Code 101",
       "provider": "Claude Academy",
       "completed": "2026-12-18",
