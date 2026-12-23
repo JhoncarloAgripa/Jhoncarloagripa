@@ -85,10 +85,23 @@ export class Sounds {
   open() { this.#bell(659, 0, 0.16, 0.7); this.#bell(988, 0.07, 0.14, 0.9); }
   close() { this.#bell(784, 0, 0.1, 0.5); this.#bell(523, 0.07, 0.1, 0.6); }
   drop() { this.#note(620, { to: 1500, lasts: 0.16, loud: 0.22 }); this.#note(420, { to: 980, after: 0.07, lasts: 0.2, loud: 0.12 }); }
-  rise() {
-    this.#air(180, 2400, { lasts: 1.5, loud: 0.26 });
-    this.#note(98, { to: 196, lasts: 1.5, loud: 0.3, rise: 0.4 });
-    for (const [i, height] of [392, 523, 659, 784, 1047].entries()) this.#bell(height, 0.55 + i * 0.09, 0.15);
+  bubbles(count = 9) {
+    for (let i = 0; i < count; i++) this.#note(260 + Math.random() * 420, { to: 700 + Math.random() * 900, after: i * 0.1 + Math.random() * 0.06, lasts: 0.09 + Math.random() * 0.08, loud: 0.1 + Math.random() * 0.08 });
+    this.#note(70, { to: 150, lasts: 1.2, loud: 0.28, rise: 0.5 });
+  }
+  breach() {
+    this.#air(900, 260, { lasts: 1.3, loud: 0.62, narrow: 0.5 });
+    this.#air(4200, 1500, { after: 0.05, lasts: 1.6, loud: 0.22, narrow: 0.7 });
+    for (let i = 0; i < 9; i++) this.#note(700 + Math.random() * 900, { to: 1500 + Math.random() * 900, after: 0.7 + Math.random() * 0.9, lasts: 0.09, loud: 0.07 });
+    for (const [i, height] of [392, 523, 659, 784, 1047].entries()) this.#bell(height, 0.28 + i * 0.09, 0.13);
+  }
+  peek() { this.#note(392, { to: 587, lasts: 0.2, loud: 0.16 }); }
+  leap() { this.#note(170, { to: 640, lasts: 0.42, loud: 0.26, type: "triangle" }); this.#air(300, 1700, { lasts: 0.5, loud: 0.2 }); }
+  land(strength = 1) { this.#note(150, { to: 62, lasts: 0.24, loud: 0.4 * strength }); this.#bell(784, 0.02, 0.09 * strength, 0.5); }
+  travel() {
+    this.#air(240, 2100, { lasts: 1.6, loud: 0.34 });
+    this.#air(1500, 380, { after: 1.2, lasts: 1.4, loud: 0.26 });
+    for (const [i, height] of [523, 587, 784, 880, 1047, 1175, 1568].entries()) this.#bell(height, 0.25 + i * 0.24, 0.07, 0.9);
   }
   send() {
     this.#air(420, 3600, { lasts: 1.1, loud: 0.24 });

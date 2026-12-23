@@ -152,6 +152,7 @@ export class Talk {
     let said = "";
     let buttons = [];
     let message = false;
+    let feeling = "idle"; // comes with the answer, and shows while he speaks
     try {
       const response = await fetch(this.#server, {
         method: "POST",
@@ -161,7 +162,9 @@ export class Talk {
       });
       if (!response.ok) throw Object.assign(new Error("refused"), await response.json().catch(() => ({})));
       for await (const piece of piecesOf(response.body)) {
+        if (piece.feel) feeling = piece.feel;
         if (piece.say) {
+          if (!said) this.#move.feel(feeling);
           said += piece.say;
           this.#cloud.add(piece.say);
         }
@@ -177,6 +180,7 @@ export class Talk {
         const reason = navigator.onLine ? error.reason : "offline";
         this.#cloud.add(PROBLEMS[Object.hasOwn(PROBLEMS, reason) ? reason : "other"]);
         buttons = reason === "minute" ? [] : this.#offer("cv", "message");
+        this.#move.show({ minute: "unclear", day: "pity", offline: "pity" }[reason] ?? "sorry");
       }
     }
     this.#answering = null;
@@ -184,7 +188,7 @@ export class Talk {
     if (this.#step === "question") this.#button.textContent = this.#FIELDS.question.button;
     if (message) return this.#startMessage();
     this.#cloud.finish(buttons);
-    this.#move.feel("idle");
+    if (said) this.#move.feel(feeling, { lasts: 7 });
   }
 
   // ---------- A message for Jhoncarlo ----------
@@ -212,6 +216,7 @@ export class Talk {
     }
     if (this.#step === "email" && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(value)) {
       this.#askFor("email", "Hmm, that doesn’t look like an email address. Could you check it?", undefined, { wrong: true });
+      this.#move.show("unclear");
       this.#field.value = value;
       return;
     }
@@ -251,8 +256,8 @@ export class Talk {
     const { email } = this.#draft;
     const { sent, reason, instead } = await this.#tell("code", { ...this.#draft, chat: this.#chat });
     if (sent) {
-      this.#move.show("code");
-      return this.#askFor("code", `One last step. I’ve emailed a 6-digit code to ${email}, so I know it’s really you. What does it say?`, this.#codeButtons());
+      this.#askFor("code", `One last step. I’ve emailed a 6-digit code to ${email}, so I know it’s really you. What does it say?`, this.#codeButtons());
+      return this.#move.show("code");
     }
     this.#refused(reason, instead);
   }
@@ -274,7 +279,6 @@ export class Talk {
     const { saved, emailed, reason } = await this.#tell("message", { ...this.#draft, code, chat: this.#chat });
     if (!saved) return this.#refused(reason);
     this.#draft = { id: "", name, email, words: "" };
-    this.#move.feel("idle", { glad: true });
     this.#move.show("sent");
     this.#cloud.add(emailed
       ? `Done! Your message is on its way to Jhoncarlo, and he’ll reply to ${email}. Is there anything else I can help with?`
@@ -285,8 +289,8 @@ export class Talk {
 
   /** Says why a message was not sent, and goes back to the step where it can be put right. */
   #refused(reason, instead) {
-    this.#move.feel("idle");
-    this.#move.show("refused");
+    const moment = ["address", "code", "old"].includes(reason) ? "unclear" : ["day", "offline", "rude"].includes(reason) ? "pity" : "sorry";
+    queueMicrotask(() => this.#move.show(moment)); // after the question that follows
     if (reason === "address") return this.#addressAgain(instead);
     if (reason === "rude") return this.#askFor("words", "I can’t pass that on, because some of it is rude or not suitable for work. Could you say it in a friendlier way?", undefined, { wrong: true });
     if (reason === "code") return this.#askFor("code", "That’s not the code I sent. Could you look again?", this.#codeButtons(), { wrong: true });

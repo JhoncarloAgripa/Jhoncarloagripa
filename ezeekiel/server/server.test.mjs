@@ -5,6 +5,8 @@ import { test } from "node:test";
 import content from "../../content/portfolio.json" with { type: "json" };
 import { database } from "../records/database.test-help.mjs";
 import { KEPT_DAYS, Records } from "../records/records.js";
+import { FACES } from "../robot/face.js";
+import { FEELINGS } from "./feelings.js";
 import { instructions } from "./instructions.js";
 import { Counter, MOST } from "./limits.js";
 import { serve } from "./server.js";
@@ -40,6 +42,33 @@ test("Claude can offer buttons the page knows, and can start a message", async (
   const { response, saved } = await send({ claude: () => claudeSays([], { uses: [["take_message", ""]] }) });
   assert.deepEqual(await heard(response), { start: "message", say: "" });
   assert.equal((await saved()).said.length, 1);
+});
+
+test("the feeling at the beginning of an answer goes to his face, and never into his words", async () => {
+  const answered = async (words, more) => {
+    const { response, saved } = await send({ claude: () => claudeSays(words, more) });
+    return { ...(await heard(response)), kept: (await saved()).said[1]?.words };
+  };
+  for (const words of [["[happy] Hello!"], ["[", "hap", "py", "]", " ", "Hel", "lo!"], ["\n[Happy]\n\nHello!"], ["[happy]Hello!"]]) {
+    assert.deepEqual(await answered(words), { feel: "happy", say: "Hello!", kept: "Hello!" }, words.join("|"));
+  }
+  // Anything else is not a feeling. Words in brackets that he can't feel are left out, and all other words are kept.
+  assert.deepEqual(await answered(["[calm] Hello!"]), { say: "Hello!", kept: "Hello!" });
+  assert.deepEqual(await answered(["[toString] Hello!"]), { say: "Hello!", kept: "Hello!" });
+  for (const words of ["Hello [happy] you", "[1] is a number", "[a list of many things] is long", "[", "[happy"]) assert.deepEqual(await answered([words]), { say: words, kept: words });
+
+  assert.deepEqual(await answered(["[happy]"], { uses: [["take_message", ""]] }), { start: "message", say: "", kept: undefined });
+  const silent = await answered(["[happy]"]);
+  assert.match(silent.say, /ask that again/);
+  assert.equal(silent.feel, "embarrassed");
+});
+
+test("he can show every feeling that Claude can choose, and Claude knows them all", () => {
+  const words = instructions(content, "");
+  for (const feeling of Object.keys(FEELINGS)) {
+    assert.ok(Object.hasOwn(FACES, feeling), feeling);
+    assert.ok(words.includes(`[${feeling}] `), feeling);
+  }
 });
 
 test("the page knows every button Claude can offer", async () => {

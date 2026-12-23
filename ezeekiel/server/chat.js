@@ -1,10 +1,12 @@
 // Takes a question, asks Claude, and sends the answer back as it comes: one line of JSON for every piece.
+//   {"feel": "happy"}                   how he looks while he says it
 //   {"say": "Jhoncarlo builds"}         words for the cloud
 //   {"offer": ["cv", "summary"]}        buttons to put below them
 //   {"start": "message"}                the visitor wants to write to Jhoncarlo
 
 import content from "../../content/portfolio.json" with { type: "json" };
 import { claudeFor, MODEL, reasonOf } from "./claude.js";
+import { hear } from "./feelings.js";
 import { instructions } from "./instructions.js";
 import { isId, parse } from "./request.js";
 import { chosenButtons, TOOLS } from "./tools.js";
@@ -40,20 +42,26 @@ function speak(events, finished) {
         send({ say: words });
         spoken += words;
       };
+      const feel = (feeling) => send({ feel: feeling });
+      const answer = hear({ feel, say });
       const wishes = []; // the tools Claude used: { name, input }
       let ending = "";
       try {
         for await (const event of events) {
           if (event.type === "content_block_start" && event.content_block.type === "tool_use") wishes.push({ name: event.content_block.name, input: "" });
-          else if (event.type === "content_block_delta" && event.delta.type === "text_delta") say(event.delta.text);
+          else if (event.type === "content_block_delta" && event.delta.type === "text_delta") answer.add(event.delta.text);
           else if (event.type === "content_block_delta" && event.delta.type === "input_json_delta") wishes.at(-1).input += event.delta.partial_json;
           else if (event.type === "message_delta") ending = event.delta.stop_reason;
         }
+        answer.end();
         const granted = ending === "tool_use" ? wishes : []; // an answer that was cut short can hold half a wish
         const message = granted.some(({ name }) => name === "take_message");
         const buttons = chosenButtons(granted);
         if (ending === "refusal") say(spoken ? `\n\n${DECLINED}` : DECLINED);
-        else if (!spoken.trim() && !message) say(SPEECHLESS);
+        else if (!spoken.trim() && !message) {
+          feel("embarrassed");
+          say(SPEECHLESS);
+        }
         if (message) send({ start: "message" });
         else if (buttons.length) send({ offer: buttons });
         out.close();

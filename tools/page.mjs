@@ -182,6 +182,7 @@ const contactSection = ({ person, contact, legal, ezeekiel }) => {
 const assistant = ({ person, contact, ezeekiel: { server, privacy, ...lines } }) => {
   const setup = { server, contact: { email: contact.email, cv: cvFile(person) }, lines };
   return html`
+  <canvas class="sparks behind" aria-hidden="true"></canvas>
   <canvas class="sparks" aria-hidden="true"></canvas>
   <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, virtual assistant" data-setup="${JSON.stringify(setup)}" hidden>
     <div class="cloud">

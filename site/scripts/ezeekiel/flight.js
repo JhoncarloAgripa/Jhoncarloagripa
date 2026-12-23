@@ -15,6 +15,7 @@ export class Flight {
   #pull = PULL;
   #frame = 0;
   #last = 0;
+  #planned = false; // whether he follows a path instead of flying to a goal
   #arrived = () => {};
 
   /** `moved` hears where he is and how fast he goes, from -1 to 1 to the right and up. */
@@ -45,7 +46,12 @@ export class Flight {
     this.#arrived(false);
     this.#goal = { x, y };
     this.#pull = PULL * hurry;
-    if (!this.#frame) {
+    if (this.#planned) { // he leaves the path, but keeps his speed
+      cancelAnimationFrame(this.#frame);
+      this.#planned = false;
+      this.#last = performance.now();
+      this.#frame = requestAnimationFrame(this.#step);
+    } else if (!this.#frame) {
       const way = { x: x - this.#at.x, y: y - this.#at.y };
       const far = Math.hypot(way.x, way.y);
       if (far > 160) { // from a standstill he sets off to the side, upwards when he can, and curves in to his goal
@@ -59,25 +65,37 @@ export class Flight {
     return new Promise((resolve) => { this.#arrived = resolve; });
   }
 
-  /** A loop in the air that ends where it began. It lies above him, to the right (`way` 1) or to the left (-1). */
-  loop(radius, { way = 1, lasts = 1.5 } = {}) {
+  /** Takes him along a path in so many seconds: `path` answers the place for every part of the way, from 0 to 1. */
+  along(path, lasts) {
     this.#arrived(false);
     cancelAnimationFrame(this.#frame);
-    const from = this.at;
-    this.#goal = from;
-    const began = performance.now();
-    const round = (now) => {
+    this.#planned = true;
+    this.#goal = path(1);
+    this.#last = performance.now();
+    const began = this.#last;
+    const next = (now) => {
       const part = Math.min(1, Math.max(0, now - began) / 1000 / lasts);
-      const angle = Math.PI / 4 + 2 * Math.PI * part * part * (3 - 2 * part);
-      const fast = (6 * part * (1 - part) * 2 * Math.PI * radius) / lasts;
-      this.#at = { x: from.x + way * radius * (Math.SQRT1_2 - Math.cos(angle)), y: from.y - radius * (Math.SQRT1_2 - Math.sin(angle)) };
+      const seconds = Math.max(0.004, (now - this.#last) / 1000);
+      const { x, y } = path(part);
+      if (now > this.#last) this.#speed = { x: (x - this.#at.x) / seconds, y: (y - this.#at.y) / seconds };
+      this.#last = now;
+      this.#at = { x, y };
       this.#show();
       if (part === 1) return this.#finish(true);
-      this.#frame = requestAnimationFrame(round);
-      this.#moved(this.at, { x: (way * fast * Math.sin(angle)) / BRISK, y: (-fast * Math.cos(angle)) / BRISK });
+      this.#frame = requestAnimationFrame(next);
+      this.#moved(this.at, { x: this.#speed.x / BRISK, y: -this.#speed.y / BRISK });
     };
-    this.#frame = requestAnimationFrame(round);
+    this.#frame = requestAnimationFrame(next);
     return new Promise((resolve) => { this.#arrived = resolve; });
+  }
+
+  /** A loop in the air that ends where it began. It lies above him, to the right (`way` 1) or to the left (-1). */
+  loop(radius, { way = 1, lasts = 1.5 } = {}) {
+    const from = this.at;
+    return this.along((part) => {
+      const angle = Math.PI / 4 + 2 * Math.PI * part * part * (3 - 2 * part);
+      return { x: from.x + way * radius * (Math.SQRT1_2 - Math.cos(angle)), y: from.y - radius * (Math.SQRT1_2 - Math.sin(angle)) };
+    }, lasts);
   }
 
   #show() {
@@ -87,6 +105,8 @@ export class Flight {
   #finish(there) {
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
+    this.#planned = false;
+    this.#speed = { x: 0, y: 0 };
     this.#moved(this.at, { x: 0, y: 0 });
     this.#arrived(there);
   }

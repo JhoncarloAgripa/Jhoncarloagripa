@@ -4,6 +4,7 @@
 
 import { Cloud } from "./cloud.js";
 import { Effects } from "./effects.js";
+import { anyEntrance, ENTRANCES } from "./entrances.js";
 import { Flight } from "./flight.js";
 import { Sounds } from "./sounds.js";
 import { BODY, clamp, PUFFS, Spots } from "./spots.js";
@@ -12,7 +13,8 @@ import { Voice } from "./voice.js";
 
 const GREETING_STAYS = 16_000; // milliseconds, unless somebody is using it
 const PAUSE = [8_000, 15_000]; // between two things he does on his own
-const BEDTIME = 80_000; // after so long without a sign of the visitor he falls asleep
+const TIRED = 45_000; // after so long without a sign of the visitor he gets sleepy,
+const BEDTIME = 80_000; // and then he falls asleep
 const EDGE = 16; // room around the cloud and the field
 
 const root = document.documentElement;
@@ -31,9 +33,11 @@ let view = null; // the part of the page that can be seen, also while a phone's 
 let pointer = null; // where the visitor's mouse is
 let lookingAt = null; // what he looks at instead, for a moment
 let lastSign = performance.now(); // of the visitor
-let asleep = false;
+let tired = "";  // then "sleepy" or "asleep"
 let showing = null; // the part of the page he is telling about
 let skimmed = null; // where he last touched the water, while he skims it
+let sea = null; // how far down the water begins while he is still half in it
+let near = 1; // how close he is: below 1 he is far away, and small
 
 // ---------- His body ----------
 
@@ -94,8 +98,10 @@ function wakeRobot() {
 function measureView() {
   const { width, height, offsetTop } = window.visualViewport ?? { width: innerWidth, height: innerHeight, offsetTop: 0 };
   view = { width: Math.min(width, root.clientWidth), height, top: offsetTop };
-  const fitting = Math.round(clamp(84 + view.width * 0.075, 112, 200) * (view.height < 460 ? 0.85 : 1));
+  const closer = mode === "chat" && view.height > 600 ? 1.38 : 1; // in a chat his face should be easy to read
+  const fitting = Math.round(clamp(84 + view.width * 0.075, 112, 200) * (view.height < 460 ? 0.85 : 1) * closer);
   if (fitting === size) return;
+  if (size && !calm.matches) body.animate({ scale: [size / fitting, 1] }, { duration: 700, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
   size = fitting;
   layer.style.setProperty("--size", `${size}px`);
   robot?.tell("resize", size, detail());
@@ -111,13 +117,14 @@ const look = () => {
   robot.tell("look", ...(target ? [(target.x - x) / 320, (y - target.y) / 320] : [0, 0]));
 };
 
-const effects = new Effects(document.querySelector(".sparks"), () => !calm.matches);
+const effects = new Effects(document.querySelectorAll(".sparks"), () => !calm.matches, () => ({ ...flight.at, size: size * near }));
 const sounds = new Sounds();
 const voice = new Voice(server, (words) => robot.tell("say", words));
 
 const flight = new Flight(layer, ({ x, y }, speed) => {
   robot.tell("fly", speed.x, speed.y);
-  effects.trail({ x, y }, speed, size);
+  if (sea === null) effects.trail({ x, y }, speed, size * near);
+  if (sea !== null) body.style.setProperty("--dry", `${Math.round(sea - y + size / 2)}px`);
   look();
   if (skimmed && Math.abs(x - skimmed.x) > 46) ripple({ x, y });
 });
@@ -184,20 +191,24 @@ function arrange(options) {
 function setMode(next) {
   mode = next;
   layer.dataset.mode = next;
+  measureView();
   button.setAttribute("aria-expanded", String(next === "chat"));
   scheduleNext();
 }
 
 // ---------- Greeting ----------
 
-const remember = (value) => {
+/** Keeps something until the tab is closed. Without a value it answers what was kept. */
+const memory = (name) => (value) => {
   try {
-    if (value) sessionStorage.setItem("ezeekiel", value);
-    return sessionStorage.getItem("ezeekiel");
+    if (value) sessionStorage.setItem(name, value);
+    return sessionStorage.getItem(name);
   } catch {
     return null; // storage can be switched off
   }
 };
+const remember = memory("ezeekiel"); // whether he has greeted
+const lastEntrance = memory("entrance");
 
 async function greet() {
   remember("greeted"); // he asks only once in a visit
@@ -208,6 +219,7 @@ async function greet() {
   await arrange();
   if (mode !== "greeting") return;
   robot.tell("act", "bow");
+  feel("happy", { lasts: 5 });
   cloud.open();
   await wait(1700);
   if (mode === "greeting") robot.tell("act", "wave");
@@ -218,6 +230,7 @@ async function greet() {
 
 async function decline() {
   setMode("free");
+  feel("happy", { lasts: 3 });
   await cloud.say(lines.declined);
   await wait(3500);
   if (mode === "free") beFree();
@@ -239,7 +252,7 @@ const stops = Array.from(document.querySelectorAll(".site-header nav a"), (link)
 function startTour() {
   showing = null;
   setMode("tour");
-  robot.tell("feel", "idle", { glad: true });
+  feel("happy", { lasts: 3 });
   cloud.say(lines.tour.start, { buttons: stops.map((stop) => ({ label: stop.name, act: () => show(stop.id) })) });
   arrange();
 }
@@ -278,10 +291,12 @@ async function endTour() {
 
 // ---------- Chatting ----------
 
-function feel(mood, ...more) {
-  const thinking = mood === "thinking";
-  robot.tell("feel", mood, ...more);
-  effects.ponder(thinking ? () => ({ ...flight.at, x: flight.at.x, y: flight.at.y - size * 0.24, size }) : null);
+/** One of the feelings in ezeekiel/robot/face.js. After `lasts` seconds he is himself again. */
+function feel(feeling, { lasts } = {}) {
+  const thinking = feeling === "thinking";
+  robot.tell("feel", feeling, { lasts });
+  effects.accent(feeling);
+  effects.ponder(thinking);
   sounds.think(thinking);
 }
 
@@ -296,19 +311,30 @@ const MOMENTS = {
     typing = setTimeout(() => mode === "chat" && robot.tell("feel", "idle"), 1600);
   },
   code() {
+    feel("confident", { lasts: 4 });
     robot.tell("act", "send", { x: -1 });
     sounds.send();
     effects.letter(above(0.1), { x: view.width * 0.06, y: view.top + view.height * 0.12 }, 1.2);
   },
   sent() {
-    robot.tell("act", "cheer");
+    feel("excited", { lasts: 2.6 });
     sounds.send();
-    effects.burst(above(0), 60);
-    effects.ring(above(0), size * 1.1, { colour: "green" });
-    effects.letter(above(0.2), { x: view.width * 0.93, y: view.top + view.height * 0.12 }).then(() => sounds.done());
+    effects.burst(above(0), 40);
+    effects.letter(above(0.2), { x: view.width * 0.93, y: view.top + view.height * 0.12 }).then(() => {
+      sounds.done();
+      feel("confident", { lasts: 4 });
+    });
   },
-  refused() {
-    robot.tell("act", "shake");
+  unclear() { // a wrong code, or an address that can't be right
+    feel("confused", { lasts: 5 });
+    sounds.no();
+  },
+  sorry() { // his own fault
+    feel("embarrassed", { lasts: 6 });
+    sounds.no();
+  },
+  pity() {
+    feel("sad", { lasts: 6 });
     sounds.no();
   },
 };
@@ -333,7 +359,8 @@ function openChat() {
   setMode("chat");
   clearTimeout(typing);
   sounds.open();
-  effects.ring(flight.at, size * 0.8, { colour: "green" });
+  effects.ring(flight.at, size * 0.8);
+  feel("happy", { lasts: 2.4 });
   talk.open();
   arrange({ hurry: 1.3 });
   cloud.open();
@@ -443,6 +470,8 @@ function ripple({ x, y }) {
 const PASTIMES = {
   explore: () => go(spots.find({ view, size, edge: 0, near: { x: Math.random() * view.width, y: view.top + Math.random() * view.height } })),
   lookAround: () => robot.tell("act", "lookAround"),
+  wonder: () => robot.tell("feel", "curious", { lasts: 3.4 }),
+  hum: () => robot.tell("feel", "playful", { lasts: 3 }),
   stretch: () => robot.tell("act", "stretch"),
   trick: () => robot.tell("act", Math.random() < 0.5 ? "trick" : "spin"),
   loop: () => {
@@ -474,13 +503,19 @@ function scheduleNext() {
 
 async function passTheTime() {
   scheduleNext();
-  if (mode !== "free" || cloud.isOpen || scrolling || asleep || document.hidden) return;
-  if (performance.now() - lastSign > BEDTIME) {
-    asleep = true;
+  if (mode !== "free" || cloud.isOpen || scrolling || tired === "asleep" || document.hidden) return;
+  const alone = performance.now() - lastSign;
+  if (alone > BEDTIME) {
+    tired = "asleep";
     robot.tell("act", "yawn");
     await wait(2900);
-    if (asleep) robot.tell("feel", "asleep");
-    return;
+    if (!tired) return;
+    robot.tell("feel", "asleep");
+    return effects.rest(true);
+  }
+  if (alone > TIRED) {
+    tired = "sleepy";
+    return robot.tell("feel", "sleepy");
   }
   const waterline = waterlineInView();
   const possible = Object.keys(PASTIMES).filter((name) => name !== lastDone && (name !== "skim" || waterline));
@@ -491,9 +526,11 @@ async function passTheTime() {
 /** The visitor is there. */
 function wakeUp() {
   lastSign = performance.now();
-  if (!asleep) return;
-  asleep = false;
-  robot.tell("feel", "idle", { glad: true });
+  if (!tired) return;
+  const startled = tired === "asleep";
+  tired = "";
+  effects.rest(false);
+  feel(startled ? "surprised" : "happy", { lasts: startled ? 1 : 2 });
 }
 
 // ---------- Starting ----------
@@ -509,6 +546,9 @@ addEventListener("pointermove", ({ pointerType, clientX, clientY }) => {
   if (!waiting) requestAnimationFrame(() => { pointer.waiting = false; look(); });
 }, { passive: true });
 for (const sign of ["keydown", "pointerdown"]) addEventListener(sign, wakeUp, { passive: true });
+button.addEventListener("pointerenter", ({ pointerType }) => { // a mouse on him: what could they want?
+  if (pointerType === "mouse" && mode === "free") robot.tell("feel", "curious", { lasts: 2.5 });
+});
 
 function refit() {
   measureView();
@@ -519,37 +559,43 @@ function refit() {
 for (const target of [window, window.visualViewport]) target?.addEventListener("resize", refit);
 window.visualViewport?.addEventListener("scroll", () => mode === "chat" && refit());
 
-/** The first time he rises out of the water, in a light of his own. */
-async function riseFromTheWater(waterline) {
-  const x = view.width * (view.width < 700 ? 0.74 : 0.8);
-  const surface = waterline + Math.min(70, (view.height - waterline) * 0.3);
-  flight.put({ x, y: surface - size * 0.1 });
-  effects.pillar({ x, y: surface }, waterline * 0.92);
-  sounds.rise();
-  for (const [after, reach] of [[0, 150], [180, 110], [420, 190]]) setTimeout(() => effects.ring({ x, y: surface }, reach, { flat: 0.2, lasts: 1.4, colour: "green" }), after);
-  dispatchEvent(new CustomEvent("ripple", { detail: { clientX: x, clientY: surface, strength: 1 } }));
-  await wait(620);
-  if (mode !== "away") return;
-  effects.splash({ x, y: surface }, 1.3);
-  layer.classList.remove("below");
-  robot.tell("act", "rise");
-  await flight.to({ x, y: waterline - size * 0.95 }, { hurry: 0.95 });
-  effects.burst(flight.at, 26, ["green", "foam", "flame"], 0.7);
-  await wait(250);
-}
-
+/** He comes in, each time in another way. */
 async function arrive() {
-  const first = !remember() && scrollY <= view.height * 0.5;
-  const rises = first && !calm.matches && waterlineInView() !== null;
+  const gone = () => mode !== "away"; // somebody was quicker and opened the chat
+  const stage = {
+    near(close) { // below 1 he is far away
+      near = close;
+      body.style.setProperty("--near", close.toFixed(3));
+    },
+    wade(height) { // what is below this height is under water
+      sea = height;
+      body.classList.toggle("wading", height !== null);
+    },
+    show() {
+      layer.classList.remove("away");
+      effects.rest(false);
+    },
+  };
+  layer.classList.add("away");
   flight.put({ x: view.width + size, y: view.top + view.height * 0.3 });
-  layer.classList.toggle("below", rises);
+  effects.rest(true);
   layer.hidden = false;
   await Promise.race([robot.awake, wait(6000)]);
   await wait(600);
-  const waterline = rises ? waterlineInView() : null; // the visitor may have scrolled on in the meantime
-  if (waterline && mode === "away") await riseFromTheWater(waterline);
-  layer.classList.remove("below");
-  if (mode !== "away") return; // somebody was quicker
+  if (!calm.matches && !gone()) {
+    const waterline = scrollY < view.height * 0.5 ? waterlineInView() : null;
+    const name = anyEntrance(lastEntrance(), waterline !== null);
+    lastEntrance(name);
+    await ENTRANCES[name]({
+      ...stage, flight, effects, sounds, robot, size, view, waterline, gone,
+      home: spots.find({ view, size, near: { x: view.width * 0.82, y: view.top + view.height * 0.6 }, luck: 0 }),
+      stirWater: ({ x, y }, strength) => dispatchEvent(new CustomEvent("ripple", { detail: { clientX: x, clientY: y, strength } })),
+    });
+  }
+  stage.show();
+  stage.near(1);
+  stage.wade(null);
+  if (gone()) return;
   if (remember() || scrollY > view.height * 0.5) return beFree();
   greet();
 }
