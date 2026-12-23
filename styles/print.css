@@ -68,3 +68,9 @@ h2 + .ledger { margin-top: 0; }
 .main-skill, .other-skill { padding-block: 1.6mm; }
 .main-skill h3 { padding: 0; }
 .link { text-decoration-color: var(--line); }
+
+/* Privacy and terms */
+.legal, .legal section { padding: 0; }
+.legal .ledger { break-inside: avoid; }
+.legal .ledger p { grid-column: 2; max-width: none; }
+.updated { padding-top: 2.5mm; font-size: inherit; }

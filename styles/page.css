@@ -337,12 +337,25 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 @media (min-width: 43.01rem) { .email { font-size: min(5.26vw, 14vh); } } /* from margin to margin, like the name */
 @media (hover: hover) { .email:hover { color: var(--light-near); } }
 
-.privacy { flex: 0 0 100%; color: var(--ink-soft); font-size: 1rem; line-height: 1.45; text-wrap: balance; } /* a row of its own, below everything */
+/* A row of its own, below everything. */
+.small-print, .small-print nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.75rem; }
+.small-print { flex: 0 0 100%; color: var(--ink-soft); font-size: 1rem; line-height: 1.45; }
+.small-print p { padding-top: 0.6rem; } /* also when the links have no room beside the name */
+.small-print .chats { flex: 0 0 100%; padding: 0; text-wrap: balance; }
+.small-print .link { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
 /* Two labels share one place, so the button keeps its size when it confirms. */
 #copy-email span { grid-area: 1 / 1; transition: opacity 200ms, transform 300ms var(--rise); }
 #copy-email:not(.copied) span:last-child { opacity: 0; transform: translateY(0.6em); }
 #copy-email.copied span:first-child { opacity: 0; transform: translateY(-0.6em); }
+
+/* Privacy and terms, a page of its own (privacy.html), in the same ledger.
+   ---------------------------------------------------------------- */
+.legal { padding: 0 var(--gutter) clamp(3rem, 6vw, 5rem); }
+.legal section { padding-top: var(--breath); }
+.legal .ledger p { max-width: 34rem; }
+@media (min-width: 43.01rem) { .legal .ledger p { grid-column: 4 / -1; } }
+.updated { padding-top: 1.75rem; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 1rem; }
 
 /* Ezeekiel: he flies over the page (scripts/ezeekiel). Everything hangs from the middle of his body, which is the
    point that moves. His cloud is the only light surface on the site, so nobody takes it for part of the page.
