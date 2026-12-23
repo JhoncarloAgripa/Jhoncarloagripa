@@ -540,12 +540,13 @@ async function riseFromTheWater(waterline) {
 
 async function arrive() {
   const first = !remember() && scrollY <= view.height * 0.5;
-  const waterline = first && !calm.matches ? waterlineInView() : null;
+  const rises = first && !calm.matches && waterlineInView() !== null;
   flight.put({ x: view.width + size, y: view.top + view.height * 0.3 });
-  layer.classList.toggle("below", Boolean(waterline));
+  layer.classList.toggle("below", rises);
   layer.hidden = false;
   await Promise.race([robot.awake, wait(6000)]);
   await wait(600);
+  const waterline = rises ? waterlineInView() : null; // the visitor may have scrolled on in the meantime
   if (waterline && mode === "away") await riseFromTheWater(waterline);
   layer.classList.remove("below");
   if (mode !== "away") return; // somebody was quicker
