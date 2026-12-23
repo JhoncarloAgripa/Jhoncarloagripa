@@ -31,6 +31,7 @@ body::before { position: fixed; z-index: -2; height: 100vh; }
 .air, .sparks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .air { z-index: -1; }
 .sparks { z-index: 16; } /* in front of him, because the dark behind a chat would hide them */
+.sparks.behind { z-index: 14; }
 
 /* Menu
    ---------------------------------------------------------------- */
@@ -378,8 +379,9 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   will-change: transform;
 }
 .body { position: absolute; width: var(--size); height: var(--size); translate: -50% -50%; pointer-events: none; }
-.body { transition: scale 900ms var(--rise), opacity 300ms; }
-.below .body { scale: 0.12; opacity: 0; }
+.body { scale: var(--near, 1); }
+.away .body { opacity: 0; }
+.wading { mask-image: linear-gradient(#000 calc(var(--dry) - 0.6rem), transparent calc(var(--dry) + 0.3rem)); } /* what is under water */
 .body img, .body canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .body canvas, .body.alive img { opacity: 0; }
 .body.alive canvas { opacity: 1; }
