@@ -75,7 +75,6 @@ export class Talk {
     if (this.#started) return;
     this.#started = true;
     this.#cloud.say(this.#lines.opening, {
-      note: this.#lines.privacy,
       buttons: [...this.#lines.questions.map((question) => ({ label: question, act: () => this.#ask(question) })), ...this.#offer("message")],
     });
     this.#take("question");

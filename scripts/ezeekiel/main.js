@@ -14,7 +14,7 @@ const EDGE = 16; // room around the cloud and the field
 
 const root = document.documentElement;
 const layer = document.getElementById("ezeekiel");
-const lines = JSON.parse(layer.dataset.lines);
+const { server, contact, lines } = JSON.parse(layer.dataset.setup); // written by tools/page.mjs
 const body = layer.querySelector(".body");
 const button = layer.querySelector(".body button");
 const form = layer.querySelector("form");
@@ -117,7 +117,7 @@ const spots = new Spots(document.querySelector("main"), document.querySelector("
 
 const cloud = new Cloud(layer.querySelector(".cloud"), {
   status: layer.querySelector("[role=status]"),
-  email: lines.email,
+  email: contact.email,
   calm: () => calm.matches,
   spoke: (words) => robot.tell("say", words),
 });
@@ -259,8 +259,8 @@ const talk = new Talk({
   cloud,
   form,
   lines,
-  contact: { email: lines.email, cv: lines.cv },
-  server: layer.dataset.server,
+  contact,
+  server,
   move: {
     feel: (...mood) => robot.tell("feel", ...mood),
     guide: show,
@@ -381,8 +381,8 @@ const PASTIMES = {
 /** How far down the water begins, when enough of it is on the screen. */
 function waterlineInView() {
   if (root.classList.contains("still-water")) return null;
-  const lines = Array.from(document.querySelectorAll(".standing"), (standing) => standing.getBoundingClientRect().bottom);
-  return lines.find((line) => line > view.height * 0.3 && line < view.height * 0.85) ?? null;
+  const waterlines = Array.from(document.querySelectorAll(".standing"), (standing) => standing.getBoundingClientRect().bottom);
+  return waterlines.find((height) => height > view.height * 0.3 && height < view.height * 0.85) ?? null;
 }
 
 function scheduleNext() {
