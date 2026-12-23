@@ -4,6 +4,8 @@
 import { writeFileSync } from "node:fs";
 import { findGaps, readContent } from "./content.mjs";
 import { printCv } from "./cv.mjs";
+import { LEGAL_PAGE } from "./frame.mjs";
+import { renderLegalPage } from "./legal.mjs";
 import { cvFile, renderPage } from "./page.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
@@ -15,6 +17,8 @@ try {
 
   writeFileSync(page, renderPage(content));
   console.log("Built site/index.html.");
+  writeFileSync(new URL(LEGAL_PAGE, SITE), renderLegalPage(content));
+  console.log(`Built site/${LEGAL_PAGE}.`);
 
   const problem = printCv(page, cv);
   console.log(problem ? `The CV was not updated: ${problem}` : `Built site/${cvFile(content.person)}.`);

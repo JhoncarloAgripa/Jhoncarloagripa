@@ -5,6 +5,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { readContent } from "./content.mjs";
 import { cloudBox } from "../site/scripts/ezeekiel/spots.js";
+import { LEGAL_PAGE } from "./frame.mjs";
+import { renderLegalPage } from "./legal.mjs";
 import { cvFile, renderPage } from "./page.mjs";
 import { pagePolicy } from "./security.mjs";
 import { html, prose } from "./text.mjs";
@@ -14,16 +16,18 @@ const content = readContent();
 const page = renderPage(content);
 const SERVER = content.ezeekiel.server ?? "https://ezeekiel.example.com/";
 const pageWithEzeekiel = renderPage({ ...content, ezeekiel: { ...content.ezeekiel, server: SERVER } });
+const legalPage = renderLegalPage(content);
 
 const all = (pattern, text = pageWithEzeekiel) => [...text.matchAll(pattern)].map((match) => match[1]);
 
-test("the published page matches the content; if not, run node tools/build.mjs", () => {
+test("the published pages match the content; if not, run node tools/build.mjs", () => {
   assert.equal(readFileSync(new URL("index.html", SITE), "utf8"), page);
+  assert.equal(readFileSync(new URL(LEGAL_PAGE, SITE), "utf8"), legalPage);
 });
 
-test("every fact in the content is on the page", () => {
-  const shown = pageWithEzeekiel.replaceAll("\u00a0", " ").replaceAll("<wbr>", "");
-  const notShownAsWritten = new Set(["completed", "from", "to"]); // dates, which are written out in full
+test("every fact in the content is on a page", () => {
+  const shown = (pageWithEzeekiel + legalPage).replaceAll("\u00a0", " ").replaceAll("<wbr>", "");
+  const notShownAsWritten = new Set(["completed", "from", "to", "updated"]); // dates, which are written out in full
   const check = (value, key) => {
     if (typeof value === "object") for (const [name, item] of Object.entries(value)) check(item, name);
     else if (!notShownAsWritten.has(key)) assert.ok(shown.includes(`${html`${value}`}`), `missing: ${value}`);
@@ -39,14 +43,21 @@ test("content can never add its own markup", () => {
   assert.ok(!result.includes(`<script src="x">`) && !result.includes("<img onerror"));
 });
 
-test("every address on the page is unique, and every link inside it leads somewhere", () => {
-  const ids = all(/\sid="([^"]+)"/g);
-  assert.deepEqual(ids, [...new Set(ids)]);
-  for (const target of all(/href="#([^"]+)"/g)) assert.ok(ids.includes(target), `#${target}`);
+test("every address on a page is unique, and every link to a place on either page leads there", () => {
+  const pages = { "./": pageWithEzeekiel, [LEGAL_PAGE]: legalPage };
+  const ids = Object.fromEntries(Object.entries(pages).map(([file, text]) => [file, all(/\sid="([^"]+)"/g, text)]));
+  for (const [file, text] of Object.entries(pages)) {
+    assert.deepEqual(ids[file], [...new Set(ids[file])]);
+    for (const link of all(/href="([^":]*#[^"]+)"/g, text)) {
+      const [target, id] = link.split("#");
+      assert.ok(ids[target || file]?.includes(id), `${link} on ${file}`);
+    }
+  }
 });
 
-test("every file the page asks for is in the site folder", () => {
-  const asked = [...all(/<(?:link|a)[^>]*\shref="(?!#|https:|mailto:)([^"]+)"/g), ...all(/\ssrc="([^"]+)"/g)];
+test("every file the pages ask for is in the site folder", () => {
+  const text = pageWithEzeekiel + legalPage;
+  const asked = [...all(/<(?:link|a)[^>]*\shref="(?!#|https:|mailto:)([^"#]+)/g, text), ...all(/\ssrc="([^"]+)"/g, text)];
   assert.ok(asked.length > 10);
   for (const file of asked) assert.ok(existsSync(new URL(file, SITE)), file);
 });
@@ -56,6 +67,13 @@ test("nothing in the page breaks its own security policy", () => {
   assert.deepEqual(all(/<script(?![^>]*\ssrc=)([^>]*)>/g), [], "a script written inside the page");
   assert.deepEqual(all(/(<style|\sstyle=|\son[a-z]+=)/g), [], "a style or handler written inside the page");
   for (const file of all(/\ssrc="([^"]+)"/g)) assert.ok(!/^(https?:|data:|\/\/)/.test(file), file);
+});
+
+test("privacy and terms can be read from the bottom of the page, and that page runs no scripts", () => {
+  for (const link of [`href="${LEGAL_PAGE}"`, `href="${LEGAL_PAGE}#terms"`]) assert.ok(page.includes(link), link);
+  assert.ok(!/<script|<style|\sstyle=|\son[a-z]+=|connect-src/.test(legalPage));
+  assert.ok(legalPage.includes(`${html`${pagePolicy({})}`}`));
+  assert.ok(legalPage.includes(`href="mailto:${content.contact.email}"`));
 });
 
 test("Ezeekiel is on the page only when his server has an address, and the page may talk to nothing else", () => {
@@ -101,7 +119,7 @@ test("no key is in any file that gets published", () => {
 });
 
 test("only the files that belong to the site are in the folder that gets published", () => {
-  const expected = [".nojekyll", "assets", "index.html", cvFile(content.person), "scripts", "styles"];
+  const expected = [".nojekyll", "assets", "index.html", LEGAL_PAGE, cvFile(content.person), "scripts", "styles"];
   assert.deepEqual(readdirSync(SITE).sort(), expected.sort());
 });
 

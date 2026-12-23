@@ -1,14 +1,12 @@
-// Turns the checked content into the finished page.
+// Turns the checked content into the portfolio page.
 
 import { coursesByDay } from "./content.mjs";
+import { LEGAL_PAGE, renderDocument } from "./frame.mjs";
 import { pagePolicy } from "./security.mjs";
 import { html, longDate, period, prose, slug } from "./text.mjs";
 
 /** The file name visitors see when they download the CV. */
 export const cvFile = ({ name }) => `${name.replace(/\s+/g, "-")}-CV.pdf`;
-
-// Every section has one link in the menu, and every link has one light on the water (scripts/water.js).
-const SECTIONS = ["Credentials", "Skills", "About", "Contact"];
 
 const time = (value, words = longDate(value)) => html`<time datetime="${value}">${words}</time>`;
 
@@ -17,39 +15,20 @@ const dates = ({ from, to }) => {
   return html`${time(from, start)} to ${time(to, end)}`;
 };
 
-const head = ({ person, siteUrl, ezeekiel }) => html`
-  <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="${pagePolicy({ ezeekiel })}">
-  <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#020806">
-  <title>${person.name} | Portfolio</title>
-  <meta name="description" content="${person.summary}">
+// What only the portfolio has in its head: how it looks when somebody shares it, and its scripts.
+const sharing = ({ person, siteUrl }) => html`
   <meta property="og:type" content="profile">
   <meta property="og:title" content="${person.name}">
   <meta property="og:description" content="${person.summary}">
   ${siteUrl && html`<link rel="canonical" href="${siteUrl}">
   <meta property="og:url" content="${siteUrl}">
   <meta property="og:image" content="${new URL("assets/share.jpg", siteUrl).href}">
-  <meta name="twitter:card" content="summary_large_image">`}
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="preload" href="assets/fonts/commissioner.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/page.css">
-  <link rel="stylesheet" href="styles/print.css" media="print">
+  <meta name="twitter:card" content="summary_large_image">`}`;
+
+const scripts = ({ ezeekiel }) => html`
   <script src="scripts/page.js" defer></script>
   <script src="scripts/water.js" defer></script>
   ${ezeekiel && html`<script type="module" src="scripts/ezeekiel/main.js"></script>`}`;
-
-const header = ({ person }) => html`
-  <header class="site-header">
-    <a class="site-name" href="#top">${person.name}</a>
-    <nav aria-label="Main">
-      ${SECTIONS.map((name) => html`<a href="#${slug(name)}">${name}</a>
-      `)}
-    </nav>
-  </header>`;
 
 const opening = ({ person, contact, ezeekiel }) => html`
     <section class="shore opening" id="top">
@@ -169,7 +148,7 @@ const about = ({ person }) => html`
       </div>
     </section>`;
 
-const contactSection = ({ person, contact, ezeekiel }) => {
+const contactSection = ({ person, contact, legal, ezeekiel }) => {
   const [mailbox, host] = contact.email.split("@");
   return html`
     <section class="shore contact" id="contact" aria-labelledby="contact-title">
@@ -186,7 +165,14 @@ const contactSection = ({ person, contact, ezeekiel }) => {
           <a class="link" href="${cvFile(person)}" download>Download CV</a>
           <button class="button" type="button" id="copy-email" hidden><span>Copy email</span><span aria-hidden="true">Email copied</span></button>
         </div>
-        ${ezeekiel && html`<p class="privacy">${prose(ezeekiel.privacy)}</p>`}
+        <footer class="small-print">
+          ${ezeekiel && html`<p class="chats">${prose(ezeekiel.privacy)}</p>`}
+          <p>© ${legal.updated.slice(0, 4)} ${person.name}</p>
+          <nav aria-label="Privacy and terms">
+            <a class="link" href="${LEGAL_PAGE}">Privacy</a>
+            <a class="link" href="${LEGAL_PAGE}#terms">Terms</a>
+          </nav>
+        </footer>
       </div>
     </section>`;
 };
@@ -216,16 +202,16 @@ const assistant = ({ person, contact, ezeekiel: { server, privacy, ...lines } })
   </aside>`;
 };
 
-const renderDocument = (content) =>
-  `${html`<!DOCTYPE html>
-<!-- Made by tools/build.mjs. To change the words, edit content/portfolio.json and build again. -->
-<html lang="en">
-<head>${head(content)}
-</head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  ${header(content)}
-
+const renderPortfolio = (content) =>
+  renderDocument(
+    content.person,
+    {
+      title: `${content.person.name} | Portfolio`,
+      description: content.person.summary,
+      policy: pagePolicy(content),
+      more: [sharing(content), scripts(content)],
+    },
+    html`
   <main id="main" tabindex="-1">
     ${opening(content)}
     ${credentials(content)}
@@ -233,10 +219,8 @@ const renderDocument = (content) =>
     ${about(content)}
     ${contactSection(content)}
   </main>
-  ${content.ezeekiel && assistant(content)}
-</body>
-</html>
-`}`.replace(/\n\s*\n/g, "\n");
+  ${content.ezeekiel && assistant(content)}`,
+  );
 
 /** Ezeekiel is on the page only when his server has an address, so visitors never meet a chat that can't answer. */
-export const renderPage = ({ ezeekiel, ...content }) => renderDocument({ ...content, ezeekiel: ezeekiel?.server && ezeekiel });
+export const renderPage = ({ ezeekiel, ...content }) => renderPortfolio({ ...content, ezeekiel: ezeekiel?.server && ezeekiel });

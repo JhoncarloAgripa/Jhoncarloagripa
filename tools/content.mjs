@@ -55,6 +55,12 @@ const SHAPE = {
     main: { name: text, items: listOf(text) },
     others: listOf({ name: text, items: listOf(text) }),
   },
+  // The page with privacy and terms (tools/legal.mjs). "updated" is the day its words last changed.
+  legal: {
+    updated: day,
+    privacy: listOf({ about: text, words: text }),
+    terms: listOf({ about: text, words: text }),
+  },
   ezeekiel: optional({
     server: optional(webAddress), // where ezeekiel/server is online; without it Ezeekiel is not on the page
     greeting: text,

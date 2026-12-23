@@ -117,6 +117,49 @@
     ]
   },
 
+  "legal": {
+    "updated": "2026-12-23",
+    "privacy": [
+      {
+        "about": "This website",
+        "words": "There are no cookies, no ads and no tracking. Your browser only remembers that Ezeekiel has greeted you, until you close the tab. GitHub hosts the page and logs visitors’ internet addresses for security."
+      },
+      {
+        "about": "Chats with Ezeekiel",
+        "words": "Your chat is saved for 7 days after the last thing said, so I can read it, and then deleted. It’s stored at Cloudflare, where a backup can last up to 30 days more. Ezeekiel’s answers come from Claude, an AI made by Anthropic. Anthropic normally deletes its copy within 30 days, and its rules say that it doesn’t train its AI with these chats."
+      },
+      {
+        "about": "Messages to me",
+        "words": "When you leave a message with Ezeekiel, your name, email address and words reach my Gmail through FormSubmit, so I can answer you. FormSubmit keeps its copy for 30 days. The email stays in my Gmail until I delete it."
+      },
+      {
+        "about": "Preventing misuse",
+        "words": "Ezeekiel’s server counts how often each visitor writes. It uses a scrambled code of your internet address that changes every day, and doesn’t save the address itself."
+      },
+      {
+        "about": "Your choice",
+        "words": "Write to me if you want to see or delete what I have about you. Please don’t tell Ezeekiel anything private."
+      }
+    ],
+    "terms": [
+      {
+        "about": "Ezeekiel is an AI",
+        "words": "He can be wrong. Nothing he says is a price, an offer or an agreement. Only what I confirm myself counts."
+      },
+      {
+        "about": "My work",
+        "words": "The text, photo, CV and design are mine. You’re welcome to share the link and my CV. Badges and logos belong to their owners."
+      },
+      {
+        "about": "Fair use",
+        "words": "Please don’t send spam, attack this website or share other people’s private details with Ezeekiel."
+      },
+      {
+        "about": "Security",
+        "words": "If you find a security problem, please email me."
+      }
+    ]
+  },
   "ezeekiel": {
     "server": "https://ezeekiel.ezeekiel-brain.workers.dev/",
     "greeting": "Hello, and welcome to Jhoncarlo’s portfolio. I’m Ezeekiel, his virtual assistant. Would you like me to show you around?",
