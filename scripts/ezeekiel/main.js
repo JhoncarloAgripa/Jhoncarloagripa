@@ -38,6 +38,8 @@ let showing = null; // the part of the page he is telling about
 let skimmed = null; // where he last touched the water, while he skims it
 let sea = null; // how far down the water begins while he is still half in it
 let near = 1; // how close he is: below 1 he is far away, and small
+let typing = 0; // runs out when the visitor pauses while typing
+let feelings = 0; // how many he has had
 
 // ---------- His body ----------
 
@@ -62,7 +64,6 @@ async function robotOnPage(canvas, changed) {
   const robot = await wake(canvas, { model: MODEL, size, detail: detail() });
   canvas.addEventListener("webglcontextlost", () => changed("gone"));
   robot.run(true);
-  changed("awake");
   return (name, ...order) => robot[name](...order);
 }
 
@@ -73,12 +74,16 @@ function wakeRobot() {
   const awake = new Promise((resolve) => {
     const show = (state) => {
       body.classList.toggle("alive", state === "awake");
+      order("resize", size, detail()); // a chat may have opened while he woke up, and there he is larger
       resolve();
     };
     const onPage = () => {
       const fresh = canvas.cloneNode(); // the first one may already belong to the worker
       canvas.replaceWith(fresh);
-      robotOnPage(fresh, show).then((tell) => { order = tell; }, () => show("gone"));
+      robotOnPage(fresh, show).then((tell) => {
+        order = tell;
+        show("awake");
+      }, () => show("gone"));
     };
     if (calm.matches || navigator.connection?.saveData) return resolve();
     let woken = false;
@@ -293,6 +298,8 @@ async function endTour() {
 
 /** One of the feelings in ezeekiel/robot/face.js. After `lasts` seconds he is himself again. */
 function feel(feeling, { lasts } = {}) {
+  clearTimeout(typing); // he has something else on his mind than listening
+  feelings++;
   const thinking = feeling === "thinking";
   robot.tell("feel", feeling, { lasts });
   effects.accent(feeling);
@@ -300,7 +307,6 @@ function feel(feeling, { lasts } = {}) {
   sounds.think(thinking);
 }
 
-let typing = 0;
 const above = (part) => ({ x: flight.at.x, y: flight.at.y - size * part });
 
 /** The moments of a conversation that he acts out. */
@@ -318,11 +324,12 @@ const MOMENTS = {
   },
   sent() {
     feel("excited", { lasts: 2.6 });
+    const now = feelings;
     sounds.send();
     effects.burst(above(0), 40);
     effects.letter(above(0.2), { x: view.width * 0.93, y: view.top + view.height * 0.12 }).then(() => {
       sounds.done();
-      feel("confident", { lasts: 4 });
+      if (feelings === now) feel("confident", { lasts: 4 }); // unless there is something new already
     });
   },
   unclear() { // a wrong code, or an address that can't be right
@@ -355,9 +362,8 @@ const talk = new Talk({
 
 function openChat() {
   wakeUp();
-  layer.hidden = false; // the link in the opening works before he has arrived
+  appear(); // the link in the opening works before he has arrived
   setMode("chat");
-  clearTimeout(typing);
   sounds.open();
   effects.ring(flight.at, size * 0.8);
   feel("happy", { lasts: 2.4 });
@@ -559,9 +565,23 @@ function refit() {
 for (const target of [window, window.visualViewport]) target?.addEventListener("resize", refit);
 window.visualViewport?.addEventListener("scroll", () => mode === "chat" && refit());
 
+/** From now on he can be seen. */
+function appear() {
+  layer.hidden = false;
+  layer.classList.remove("away");
+  effects.rest(false);
+}
+
+/** Answers once somebody looks at the page, which may have been opened in a tab behind this one. */
+const someoneLooks = () => new Promise((resolve) => {
+  if (document.hidden) document.addEventListener("visibilitychange", resolve, { once: true });
+  else resolve();
+});
+
 /** He comes in, each time in another way. */
 async function arrive() {
   const gone = () => mode !== "away"; // somebody was quicker and opened the chat
+  if (gone()) return;
   const stage = {
     near(close) { // below 1 he is far away
       near = close;
@@ -571,16 +591,13 @@ async function arrive() {
       sea = height;
       body.classList.toggle("wading", height !== null);
     },
-    show() {
-      layer.classList.remove("away");
-      effects.rest(false);
-    },
+    show: appear,
   };
   layer.classList.add("away");
-  flight.put({ x: view.width + size, y: view.top + view.height * 0.3 });
   effects.rest(true);
   layer.hidden = false;
   await Promise.race([robot.awake, wait(6000)]);
+  await someoneLooks();
   await wait(600);
   if (!calm.matches && !gone()) {
     const waterline = scrollY < view.height * 0.5 ? waterlineInView() : null;
@@ -592,7 +609,7 @@ async function arrive() {
       stirWater: ({ x, y }, strength) => dispatchEvent(new CustomEvent("ripple", { detail: { clientX: x, clientY: y, strength } })),
     });
   }
-  stage.show();
+  appear();
   stage.near(1);
   stage.wade(null);
   if (gone()) return;
@@ -600,5 +617,6 @@ async function arrive() {
   greet();
 }
 
+flight.put({ x: view.width + size, y: view.top + view.height * 0.3 }); // beside the screen
 if (document.readyState === "complete") arrive();
 else addEventListener("load", arrive);

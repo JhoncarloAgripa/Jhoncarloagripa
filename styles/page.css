@@ -456,6 +456,7 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 
 .cloud-words { position: relative; flex: 0 1 auto; min-height: 1.6rem; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #7fb49e transparent; }
 .turn { padding-bottom: 0.1rem; }
+.turn + .turn { margin-top: 0.5rem; } /* so nothing of what he said before peeks in */
 .cloud :focus-visible { outline-color: #0b5a40; outline-offset: 3px; }
 .cloud a:not(.cloud-buttons a) { color: inherit; text-underline-offset: 0.2em; overflow-wrap: anywhere; }
 .said { white-space: pre-line; }
@@ -575,7 +576,13 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   .cloud { padding: 1.1rem 1.45rem; font-size: 1rem; }
   .cloud-buttons { margin-top: 0.7rem; }
 }
-@media (max-height: 30rem) { .cloud { max-width: min(42rem, 100vw - 1rem); padding: 1.1rem 1.5rem; font-size: 1rem; line-height: 1.35; } }
+@media (max-height: 30rem) { /* a phone held sideways */
+  .cloud { max-width: min(42rem, 100vw - 1rem); padding: 1.1rem 1.5rem; font-size: 1rem; line-height: 1.35; }
+  .cloud-buttons { margin-top: 0.5rem; }
+  .senses { margin-top: 0.25rem; }
+  .ezeekiel textarea { max-height: 4.1rem; }
+}
+@media (max-width: 43rem), (max-height: 30rem) { .cloud-words { padding-right: 0.9rem; } } /* the round Close button hangs over this corner */
 @media (scripting: none) { .ask { display: none !important; } } /* he needs scripts */
 
 /* Preferences
