@@ -4,7 +4,7 @@ This is how [my portfolio](https://jhoncarloagripa.github.io/Jhoncarloagripa/) w
 named Ezeekiel who shows visitors around, answers questions about my work and passes their messages on to me.
 
 ```mermaid
-flowchart LR
+flowchart TD
   content["My content"] -- build --> page["The page and my CV"]
   content --> server["Ezeekiel's server"]
   page <-- "question, answer" --> server
