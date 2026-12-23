@@ -434,6 +434,9 @@
     element.addEventListener("pointerup", (event) => dropRing(event, 1), { passive: true }); // a click or a tap, never a swipe
   }
 
+  // Ezeekiel touches the water when he skims it (scripts/ezeekiel/main.js).
+  addEventListener("ripple", ({ detail }) => dropRing(detail, detail.strength));
+
   // With reduced motion nothing moves on its own, but a light still answers its link.
   function answerCalmly() {
     if (!calm.matches) return;

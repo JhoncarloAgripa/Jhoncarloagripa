@@ -12,7 +12,7 @@
 
 html, body { background: none; }
 body { font-size: 9.6pt; line-height: 1.45; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-body::before, .site-header, .skip-link, .water, .standing::before, .shallows::after, .actions, .copy-status, .contact { display: none !important; }
+body::before, .site-header, .skip-link, .water, .standing::before, .shallows::after, .actions, .copy-status, .contact, .ezeekiel { display: none !important; }
 
 .shore, .standing { display: block; min-height: 0; max-height: none; }
 /* Placed boxes would come last in the PDF's text, and hiring software often reads a CV in that order. */
