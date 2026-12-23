@@ -1,28 +1,36 @@
-// The sounds around Ezeekiel: wings, water and bells. They are made here, note by note, so there is nothing to download,
-// and they are off until the visitor switches them on.
+// The sounds around Ezeekiel: wings, water and bells. They are made here, note by note, so there is nothing to download.
+// They are on until the visitor switches them off.
 
 const LOUDNESS = 0.32;
 
 export class Sounds {
-  #context = null;
+  #speaker;
+  #context;
   #out = null;
+  #volume = null;
   #noise = null;
   #thinking = 0;
-  on = false;
+  on = true;
+
+  constructor(speaker) {
+    this.#speaker = speaker;
+    this.#context = speaker.context;
+  }
+
+  /** Whether a sound can be heard now. One that can't is left out, so it never comes late. */
+  get audible() {
+    return this.on && this.#speaker.ready;
+  }
 
   switch(on) {
     this.on = on;
-    if (!on) {
-      this.think(false);
-      return this.#context.suspend(); // also what is still ringing
-    }
-    if (!this.#context) this.#build();
-    this.#context.resume();
-    this.open();
+    if (!on) this.think(false);
+    if (this.#volume) this.#volume.gain.value = on ? 1 : 0; // also for what is still ringing
+    if (on) this.open();
   }
 
   #build() {
-    const context = (this.#context = new AudioContext());
+    const context = this.#context;
     const [out, room, wet, limit] = [context.createGain(), context.createConvolver(), context.createGain(), context.createDynamicsCompressor()];
     out.gain.value = LOUDNESS;
     wet.gain.value = 0.34;
@@ -35,7 +43,9 @@ export class Sounds {
     room.buffer = echo;
     out.connect(limit);
     out.connect(room).connect(wet).connect(limit);
-    limit.connect(context.destination);
+    this.#volume = context.createGain();
+    this.#volume.gain.value = 1;
+    limit.connect(this.#volume).connect(context.destination);
     this.#out = out;
     this.#noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
     const noise = this.#noise.getChannelData(0);
@@ -44,7 +54,8 @@ export class Sounds {
 
   /** One note, which can slide from one height to another. */
   #note(from, { to = from, after = 0, lasts = 0.5, loud = 0.4, type = "sine", rise = 0.008 } = {}) {
-    if (!this.on) return;
+    if (!this.audible) return;
+    if (!this.#out) this.#build();
     const start = this.#context.currentTime + after;
     const [note, level] = [this.#context.createOscillator(), this.#context.createGain()];
     note.type = type;
@@ -67,7 +78,8 @@ export class Sounds {
 
   /** Moving air. */
   #air(from, to, { after = 0, lasts = 0.6, loud = 0.3, narrow = 1.1 } = {}) {
-    if (!this.on) return;
+    if (!this.audible) return;
+    if (!this.#out) this.#build();
     const start = this.#context.currentTime + after;
     const [air, filter, level] = [this.#context.createBufferSource(), this.#context.createBiquadFilter(), this.#context.createGain()];
     air.buffer = this.#noise;
@@ -98,14 +110,24 @@ export class Sounds {
     for (let i = 0; i < 9; i++) this.#note(700 + Math.random() * 900, { to: 1500 + Math.random() * 900, after: 0.7 + Math.random() * 0.9, lasts: 0.09, loud: 0.07 });
     for (const [i, height] of [392, 523, 659, 784, 1047].entries()) this.#bell(height, 0.28 + i * 0.09, 0.13);
   }
+  /** He shakes himself dry: wings that beat fast, and drops that fly off. */
+  shake() {
+    for (let i = 0; i < 11; i++) this.#air(520 + (i % 2) * 380, 1500 + (i % 2) * 500, { after: i * 0.062, lasts: 0.075, loud: 0.34 * Math.sin(((i + 1) / 12) * Math.PI), narrow: 0.8 });
+    for (let i = 0; i < 10; i++) this.#note(900 + Math.random() * 1100, { to: 1900 + Math.random() * 1200, after: 0.12 + i * 0.055 + Math.random() * 0.04, lasts: 0.07, loud: 0.07 });
+  }
   peek() { this.#note(392, { to: 587, lasts: 0.2, loud: 0.16 }); }
+  glance(up = true) { this.#note(up ? 523 : 440, { to: up ? 698 : 349, lasts: 0.16, loud: 0.13 }); this.#note(up ? 784 : 330, { after: 0.1, lasts: 0.14, loud: 0.08 }); }
+  duck() { this.#note(440, { to: 165, lasts: 0.26, loud: 0.2, type: "triangle" }); }
   leap() { this.#note(170, { to: 640, lasts: 0.42, loud: 0.26, type: "triangle" }); this.#air(300, 1700, { lasts: 0.5, loud: 0.2 }); }
   land(strength = 1) { this.#note(150, { to: 62, lasts: 0.24, loud: 0.4 * strength }); this.#bell(784, 0.02, 0.09 * strength, 0.5); }
   travel() {
-    this.#air(240, 2100, { lasts: 1.6, loud: 0.34 });
-    this.#air(1500, 380, { after: 1.2, lasts: 1.4, loud: 0.26 });
-    for (const [i, height] of [523, 587, 784, 880, 1047, 1175, 1568].entries()) this.#bell(height, 0.25 + i * 0.24, 0.07, 0.9);
+    this.#air(240, 2100, { lasts: 1.8, loud: 0.62 });
+    this.#air(1500, 380, { after: 1.3, lasts: 1.9, loud: 0.56 });
+    for (const [i, height] of [523, 587, 784, 880, 1047, 1175, 1568].entries()) this.#bell(height, 0.25 + i * 0.3, 0.1, 1);
   }
+  trick() { this.#air(420, 2600, { lasts: 0.5, loud: 0.34 }); this.#note(392, { to: 1175, lasts: 0.45, loud: 0.12 }); }
+  /** Three bells that say: here I am. */
+  here() { for (const [i, height] of [784, 1047, 1319].entries()) this.#bell(height, i * 0.1, 0.13, 1.1); }
   send() {
     this.#air(420, 3600, { lasts: 1.1, loud: 0.24 });
     for (const [i, height] of [523, 659, 784, 1047, 1319].entries()) this.#bell(height, 0.12 + i * 0.075, 0.12, 0.8);

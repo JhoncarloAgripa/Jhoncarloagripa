@@ -36,12 +36,16 @@ async function popUp({ flight, effects, sounds, robot, size, view, home, gone, s
   sounds.peek();
   await flight.along((part) => ({ x, y: mix(floor + size * 0.5, floor + size * 0.08, out(part)) }), 0.42);
   robot.tell("look", -1.1, 0.15);
+  sounds.glance(false);
   await wait(520);
+  if (gone()) return;
   robot.tell("look", 1.1, 0.3);
+  sounds.glance();
   await wait(520);
   if (gone()) return;
   robot.tell("look", 0, 0.2);
   robot.tell("squash", -0.5);
+  sounds.duck();
   await flight.along((part) => ({ x, y: mix(floor + size * 0.08, floor + size * 0.38, soft(part)) }), 0.24);
   if (gone()) return;
 
@@ -65,6 +69,7 @@ async function popUp({ flight, effects, sounds, robot, size, view, home, gone, s
     if (lasts) await flight.along((part) => ({ x: home.x, y: home.y - size * high * 4 * part * (1 - part) }), lasts);
   }
   robot.tell("feel", "happy", { lasts: 1.6 });
+  sounds.here();
   await wait(650);
 }
 
@@ -103,9 +108,11 @@ async function fromTheSea({ flight, effects, sounds, robot, size, view, waterlin
   }
   if (!gone()) {
     robot.tell("act", "dry");
+    sounds.shake();
     for (const after of [180, 330, 480, 630]) setTimeout(() => gone() || effects.drip({ ...flight.at, size }, sea.y, { count: 16, thrown: size * 2.1 }), after);
     await wait(1050);
     robot.tell("feel", "happy", { lasts: 1.8 });
+    if (!gone()) sounds.here();
   }
   setTimeout(() => clearInterval(dripping), 500);
   await wait(gone() ? 0 : 500);
@@ -125,7 +132,11 @@ async function across({ flight, effects, sounds, robot, size, view, home, gone, 
   show();
   robot.tell("feel", "excited");
   sounds.travel();
-  setTimeout(() => gone() || robot.tell("act", "trick"), 1150);
+  setTimeout(() => {
+    if (gone()) return;
+    robot.tell("act", "trick");
+    sounds.trick();
+  }, 1150);
   await flight.along((part) => step(part < 0.7 ? part * 1.06 : mix(0.742, 1, out((part - 0.7) / 0.3))), 3);
   near(1);
   if (gone()) return;
@@ -133,6 +144,7 @@ async function across({ flight, effects, sounds, robot, size, view, home, gone, 
   sounds.land(0.4);
   robot.tell("squash", -0.25);
   robot.tell("feel", "confident", { lasts: 1.5 });
+  sounds.here();
   await wait(750);
 }
 
