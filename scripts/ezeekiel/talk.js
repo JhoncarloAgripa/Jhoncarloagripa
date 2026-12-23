@@ -287,7 +287,8 @@ export class Talk {
           message: words,
           note: "Left with Ezeekiel on your portfolio. Just reply to this email to answer. Nobody has checked the address.",
         }),
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(45_000), // it can be slow, and then it still sends the email
+        keepalive: true, // also when the visitor leaves right after sending
       });
       const { success } = await response.json();
       return response.ok && String(success) === "true"; // it answers 200 even when it sent nothing
