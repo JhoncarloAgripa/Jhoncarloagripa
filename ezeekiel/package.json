@@ -4,12 +4,10 @@
   "type": "module",
   "description": "Ezeekiel, the assistant on the portfolio: his 3D body, the server he talks with, and the inbox with his chats.",
   "scripts": {
-    "test": "node --test \"server/*.test.mjs\" \"inbox/*.test.mjs\" \"setup/*.test.mjs\"",
+    "test": "node --test \"*/*.test.mjs\"",
     "login": "wrangler login",
     "database": "wrangler d1 migrations apply ezeekiel-chats --remote --config server/wrangler.toml",
     "deploy": "wrangler deploy --config server/wrangler.toml && wrangler deploy --config inbox/wrangler.toml",
-    "claude-key": "node setup/secrets.js claude",
-    "password": "node setup/secrets.js password",
     "log": "wrangler tail --config server/wrangler.toml",
     "robot": "esbuild robot/robot.js --bundle --minify --format=esm --target=es2022 --legal-comments=eof --outfile=../site/scripts/ezeekiel/robot.js",
     "model": "node robot/shrink.mjs"

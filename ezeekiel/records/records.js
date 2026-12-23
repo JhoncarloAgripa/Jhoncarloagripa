@@ -1,6 +1,6 @@
 // The database of chats and messages. The server writes to it, and Jhoncarlo's inbox reads it.
 
-export const KEPT_DAYS = 90; // visitors are told this number, so change content/portfolio.json with it
+export const KEPT_DAYS = 90;
 export const PER_PAGE = 30;
 
 const DAY = 86_400_000;
@@ -53,7 +53,7 @@ export class Records {
     await this.#run("UPDATE messages SET emailed = 1 WHERE id = ?1 AND chat = ?2", id, chat).run();
   }
 
-  /** Deletes the chats in which nothing was said for 90 days, with their messages. */
+  /** Deletes the chats in which nothing was said for KEPT_DAYS, with their messages. */
   async clear() {
     const before = new Date(this.#now() - KEPT_DAYS * DAY).toISOString();
     await this.#run("DELETE FROM chats WHERE latest < ?1", before).run();

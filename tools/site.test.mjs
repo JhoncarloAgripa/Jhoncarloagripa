@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { readContent } from "./content.mjs";
 import { cloudBox } from "../site/scripts/ezeekiel/spots.js";
 import { cvFile, renderPage } from "./page.mjs";
-import { headersFile, pagePolicy } from "./security.mjs";
+import { pagePolicy } from "./security.mjs";
 import { html } from "./text.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
@@ -17,9 +17,8 @@ const pageWithEzeekiel = renderPage({ ...content, ezeekiel: { ...content.ezeekie
 
 const all = (pattern, text = pageWithEzeekiel) => [...text.matchAll(pattern)].map((match) => match[1]);
 
-test("the published page and headers match the content; if not, run node tools/build.mjs", () => {
+test("the published page matches the content; if not, run node tools/build.mjs", () => {
   assert.equal(readFileSync(new URL("index.html", SITE), "utf8"), page);
-  assert.equal(readFileSync(new URL("_headers", SITE), "utf8"), headersFile(content));
 });
 
 test("every fact in the content is on the page", () => {
@@ -61,12 +60,18 @@ test("nothing in the page breaks its own security policy", () => {
 
 test("Ezeekiel is on the page only when his server has an address, and the page may talk to nothing else", () => {
   assert.ok(pageWithEzeekiel.includes(`connect-src &#39;self&#39; ${new URL(SERVER).origin} https://formsubmit.co;`));
-  for (const part of [`id="ezeekiel"`, `data-server="${SERVER}"`, `href="#ezeekiel"`, "scripts/ezeekiel/main.js"]) assert.ok(pageWithEzeekiel.includes(part), part);
+  for (const part of [`id="ezeekiel"`, `href="#ezeekiel"`, "scripts/ezeekiel/main.js"]) assert.ok(pageWithEzeekiel.includes(part), part);
 
   for (const ezeekiel of [undefined, { ...content.ezeekiel, server: undefined }]) {
     const without = renderPage({ ...content, ezeekiel });
     assert.ok(!/ezeekiel|connect-src|worker-src/i.test(without));
   }
+});
+
+test("Ezeekiel gets everything he needs in one piece", () => {
+  const [setup] = all(/ data-setup="([^"]+)"/g).map((text) => JSON.parse(text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")));
+  const { server, ...lines } = { ...content.ezeekiel, server: SERVER };
+  assert.deepEqual(setup, { server, contact: { email: content.contact.email, cv: cvFile(content.person) }, lines });
 });
 
 test("Ezeekiel knows a line for every link in the menu", () => {
@@ -90,7 +95,7 @@ test("no key is in any file that gets published", () => {
 });
 
 test("only the files that belong to the site are in the folder that gets published", () => {
-  const expected = [".nojekyll", "_headers", "assets", "index.html", cvFile(content.person), "scripts", "styles"];
+  const expected = [".nojekyll", "assets", "index.html", cvFile(content.person), "scripts", "styles"];
   assert.deepEqual(readdirSync(SITE).sort(), expected.sort());
 });
 

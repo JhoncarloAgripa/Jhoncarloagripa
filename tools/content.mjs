@@ -60,7 +60,6 @@ const SHAPE = {
     greeting: text,
     declined: text,
     opening: text,
-    privacy: text,
     questions: listOf(text),
     tour: { start: text, credentials: text, skills: text, about: text, contact: text, end: text },
   }),

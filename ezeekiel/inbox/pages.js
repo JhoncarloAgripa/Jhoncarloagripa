@@ -1,6 +1,7 @@
 // The pages of the inbox. Whatever visitors wrote goes through the html tag, so it is always shown as text.
 
 import { html, longDate } from "../../tools/text.mjs";
+import { KEPT_DAYS } from "../records/records.js";
 
 const OWNER_TIME = "Asia/Manila"; // times are shown as they are where Jhoncarlo lives
 
@@ -137,4 +138,4 @@ export const chatPage = (chat) => document("Chat | Ezeekiel’s inbox", html`
 
 export const notFoundPage = () => document("Not found | Ezeekiel’s inbox", html`
   <header class="top"><a class="link" href="/">All chats</a></header>
-  <main><p class="nothing">This chat is not here. It may have been deleted, or it was older than 90 days.</p></main>`);
+  <main><p class="nothing">This chat is not here. It may have been deleted, or it was older than ${KEPT_DAYS} days.</p></main>`);

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { database } from "../records/database.test-help.mjs";
 import { PER_PAGE, Records } from "../records/records.js";
 import { Counter, MOST } from "../server/limits.js";
+import { storage } from "../server/storage.test-help.mjs";
 import { inbox } from "./inbox.js";
 import { startSession } from "./session.js";
 
@@ -69,8 +70,7 @@ test("the right password signs in for 30 days, and only from its own page", asyn
 
 test("nobody can go on guessing the password", async () => {
   let now = NOW;
-  const kept = new Map();
-  const tries = new Counter({ get: async (key) => kept.get(key), put: async (key, value) => kept.set(key, value) }, () => now);
+  const tries = new Counter(storage(), () => now);
   const signIn = async (password, address) => (await open("/sign-in", { method: "POST", form: { password }, address, tries, now })).response.status;
 
   for (let i = 0; i < MOST.signIn.perMinute; i++) assert.equal(await signIn("wrong"), 401);

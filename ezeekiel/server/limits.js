@@ -9,7 +9,7 @@ export const MOST = {
   },
   message: { perMinute: 3, perVisitor: 6, perDay: 60 },
   emailed: { perMinute: 3, perVisitor: 6, perDay: 60 }, // the page's note that a message was emailed
-  signIn: { perMinute: 5, perVisitor: 30, perDay: 1_000 },
+  signIn: { perMinute: 5, perVisitor: 30, perDay: 10_000 }, // high, so that strangers can't easily lock Jhoncarlo out
 };
 
 /** One visitor is one address. With IPv6 a household gets a whole block of them, so the block counts as one. */
@@ -18,15 +18,16 @@ export const visitorOf = (request) => {
   return address.includes(":") ? address.split(":").slice(0, 4).join(":") : address;
 };
 
+const MINUTE = 60_000;
+
 /**
- * Counts what was asked today. Visitors are remembered in memory only, so no address is ever stored;
- * the total for the day is stored, so it survives a restart.
+ * Counts what was asked today. Everything is stored, because Cloudflare stops the counter whenever nobody asks, and
+ * a visitor must not get new tries by waiting for that. An address is stored only as a code that nobody can turn back
+ * once the day is over: the salt it was made with is deleted with the rest.
  */
 export class Counter {
   #storage;
   #now;
-  #day = "";
-  #visitors = new Map(); // "question 203.0.113.7" => { today, recent: [times in the last minute] }
 
   constructor(storage, now = Date.now) {
     this.#storage = storage;
@@ -37,26 +38,32 @@ export class Counter {
   async allow(visitor, kind) {
     const most = MOST[kind];
     const now = this.#now();
-    const day = new Date(now).toISOString().slice(0, 10);
-    if (day !== this.#day) {
-      this.#day = day;
-      this.#visitors.clear();
-    }
+    const who = `${kind} ${await codeOf(visitor, await this.#saltOfToday(now))}`;
 
-    const who = `${kind} ${visitor}`;
-    const seen = this.#visitors.get(who) ?? { today: 0, recent: [] };
-    seen.recent = seen.recent.filter((time) => time > now - 60_000);
-    if (seen.recent.length >= most.perMinute) return "minute";
-    if (seen.today >= most.perVisitor) return "day";
+    const total = (await this.#storage.get(kind)) ?? 0;
+    const { today, recent } = (await this.#storage.get(who)) ?? { today: 0, recent: [] };
+    const lastMinute = recent.filter((time) => time > now - MINUTE);
+    if (lastMinute.length >= most.perMinute) return "minute";
+    if (today >= most.perVisitor || total >= most.perDay) return "day";
 
-    const stored = await this.#storage.get(kind);
-    const total = stored?.day === day ? stored.count : 0;
-    if (total >= most.perDay) return "day";
-
-    seen.today += 1;
-    seen.recent.push(now);
-    this.#visitors.set(who, seen);
-    await this.#storage.put(kind, { day, count: total + 1 });
+    await this.#storage.put(kind, total + 1);
+    await this.#storage.put(who, { today: today + 1, recent: [...lastMinute, now] });
     return "yes";
   }
+
+  /** On a new day everything from the day before is forgotten. */
+  async #saltOfToday(now) {
+    const date = new Date(now).toISOString().slice(0, 10);
+    const stored = await this.#storage.get("day");
+    if (stored?.date === date) return stored.salt;
+    const salt = crypto.randomUUID();
+    await this.#storage.deleteAll();
+    await this.#storage.put("day", { date, salt });
+    return salt;
+  }
+}
+
+async function codeOf(visitor, salt) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt} ${visitor}`));
+  return new Uint8Array(bytes).toHex();
 }

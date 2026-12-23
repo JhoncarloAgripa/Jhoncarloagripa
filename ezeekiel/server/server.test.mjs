@@ -8,6 +8,7 @@ import { KEPT_DAYS, Records } from "../records/records.js";
 import { instructions } from "./instructions.js";
 import { Counter, MOST } from "./limits.js";
 import { serve } from "./server.js";
+import { storage } from "./storage.test-help.mjs";
 import { BUTTONS, TOOLS } from "./tools.js";
 
 const SITE = "https://example.com";
@@ -224,9 +225,8 @@ test("refuses a message that could not be answered, and keeps line breaks out of
 
 test("counts per minute, per visitor and per day, for questions and messages apart", async () => {
   let now = Date.parse("2026-12-23T10:00:00Z");
-  const store = new Map();
-  const storage = { get: async (key) => store.get(key), put: async (key, value) => void store.set(key, value) };
-  const counter = new Counter(storage, () => now);
+  const store = storage();
+  const counter = new Counter(store, () => now);
   const most = MOST.question;
 
   for (let i = 0; i < most.perMinute; i++) assert.equal(await counter.allow("a", "question"), "yes");
@@ -234,25 +234,42 @@ test("counts per minute, per visitor and per day, for questions and messages apa
   assert.equal(await counter.allow("a", "message"), "yes");
   assert.equal(await counter.allow("b", "question"), "yes");
   now += 60_001;
-  assert.equal(await counter.allow("a", "question"), "yes");
-
-  for (let i = most.perMinute + 1; i < most.perVisitor; i++) {
-    now += 10_000;
+  for (let i = most.perMinute; i < most.perVisitor; i++) {
     assert.equal(await counter.allow("a", "question"), "yes");
+    now += 10_000;
   }
   now += 60_001;
   assert.equal(await counter.allow("a", "question"), "day");
 
-  const restarted = new Counter(storage, () => now); // the total for the day survives
-  for (let i = store.get("question").count; i < most.perDay; i++) assert.equal(await restarted.allow(`visitor ${i}`, "question"), "yes");
-  assert.equal(await restarted.allow("late", "question"), "day");
-  assert.equal(await restarted.allow("late", "message"), "yes");
+  for (let i = most.perVisitor + 1; i < most.perDay; i++) assert.equal(await counter.allow(`visitor ${i}`, "question"), "yes");
+  assert.equal(await counter.allow("late", "question"), "day");
+  assert.equal(await counter.allow("late", "message"), "yes");
   now += 86_400_000;
-  assert.equal(await restarted.allow("late", "question"), "yes");
-  assert.ok(!JSON.stringify([...store]).includes("visitor"), "no visitor is ever stored");
+  assert.equal(await counter.allow("a", "question"), "yes");
 });
 
-test("chats disappear after 90 days, with their messages, and visitors are told that number", async () => {
+test("a restart gives nobody new tries, and no address is ever stored", async () => {
+  let now = Date.parse("2026-12-23T10:00:00Z");
+  const store = storage();
+  const address = "203.0.113.7";
+  const ask = () => new Counter(store, () => now).allow(address, "message"); // Cloudflare restarts it after every pause
+  for (let i = 0; i < MOST.message.perMinute; i++) assert.equal(await ask(), "yes");
+  assert.equal(await ask(), "minute");
+  for (let i = MOST.message.perMinute; i < MOST.message.perVisitor; i++) {
+    now += 60_001;
+    assert.equal(await ask(), "yes");
+  }
+  now += 60_001;
+  assert.equal(await ask(), "day");
+  assert.ok(!JSON.stringify([...store.kept]).includes(address));
+
+  const yesterday = [...store.kept.keys()].filter((key) => key.startsWith("message "));
+  now += 86_400_000;
+  assert.equal(await ask(), "yes");
+  assert.ok(yesterday.length === 1 && !store.kept.has(yesterday[0]), "yesterday's visitors are forgotten");
+});
+
+test("chats disappear after 90 days, with their messages, and Ezeekiel knows that number", async () => {
   let now = Date.parse("2026-01-01T00:00:00Z");
   const records = new Records(database(), () => now);
   await records.exchange(CHAT, "Hi", "Hello");
@@ -266,7 +283,7 @@ test("chats disappear after 90 days, with their messages, and visitors are told 
   await records.clear();
   assert.equal(await records.read(CHAT), null);
   assert.ok(await records.read(young));
-  assert.ok(content.ezeekiel.privacy.includes(`${KEPT_DAYS} days`) && instructions(content, "").includes(`${KEPT_DAYS} days`));
+  assert.ok(instructions(content, "").includes(`${KEPT_DAYS} days`));
 });
 
 test("Ezeekiel knows the facts on the page, and nothing that is private", () => {

@@ -191,8 +191,10 @@ const contactSection = ({ person, contact }) => {
 };
 
 // The assistant who flies over the page. He stays hidden until scripts/ezeekiel/main.js brings him to life.
-const assistant = ({ person, contact, ezeekiel: { server, ...lines } }) => html`
-  <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, virtual assistant" data-server="${server}" data-lines="${JSON.stringify({ ...lines, email: contact.email, cv: cvFile(person) })}" hidden>
+const assistant = ({ person, contact, ezeekiel: { server, ...lines } }) => {
+  const setup = { server, contact: { email: contact.email, cv: cvFile(person) }, lines };
+  return html`
+  <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, virtual assistant" data-setup="${JSON.stringify(setup)}" hidden>
     <div class="cloud">
       <svg aria-hidden="true"><path /></svg>
       <button class="close" type="button" aria-label="Close"></button>
@@ -211,6 +213,7 @@ const assistant = ({ person, contact, ezeekiel: { server, ...lines } }) => html`
     </form>
     <p class="visually-hidden" role="status"></p>
   </aside>`;
+};
 
 const renderDocument = (content) =>
   `${html`<!DOCTYPE html>

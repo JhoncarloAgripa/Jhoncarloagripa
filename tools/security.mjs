@@ -1,5 +1,4 @@
-// The site's security rules, kept in one place and used twice: inside the page, where they work on any host,
-// and in the _headers file, which Netlify and Cloudflare Pages send with every file.
+// The page's security rules. They are written into the page itself, so they work on any host.
 
 // Only the site's own files may load, and no script or style may be written inside the page itself.
 // The page may talk to two addresses outside the site, once Ezeekiel is there: his server, and the service that emails
@@ -17,21 +16,3 @@ export const pagePolicy = ({ ezeekiel }) =>
     "require-trusted-types-for 'script'",
     `trusted-types ${ezeekiel?.server ? "ezeekiel" : "'none'"}`, // only main.js may name a script, and only its own
   ].join("; ");
-
-const HEADERS = {
-  "Strict-Transport-Security": "max-age=31536000",
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer",
-  "Cross-Origin-Opener-Policy": "same-origin",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
-};
-
-export const headersFile = (content) =>
-  [
-    "# Made by tools/build.mjs from tools/security.mjs. Netlify and Cloudflare Pages read this file.",
-    "/*",
-    // frame-ancestors stops other sites from showing this one inside their own page. Only a header can set it.
-    `  Content-Security-Policy: ${pagePolicy(content)}; frame-ancestors 'none'`,
-    ...Object.entries(HEADERS).map(([name, value]) => `  ${name}: ${value}`),
-    "",
-  ].join("\n");
