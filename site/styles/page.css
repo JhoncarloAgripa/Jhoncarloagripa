@@ -157,6 +157,30 @@ body::before { position: fixed; z-index: -2; height: 100vh; }
 }
 .opening .water { height: 122%; } /* the light sinks past the edge, into the next section */
 
+/* Shown in the free sky while the browser keeps the page silent. Any click turns the sound on, so also one on this. */
+.sound-offer {
+  position: absolute;
+  z-index: 1;
+  top: 5.25rem;
+  left: var(--gutter);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.15rem 0.1rem 0.9rem;
+  border: 1px solid var(--link-line);
+  border-radius: 999px;
+  background: var(--night);
+  color: inherit;
+  font: inherit;
+  font-size: 1.0625rem;
+  cursor: pointer;
+  transition: border-color 200ms, color 200ms;
+}
+.sound-offer svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .sound-offer:hover { border-color: var(--light); color: var(--light-near); } }
+@media (max-height: 30rem) { .sound-offer { top: 3.75rem; } }
+
 /* A still picture of the same scene, for browsers without scripts or WebGL. */
 .still-water .standing::before, .still-water .shallows::after { content: ""; }
 @media (scripting: none) { .standing::before, .shallows::after { content: ""; } }

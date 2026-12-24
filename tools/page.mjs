@@ -32,9 +32,12 @@ const scripts = ({ ezeekiel }) => html`
   <script type="module" src="scripts/name.js"></script>
   ${ezeekiel && html`<script type="module" src="scripts/ezeekiel/main.js"></script>`}`;
 
+const LOUDSPEAKER = html`<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11" />`;
+
 const opening = ({ person, contact, ezeekiel }) => html`
     <section class="shore opening" id="top">
       <canvas class="water" aria-hidden="true"></canvas>
+      ${ezeekiel && html`<button class="sound-offer" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true">${LOUDSPEAKER}</svg>Turn on sound</button>`}
       <div class="standing">
         <h1 data-on-water>${person.name.split(" ").map((word) => html`<span>${word}</span> `)}</h1>
       </div>
@@ -205,7 +208,7 @@ const assistant = ({ person, contact, ezeekiel: { server, privacy, ...lines } })
           <span aria-hidden="true">Voice</span>
         </button>
         <button type="button" data-sense="sounds" aria-pressed="true" aria-label="Sound effects" title="Sound effects">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">${LOUDSPEAKER}</svg>
           <span aria-hidden="true">Sound</span>
         </button>
       </div>

@@ -14,7 +14,7 @@ import { Voice } from "./voice.js";
 
 const GREETING_STAYS = 16_000; // milliseconds, unless somebody is using it
 const PAUSE = [8_000, 15_000]; // between two things he does on his own
-const SOON = [1_200, 2_000]; // before he comes in once more
+const SOON = [500, 800]; // before he comes in once more: long enough for a click on a button to do its work first
 const TIRED = 45_000; // after so long without a sign of the visitor he gets sleepy,
 const BEDTIME = 80_000; // and then he falls asleep
 const EDGE = 16; // room around the cloud and the field
@@ -26,6 +26,7 @@ const body = layer.querySelector(".body");
 const button = layer.querySelector(".body button");
 const form = layer.querySelector("form");
 const closer = layer.querySelector(".close");
+const soundOffer = document.querySelector(".sound-offer");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const wait = (time) => new Promise((resolve) => { setTimeout(resolve, time); });
 
@@ -43,6 +44,9 @@ let near = 1; // how close he is: below 1 he is far away, and small
 let typing = 0; // runs out when the visitor pauses while typing
 let feelings = 0; // how many he has had
 let unheard = false; // whether he came in before the browser allowed any sound
+let entrances = 0; // how often he has begun to come in
+let greetings = 0; // how often he has greeted
+let comingIn = false;
 
 // ---------- His body ----------
 
@@ -126,7 +130,7 @@ const look = () => {
 };
 
 const effects = new Effects(document.querySelectorAll(".sparks"), () => !calm.matches, () => ({ ...flight.at, size: size * near }));
-const speaker = new Loudspeaker(() => scheduleNext());
+const speaker = new Loudspeaker(canBeHeard);
 const sounds = new Sounds(speaker);
 const voice = new Voice(server, (words) => robot.tell("say", words), speaker);
 
@@ -164,6 +168,7 @@ const go = (place, options) => {
 
 // ---------- Where he goes ----------
 
+const besideTheScreen = () => ({ x: view.width + size, y: view.top + view.height * 0.3 });
 const corner = () => ({ x: view.width - size * 0.3, y: view.top + view.height - size * 0.42 });
 
 /** Beside whoever is reading: a free place near the edge. With less motion he stays there until something is in his way. */
@@ -220,21 +225,23 @@ const remember = memory("ezeekiel"); // whether he has greeted
 const lastEntrance = memory("entrance");
 
 async function greet() {
+  const greeting = ++greetings;
+  const goesOn = () => mode === "greeting" && greeting === greetings;
   remember("greeted"); // he asks only once in a visit
   setMode("greeting");
   cloud.say(lines.greeting, {
     buttons: [{ label: "Yes, please", act: startTour }, { label: "No, thank you", act: decline }],
   });
   await arrange();
-  if (mode !== "greeting") return;
+  if (!goesOn()) return;
   robot.tell("act", "bow");
   feel("happy", { lasts: 5 });
   cloud.open();
   await wait(1700);
-  if (mode === "greeting") robot.tell("act", "wave");
+  if (goesOn()) robot.tell("act", "wave");
   await wait(GREETING_STAYS);
-  while (mode === "greeting" && cloud.isInUse) await wait(2000);
-  if (mode === "greeting") beFree();
+  while (goesOn() && cloud.isInUse) await wait(2000);
+  if (goesOn()) beFree();
 }
 
 async function decline() {
@@ -512,16 +519,22 @@ function waterlineInView() {
   return waterlines.find((height) => height > view.height * 0.3 && height < view.height * 0.85) ?? null;
 }
 
+/** Whether he came in without a sound and could be heard now. */
+const owesSound = () => unheard && sounds.audible;
+
 function scheduleNext() {
   clearTimeout(nextTime);
-  const [least, most] = unheard && sounds.audible ? SOON : PAUSE;
-  if (mode === "free" && !calm.matches) nextTime = setTimeout(passTheTime, least + Math.random() * (most - least));
+  const [least, most] = owesSound() ? SOON : PAUSE;
+  const hasTime = mode === "free" || (mode === "greeting" && owesSound());
+  if (hasTime && !calm.matches) nextTime = setTimeout(passTheTime, least + Math.random() * (most - least));
 }
 
 async function passTheTime() {
   scheduleNext();
-  if (mode !== "free" || cloud.isOpen || scrolling || tired === "asleep" || document.hidden) return;
-  if (unheard && sounds.audible) return comeInAgain();
+  if (scrolling || tired === "asleep" || document.hidden) return;
+  if (mode === "greeting" && owesSound() && !cloud.isInUse) return comeInAgain();
+  if (mode !== "free" || cloud.isOpen) return;
+  if (owesSound()) return comeInAgain();
   const alone = performance.now() - lastSign;
   if (alone > BEDTIME) {
     tired = "asleep";
@@ -613,23 +626,50 @@ async function comeIn() {
     show: appear,
   };
   if (!calm.matches && !gone()) {
-    unheard = !sounds.audible;
     const waterline = scrollY < view.height * 0.5 ? waterlineInView() : null;
     const name = anyEntrance(lastEntrance(), waterline !== null);
     lastEntrance(name);
-    await ENTRANCES[name]({
-      ...stage, flight, effects, sounds, robot, size, view, waterline, gone,
-      home: spots.find({ view, size, near: { x: view.width * 0.82, y: view.top + view.height * 0.6 }, luck: 0 }),
-      stirWater: ({ x, y }, strength) => dispatchEvent(new CustomEvent("ripple", { detail: { clientX: x, clientY: y, strength } })),
-    });
+    comingIn = true;
+    for (let complete = false; !complete; ) {
+      const entrance = ++entrances;
+      const over = () => gone() || entrance !== entrances;
+      unheard = !sounds.audible;
+      await ENTRANCES[name]({
+        ...stage, flight, effects, sounds, robot, size, view, waterline, gone: over,
+        home: spots.find({ view, size, near: { x: view.width * 0.82, y: view.top + view.height * 0.6 }, luck: 0 }),
+        stirWater: ({ x, y }, strength) => dispatchEvent(new CustomEvent("ripple", { detail: { clientX: x, clientY: y, strength } })),
+      });
+      complete = gone() || entrance === entrances;
+      stage.near(1);
+      stage.wade(null);
+    }
+    comingIn = false;
   }
   appear();
   stage.near(1);
   stage.wade(null);
 }
 
+/** Most browsers keep a page silent until the visitor's first click, so he offers it. Any other click works as well. */
+function offerSound() {
+  soundOffer.hidden = !speaker.context || speaker.ready || !sounds.on || calm.matches;
+}
+
+/** From now on he can be heard. Whoever missed the sounds of his entrance gets to hear them. */
+function canBeHeard() {
+  offerSound();
+  if (comingIn && owesSound()) { // he starts over, before he has come far
+    entrances++;
+    if (!layer.classList.contains("away")) effects.burst(flight.at, 22, 0.8);
+    layer.classList.add("away");
+    flight.put(besideTheScreen());
+  }
+  scheduleNext();
+}
+
 async function arrive() {
   if (gone()) return;
+  offerSound();
   hide();
   await Promise.race([robot.awake, wait(6000)]);
   await someoneLooks();
@@ -640,17 +680,22 @@ async function arrive() {
   greet();
 }
 
-/** Browsers allow no sound before the first click. Whoever missed his sounds sees him fly off and come in once more. */
+/** He flies off and comes in once more, this time with sound. Then he goes on with what he was doing. */
 async function comeInAgain() {
+  const greeting = mode === "greeting";
+  cloud.close();
+  voice.stop();
   setMode("away");
   await go({ x: flight.at.x < view.width / 2 ? -size : view.width + size, y: flight.at.y - size * 0.4 }, { hurry: 1.3 });
   if (gone()) return;
   hide();
   await wait(400);
   await comeIn();
-  if (!gone()) beFree();
+  if (gone()) return;
+  if (greeting) greet();
+  else beFree();
 }
 
-flight.put({ x: view.width + size, y: view.top + view.height * 0.3 }); // beside the screen
+flight.put(besideTheScreen());
 if (document.readyState === "complete") arrive();
 else addEventListener("load", arrive);

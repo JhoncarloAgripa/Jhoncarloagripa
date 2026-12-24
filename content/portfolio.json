@@ -115,6 +115,13 @@
       "completed": "2026-12-23",
       "badge": "fundamentals-of-agents.webp",
       "verify": "https://huggingface.co/datasets/agents-course/certificates/commit/41e06ac29c6155dc20d5e24786dcf8e308bbd6e3"
+    },
+    {
+      "title": "Introduction to Prompt Engineering",
+      "provider": "Simplilearn",
+      "completed": "2026-12-24",
+      "badge": "introduction-to-prompt-engineering.webp",
+      "verify": "https://simpli-web.app.link/e/tgUyrODk78b"
     }
   ],
 
