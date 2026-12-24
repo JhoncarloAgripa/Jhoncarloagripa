@@ -58,12 +58,14 @@ h2 + .ledger { margin-top: 0; }
 .duties li, .main-skill li, .other-skill li { display: inline-block; padding: 0; text-indent: 0; font-size: 9.6pt; font-weight: 400; letter-spacing: 0; line-height: 1.38; }
 .duties li:not(:last-child)::after, .main-skill li:not(:last-child)::after, .other-skill li:not(:last-child)::after { content: ","; }
 
+/* The courses of a day read as one sentence too, and each title is the link that proves it (tools/page.mjs). */
 .course-ledger h3, .course-ledger .when { padding: 0; }
-.courses li { display: grid; grid-template-columns: 1fr auto; column-gap: 5mm; padding: 0; }
+.courses { display: block; }
+.courses li { display: inline-flex; gap: 0; padding: 0; } /* flex, so the line breaks in the page put no space before the comma */
 .courses li + li { border: 0; }
-.courses img { display: none; }
-.courses h4 { align-self: baseline; font-size: 9.6pt; font-weight: 400; }
-.courses .link { align-self: baseline; padding: 0; }
+.courses li:not(:last-child)::after { content: ","; }
+.courses h4, .courses .link, .courses .paper-only { display: inline; margin: 0; padding: 0; font-size: 9.6pt; font-weight: 400; color: inherit; }
+.courses img, .courses li:has(.paper-only) h4, .courses .link > span:not(.paper-only) { display: none; }
 .courses .link[href^="assets/"], .diploma { display: none; } /* pictures on the website, which the CV can't open */
 
 .main-skill, .other-skill { padding-block: 1.6mm; }

@@ -65,10 +65,12 @@ test("every file the pages ask for is in the site folder", () => {
 
 test("every certificate opens: where it can be verified, or else as a picture", () => {
   const pictures = renderPage({ ...content, courses: content.courses.map(({ verify, ...course }) => course) });
-  const opens = (shown, label, address, title) => assert.ok(shown.includes(`${html`href="${address}" aria-label="${label}: ${title}">${label}</a>`}`), title);
+  // On paper (styles/print.css) the title is the link that verifies it, so it is in the link too.
+  const opens = (shown, label, address, title, onPaper) =>
+    assert.ok(shown.includes(`${html`href="${address}" aria-label="${label}: ${title}"><span>${label}</span>${onPaper && html`<span class="paper-only">${title}</span>`}</a>`}`), title);
   for (const { title, badge, verify } of content.courses) {
-    if (verify) opens(page, "Verify badge", verify, title);
-    opens(pictures, "View certificate", `assets/badges/${badge}`, title);
+    if (verify) opens(page, "Verify badge", verify, title, true);
+    opens(pictures, "View certificate", `assets/badges/${badge}`, title, false);
   }
 });
 

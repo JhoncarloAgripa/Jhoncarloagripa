@@ -79,7 +79,7 @@ const course = ({ title, badge, verify }) => {
   return html`<li id="${slug(title)}">
                 <img src="assets/badges/${badge}" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>${title}</h4>
-                <a class="link" href="${verify ?? `assets/badges/${badge}`}" aria-label="${label}: ${title}">${label}</a>
+                <a class="link" href="${verify ?? `assets/badges/${badge}`}" aria-label="${label}: ${title}"><span>${label}</span>${verify && html`<span class="paper-only">${title}</span>`}</a>
               </li>
               `;
 };
