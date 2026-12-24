@@ -257,6 +257,12 @@ test("Ezeekiel knows which certificates can be opened on the page", () => {
   assert.equal(proof({ ...first, verify: undefined }), "a picture");
 });
 
+test("Ezeekiel gets every date the way people say it, because his voice reads it aloud", () => {
+  const words = instructions({ ...content, courses: [{ ...content.courses[0], completed: "2026-12-04" }] }, "");
+  assert.ok(words.includes(`"completed": "December 4, 2026"`));
+  assert.doesNotMatch(words, /"\d{4}-\d{2}-\d{2}"/);
+});
+
 test("Ezeekiel knows the facts on the page, and nothing that is private", () => {
   const words = instructions(content, "2026-12-23");
   for (const fact of [content.contact.email, content.courses[0].title, content.experience[0].title, content.skills.main.items[0]]) assert.ok(words.includes(fact), fact);

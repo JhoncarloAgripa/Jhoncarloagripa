@@ -5,6 +5,7 @@
 //   {"start": "message"}                the visitor wants to write to Jhoncarlo
 
 import content from "../../content/portfolio.json" with { type: "json" };
+import { longDate } from "../../tools/text.mjs";
 import { claudeFor, MODEL, reasonOf } from "./claude.js";
 import { hear } from "./feelings.js";
 import { instructions } from "./instructions.js";
@@ -89,7 +90,7 @@ async function answer({ chat, question, messages }, { env, headers, refuse, reco
       max_tokens: 1024, // room for a little thinking and a short answer
       output_config: { effort: "low" }, // quick, and enough for a chat
       cache_control: { type: "ephemeral" }, // the next question in the same chat costs less
-      system: instructions(content, new Date().toISOString().slice(0, 10)),
+      system: instructions(content, longDate(new Date().toISOString().slice(0, 10))),
       tools: TOOLS,
       messages,
       stream: true,

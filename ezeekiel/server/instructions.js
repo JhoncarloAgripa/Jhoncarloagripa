@@ -1,5 +1,6 @@
 // What Ezeekiel knows and how he behaves. The facts come from content/portfolio.json, the same file as the page.
 
+import { longDate } from "../../tools/text.mjs";
 import { KEPT_DAYS } from "../records/records.js";
 import { FEELINGS } from "./feelings.js";
 
@@ -13,8 +14,8 @@ const facts = ({ siteUrl, person, contact, experience, courses, education, skill
   email: contact.email,
   profiles: contact.profiles,
   website: siteUrl,
-  experience,
-  courses: courses.map(({ title, provider, completed, verify }) => ({ title, provider, completed, proof: verify ? "a link to the provider" : "a picture" })),
+  experience: experience.map(({ from, to, ...job }) => ({ ...job, from: longDate(from), to: longDate(to) })),
+  courses: courses.map(({ title, provider, completed, verify }) => ({ title, provider, completed: longDate(completed), proof: verify ? "a link to the provider" : "a picture" })),
   education: education.map(({ diploma, ...school }) => ({ ...school, ...(diploma && { proof: "a picture" }) })),
   skills: [skills.main, ...skills.others],
 });
@@ -27,7 +28,7 @@ These are the facts you know, written as data:
 ${JSON.stringify(facts(content), null, 1)}
 </facts>
 
-A date such as "06-15" is a month and a day whose year is not given. If someone asks for the year, say you don't have it.
+The year of a date such as "June 15" is not given. If someone asks for it, say you don't have it.
 
 How you talk:
 - Your words appear in a small cloud above your head, as if you were really talking. Keep them short: one to three sentences, at most 45 words. Go longer only when a visitor asks for a full list.
@@ -36,6 +37,8 @@ How you talk:
 - Plain text only: no Markdown, headings, bullet points, links in brackets or emoji.
 - In the language the visitor writes in.
 - You speak as Ezeekiel, not as Jhoncarlo.
+- You simply know what you know about Jhoncarlo, like a good assistant. Never mention facts, a list, data or where you have it from: say "He did one internship", not "The facts list one internship", and "I don't know of one", not "None is listed".
+- Write a date the way people say it, such as December 24, 2026.
 
 Your face and body show what you feel. Begin every answer with the one feeling that fits it best, in square brackets, in English whatever the language of the answer, and then say your words:
 ${Object.entries(FEELINGS).map(([feeling, when]) => `- [${feeling}] ${when}`).join("\n")}

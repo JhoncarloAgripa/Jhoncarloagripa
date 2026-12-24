@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BODY, Spots, WINGS } from "../site/scripts/ezeekiel/spots.js";
+import { BODY, cloudBox, Spots, WINGS } from "../site/scripts/ezeekiel/spots.js";
 
 const SCREENS = [[320, 568, 112], [390, 760, 113], [768, 1024, 142], [820, 1180, 146], [1180, 820, 173], [1366, 768, 186], [1440, 900, 192]];
 
@@ -67,4 +67,19 @@ test("Without luck Ezeekiel stays where he is, until something is in his way", (
     const next = pageWith({ links: [link] }).find({ ...from, near: place });
     assert.ok(Math.abs(next.x - x) > 40 || Math.abs(next.y - y) > 20, `${width} wide: he stays on the link`);
   }
+});
+
+test("Ezeekiel keeps clear of a button that appears later, as the one for the sound does", () => {
+  const [width, height, size] = SCREENS[6];
+  const links = [];
+  const spots = pageWith({ links });
+  const speaking = { view: { width, height, top: 0 }, size, cloud: { width: 432, height: 248 }, edge: 0, luck: 0, near: { x: 90, y: 390 } };
+  const covers = () => {
+    const cloud = cloudBox(spots.find(speaking), size, speaking.cloud, speaking.view);
+    return cloud.left < links[0].right && cloud.right > links[0].left && cloud.top < links[0].bottom && cloud.bottom > links[0].top;
+  };
+  links.push(box(66, 84, 239, 128));
+  assert.ok(covers(), "without a new look he would speak on top of it");
+  spots.measure();
+  assert.ok(!covers(), "his cloud covers the button");
 });
