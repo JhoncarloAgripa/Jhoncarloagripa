@@ -10,7 +10,8 @@
     "deploy": "wrangler deploy --config server/wrangler.toml && wrangler deploy --config inbox/wrangler.toml",
     "log": "wrangler tail --config server/wrangler.toml",
     "robot": "esbuild robot/robot.js --bundle --minify --format=esm --target=es2022 --legal-comments=eof --outfile=../site/scripts/ezeekiel/robot.js",
-    "model": "node robot/shrink.mjs"
+    "model": "node robot/shrink.mjs",
+    "record": "node recordings/record.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0"

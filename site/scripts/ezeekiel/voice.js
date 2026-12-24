@@ -1,6 +1,7 @@
 // Ezeekiel's voice. It is on until the visitor switches it off. His server reads English sentences aloud with a
-// professional voice (ezeekiel/server/voice.js). For other languages, and when that voice is late or used up, the
-// visitor's own browser speaks.
+// professional voice (ezeekiel/server/voice.js). What he says by himself, such as his greeting and the tour, was recorded
+// with that voice and comes with the site (ezeekiel/recordings), so it never uses up the voice's daily amount. For
+// other languages, and when the professional voice is late or used up, the visitor's own browser speaks.
 //
 // The voice leads and the cloud follows: the cloud gives it his words as soon as it has them, so the sound is fetched
 // while he is still on his way, and shows each word when he says it (`reach`). Without a voice the cloud keeps its
@@ -22,6 +23,7 @@ const ELSEWHERE = /[^\u0000-\u024f\u2000-\u206f\u20a0-\u20cf]|[áéíóúñãõ�
 const SENTENCE_END = /[.!?…:][”"’)]?\s[^.!?…:]*$/; // the last end of a sentence that is followed by more
 
 const wait = (time) => new Promise((resolve) => { setTimeout(resolve, time); });
+const NEVER = new AbortController().signal; // for what is fetched ahead: it stays, whatever he says meanwhile
 
 /** The language of a sentence: "en", "fil", or that of the visitor's browser for any other. */
 export function languageOf(text, browser = navigator.language) {
@@ -32,6 +34,27 @@ export function languageOf(text, browser = navigator.language) {
 
 /** Whole sentences together, in pieces that are short enough for the server. */
 export const pieces = (text) => text.trim().match(new RegExp(`\\S[^]{0,${MOST - 1}}(?=\\s|$)`, "g")) ?? [];
+
+/** Where words that are still coming in may be cut: after the last sentence that more words follow, or 0. */
+const cut = (text) => {
+  const end = text.search(SENTENCE_END);
+  return end < 0 ? 0 : end + 2;
+};
+
+/** The pieces he reads a whole line in, when it comes all at once: the pieces it is recorded in. */
+export const linePieces = (text) => [...pieces(text.slice(0, cut(text))), ...pieces(text.slice(cut(text)))];
+
+/** The name of the recording of a piece: a fingerprint of its words (cyrb53), so a changed line never gets an old one. */
+export function recordingOf(piece) {
+  let [a, b] = [0xdeadbeef, 0x41c6ce57];
+  for (let i = 0; i < piece.length; i++) {
+    a = Math.imul(a ^ piece.charCodeAt(i), 2654435761);
+    b = Math.imul(b ^ piece.charCodeAt(i), 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(16).padStart(14, "0");
+}
 
 export class Voice {
   #server;
@@ -49,13 +72,18 @@ export class Voice {
   #missing = ""; // how long the professional voice can't speak: "answer", "visit", or not at all
   #mute = false; // the browser's own voice didn't make a sound, so it isn't waited for again
   #ready = new Map(); // sounds fetched before he needs them: what he will probably say next
+  #folder; // where the recordings are
+  #recorded; // their names
+  #fromSite = new WeakSet(); // sounds that are recordings
   on = true;
 
-  /** `speaks` hears every word as it is spoken. */
-  constructor(server, speaks, speaker) {
+  /** `speaks` hears every word as it is spoken. `recordings` are on the site: the folder, and the names in it. */
+  constructor(server, speaks, speaker, recordings = { folder: "", names: [] }) {
     this.#server = server;
     this.#speaks = speaks;
     this.#speaker = speaker;
+    this.#folder = recordings.folder;
+    this.#recorded = new Set(recordings.names);
   }
 
   /** Answers once he has read aloud everything he was given, or at once when he is not reading. */
@@ -95,10 +123,10 @@ export class Voice {
     if (this.#silent) return;
     this.#whole = false;
     this.#waiting += words;
-    const end = this.#waiting.search(SENTENCE_END);
-    if (end < 0) return;
-    this.#read(this.#waiting.slice(0, end + 2));
-    this.#waiting = this.#waiting.slice(end + 2);
+    const at = cut(this.#waiting);
+    if (!at) return;
+    this.#read(this.#waiting.slice(0, at));
+    this.#waiting = this.#waiting.slice(at);
   }
 
   /** Nothing more is coming. */
@@ -110,9 +138,10 @@ export class Voice {
 
   /** Fetches the sound for what he will probably say next, so he can say it without waiting. */
   prepare(text) {
-    if (!this.on || !this.#speaker.ready || this.#missing) return;
-    for (const piece of pieces(text)) {
-      if (languageOf(piece) === "en" && !this.#ready.has(piece)) this.#ready.set(piece, this.#fetch(piece, new AbortController().signal));
+    if (!this.on || !this.#speaker.ready) return;
+    for (const piece of linePieces(text)) {
+      const possible = this.#recorded.has(recordingOf(piece)) || !this.#missing; // the server only while it can speak
+      if (possible && languageOf(piece) === "en" && !this.#ready.has(piece)) this.#ready.set(piece, this.#sound(piece, NEVER));
     }
     while (this.#ready.size > 4) this.#ready.delete(this.#ready.keys().next().value); // the oldest is not needed any more
   }
@@ -150,7 +179,7 @@ export class Voice {
       at += piece.length;
       this.#lines.push(line);
       const language = languageOf(piece);
-      const sound = language === "en" ? this.#ready.get(piece) ?? this.#fetch(piece, signal) : Promise.resolve(null); // asked for now, so it is there in time
+      const sound = language === "en" ? this.#ready.get(piece) ?? this.#sound(piece, signal) : Promise.resolve(null); // asked for now, so it is there in time
       this.#ready.delete(piece);
       this.#queue = this.#queue.then(async () => {
         await begun;
@@ -158,14 +187,33 @@ export class Voice {
         const audio = await Promise.race([sound, wait(LATE).then(() => undefined)]);
         if (signal.aborted) return;
         if (audio === undefined) this.#missing ||= "answer"; // too late: the browser goes on, so the voices don't alternate
-        await (audio && !this.#missing ? this.#play(audio, line, signal) : this.#speak(piece, language, line, signal));
+        const professional = audio && (this.#fromSite.has(audio) || !this.#missing);
+        await (professional ? this.#play(audio, line, signal) : this.#speak(piece, language, line, signal));
         line.over = true;
       });
     }
     this.#given += text.length;
   }
 
-  /** The professional voice, or null when it can't speak now. */
+  /** A piece in the professional voice: its recording on the site, or else from the server. Null when there is none. */
+  async #sound(piece, signal) {
+    const name = recordingOf(piece);
+    if (this.#recorded.has(name)) {
+      try {
+        const response = await fetch(new URL(`${name}.mp3`, this.#folder), { signal });
+        if (response.ok) {
+          const audio = await this.#speaker.context.decodeAudioData(await response.arrayBuffer());
+          this.#fromSite.add(audio);
+          return audio;
+        }
+      } catch {
+        if (signal.aborted) return null;
+      }
+    }
+    return this.#fetch(piece, signal);
+  }
+
+  /** The professional voice from the server, or null when it can't speak now. */
   async #fetch(words, signal) {
     if (this.#missing) return null;
     try {

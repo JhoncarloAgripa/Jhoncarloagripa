@@ -2,7 +2,7 @@
 //   node tools/build.mjs
 
 import { writeFileSync } from "node:fs";
-import { findGaps, readContent } from "./content.mjs";
+import { findGaps, readContent, readRecordings } from "./content.mjs";
 import { printCv } from "./cv.mjs";
 import { LEGAL_PAGE } from "./frame.mjs";
 import { renderLegalPage } from "./legal.mjs";
@@ -15,7 +15,7 @@ try {
   const page = new URL("index.html", SITE);
   const cv = new URL(cvFile(content.person), SITE);
 
-  writeFileSync(page, renderPage(content));
+  writeFileSync(page, renderPage(content, { recorded: readRecordings() }));
   console.log("Built site/index.html.");
   writeFileSync(new URL(LEGAL_PAGE, SITE), renderLegalPage(content));
   console.log(`Built site/${LEGAL_PAGE}.`);

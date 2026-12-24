@@ -188,8 +188,8 @@ const contactSection = ({ person, contact, legal, ezeekiel }) => {
 };
 
 // The assistant who flies over the page. He stays hidden until scripts/ezeekiel/main.js brings him to life.
-const assistant = ({ person, contact, ezeekiel: { server, privacy, ...lines } }) => {
-  const setup = { server, contact: { email: contact.email, cv: cvFile(person) }, lines };
+const assistant = ({ person, contact, ezeekiel: { server, privacy, ...lines }, recorded }) => {
+  const setup = { server, contact: { email: contact.email, cv: cvFile(person) }, lines, recorded };
   return html`
   <canvas class="sparks behind" aria-hidden="true"></canvas>
   <canvas class="sparks" aria-hidden="true"></canvas>
@@ -245,5 +245,9 @@ const renderPortfolio = (content) =>
   ${content.ezeekiel && assistant(content)}`,
   );
 
-/** Ezeekiel is on the page only when his server has an address, so visitors never meet a chat that can't answer. */
-export const renderPage = ({ ezeekiel, ...content }) => renderPortfolio({ ...content, ezeekiel: ezeekiel?.server && ezeekiel });
+/**
+ * Ezeekiel is on the page only when his server has an address, so visitors never meet a chat that can't answer.
+ * `recorded` names the recordings of his voice that the site has (ezeekiel/recordings).
+ */
+export const renderPage = ({ ezeekiel, ...content }, { recorded = [] } = {}) =>
+  renderPortfolio({ ...content, ezeekiel: ezeekiel?.server && ezeekiel, recorded });

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { readContent } from "./content.mjs";
+import { readContent, readRecordings } from "./content.mjs";
 import { cloudBox } from "../site/scripts/ezeekiel/spots.js";
 import { LEGAL_PAGE } from "./frame.mjs";
 import { renderLegalPage } from "./legal.mjs";
@@ -13,9 +13,10 @@ import { html, prose } from "./text.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
 const content = readContent();
-const page = renderPage(content);
+const recorded = readRecordings();
+const page = renderPage(content, { recorded });
 const SERVER = content.ezeekiel.server ?? "https://ezeekiel.example.com/";
-const pageWithEzeekiel = renderPage({ ...content, ezeekiel: { ...content.ezeekiel, server: SERVER } });
+const pageWithEzeekiel = renderPage({ ...content, ezeekiel: { ...content.ezeekiel, server: SERVER } }, { recorded });
 const legalPage = renderLegalPage(content);
 
 const all = (pattern, text = pageWithEzeekiel) => [...text.matchAll(pattern)].map((match) => match[1]);
@@ -103,7 +104,8 @@ test("Ezeekiel is on the page only when his server has an address, and the page 
 test("Ezeekiel gets everything he needs in one piece", () => {
   const [setup] = all(/ data-setup="([^"]+)"/g).map((text) => JSON.parse(text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")));
   const { server, privacy, ...lines } = { ...content.ezeekiel, server: SERVER };
-  assert.deepEqual(setup, { server, contact: { email: content.contact.email, cv: cvFile(content.person) }, lines });
+  assert.deepEqual(setup, { server, contact: { email: content.contact.email, cv: cvFile(content.person) }, lines, recorded });
+  assert.ok(recorded.length, "and the recordings of his voice");
 });
 
 test("visitors can read what happens to their chats, wherever they can chat", () => {

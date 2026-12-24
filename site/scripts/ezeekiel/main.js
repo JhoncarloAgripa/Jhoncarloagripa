@@ -6,6 +6,7 @@ import { Cloud } from "./cloud.js";
 import { Effects } from "./effects.js";
 import { anyEntrance, ENTRANCES } from "./entrances.js";
 import { Flight } from "./flight.js";
+import { stepLine } from "./lines.js";
 import { Loudspeaker } from "./loudspeaker.js";
 import { Sounds } from "./sounds.js";
 import { BODY, clamp, PUFFS, Spots } from "./spots.js";
@@ -21,7 +22,7 @@ const EDGE = 16; // room around the cloud and the field
 
 const root = document.documentElement;
 const layer = document.getElementById("ezeekiel");
-const { server, contact, lines } = JSON.parse(layer.dataset.setup); // written by tools/page.mjs
+const { server, contact, lines, recorded } = JSON.parse(layer.dataset.setup); // written by tools/page.mjs
 const body = layer.querySelector(".body");
 const button = layer.querySelector(".body button");
 const form = layer.querySelector("form");
@@ -131,7 +132,7 @@ const look = () => {
 const effects = new Effects(document.querySelectorAll(".sparks"), () => !calm.matches, () => ({ ...flight.at, size: size * near }));
 const speaker = new Loudspeaker(canBeHeard);
 const sounds = new Sounds(speaker);
-const voice = new Voice(server, (words) => robot.tell("say", words), speaker);
+const voice = new Voice(server, (words) => robot.tell("say", words), speaker, { folder: new URL("../../assets/ezeekiel/voice/", import.meta.url), names: recorded });
 
 const flight = new Flight(layer, ({ x, y }, speed) => {
   robot.tell("fly", speed.x, speed.y);
@@ -301,10 +302,7 @@ function guide(id) {
 }
 
 /** What he says at a step of a stop: at the end of the stop, also what he asks. */
-function lineOf(id, index) {
-  const { steps, ask } = lines.tour.stops[id];
-  return index === steps.length - 1 && ask ? `${steps[index].say} ${ask}` : steps[index].say;
-}
+const lineOf = (id, index) => stepLine(lines.tour.stops[id], index);
 
 /** What he points at in a part of the page: its heading, its first line, or the part itself. */
 const markOf = (part) => part.querySelector("h2:not(.visually-hidden), h3") ?? part.querySelector("p") ?? part;

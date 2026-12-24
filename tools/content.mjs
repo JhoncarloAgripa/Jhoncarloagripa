@@ -1,10 +1,11 @@
 // Reads content/portfolio.json and checks it, so a typing mistake is explained
 // in plain words here instead of showing up on the page.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 const CONTENT_FILE = new URL("../content/portfolio.json", import.meta.url);
 const BADGES = new URL("../site/assets/badges/", import.meta.url);
+const RECORDINGS = new URL("../site/assets/ezeekiel/voice/", import.meta.url);
 
 // A rule gets a value and returns what is wrong with it, or "" when it is fine.
 const text = (value) => (typeof value === "string" && value.trim() ? "" : "needs some text");
@@ -140,6 +141,10 @@ export const coursesByDay = (courses) =>
       .map(([completed, taken]) => ({ completed, taken }))
       .sort((a, b) => b.completed.localeCompare(a.completed)),
   }));
+
+/** The names of the recordings of Ezeekiel's voice that the site has (made by ezeekiel/recordings). */
+export const readRecordings = () =>
+  existsSync(RECORDINGS) ? readdirSync(RECORDINGS).filter((name) => name.endsWith(".mp3")).map((name) => name.slice(0, -".mp3".length)).sort() : [];
 
 export function readContent() {
   let content;

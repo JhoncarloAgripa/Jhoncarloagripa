@@ -4,14 +4,17 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { languageOf, pieces, Voice } from "../site/scripts/ezeekiel/voice.js";
-import { readContent } from "./content.mjs";
+import { ownLines } from "../site/scripts/ezeekiel/lines.js";
+import { languageOf, linePieces, pieces, recordingOf, Voice } from "../site/scripts/ezeekiel/voice.js";
+import { readContent, readRecordings } from "./content.mjs";
 
 test("everything he says by himself is read as English", () => {
-  const NOT_SAID = new Set(["at", "label", "order"]); // where he points, button labels and the order of the stops
-  const lines = (value) => (typeof value === "string" ? [value] : Object.entries(value).flatMap(([key, item]) => (NOT_SAID.has(key) ? [] : lines(item))));
-  const { greeting, declined, opening, tour } = readContent().ezeekiel;
-  for (const line of lines([greeting, declined, opening, tour, "Certainly. Would you like to download Jhoncarlo’s résumé?", "Hello!", "Sure."])) assert.equal(languageOf(line, "de-DE"), "en", line);
+  for (const line of [...ownLines(readContent().ezeekiel), "Certainly. Would you like to download Jhoncarlo’s résumé?", "Hello!", "Sure."]) assert.equal(languageOf(line, "de-DE"), "en", line);
+});
+
+test("everything he says by himself is recorded, and nothing else", () => {
+  const wanted = [...new Set(ownLines(readContent().ezeekiel).flatMap(linePieces).map(recordingOf))].sort();
+  assert.deepEqual(readRecordings(), wanted, "His lines have changed: run `npm run record` in ezeekiel/, then `npm run build`.");
 });
 
 test("other languages are left to the visitor's browser", () => {
@@ -27,10 +30,10 @@ test("a long answer is read in pieces, and no word is lost or cut", () => {
   assert.deepEqual([pieces(" "), pieces("Hi.")], [[], ["Hi."]]);
 });
 
-/** A browser for the voice. `server` answers each sentence; `heard` is who said what, in order. */
-function browser(server) {
+/** A browser for the voice. `server` answers each sentence and each recording; `heard` is who said what, in order. */
+function browser(server, recordings) {
   const heard = [];
-  globalThis.fetch = async (url, { body }) => server(JSON.parse(body).words, String(url));
+  globalThis.fetch = async (url, { body } = {}) => server(body && JSON.parse(body).words, String(url));
   const speaker = {
     ready: true,
     context: {
@@ -42,7 +45,7 @@ function browser(server) {
   };
   globalThis.SpeechSynthesisUtterance = class { constructor(words) { this.words = words; } };
   globalThis.speechSynthesis = { getVoices: () => [], cancel() {}, speak: (speech) => { heard.push(`browser: ${speech.words}`); speech.onstart?.(); setTimeout(speech.onend); } };
-  const voice = new Voice("https://ezeekiel.example.net/", () => {}, speaker);
+  const voice = new Voice("https://ezeekiel.example.net/", () => {}, speaker, recordings);
   return { heard, voice, speaker, say: async (...sentences) => {
     voice.stop(); // as the cloud does before he says something new
     const before = heard.length;
@@ -172,4 +175,28 @@ test("a browser voice that never begins is waited for once, not before every sen
   assert.ok(took < 3_500, `he waited ${took} ms`);
   assert.equal(voice.reach, Infinity);
   assert.deepEqual(heard, ["browser: One is the first. Two is the second."]);
+});
+
+test("a recorded line comes from the site, also once the professional voice is used up", async () => {
+  const line = "Good day. This line is recorded.";
+  const asked = [];
+  const { say } = browser(async (words, url) => {
+    asked.push(url);
+    return url.endsWith(".mp3") ? spoken("the recording") : Response.json({ reason: "voice" }, { status: 503 });
+  }, { folder: "https://site.example.net/voice/", names: [recordingOf(line)] });
+  assert.deepEqual(await say("This is not recorded."), ["browser: This is not recorded."]);
+  assert.deepEqual(await say(line), ["voice: the recording"]);
+  assert.deepEqual(asked, ["https://ezeekiel.example.net/voice", `https://site.example.net/voice/${recordingOf(line)}.mp3`]);
+});
+
+test("a whole line is read in the same pieces as it was recorded in", () => {
+  const asked = [];
+  const { voice } = browser(async (words) => (asked.push(words), spoken(words)));
+  const line = ownLines(readContent().ezeekiel).join(" "); // long enough for several pieces
+  voice.stop();
+  voice.add(line); // as the cloud gives him a line
+  voice.finish();
+  assert.ok(asked.length > 3);
+  assert.deepEqual(asked, linePieces(line));
+  voice.stop();
 });
