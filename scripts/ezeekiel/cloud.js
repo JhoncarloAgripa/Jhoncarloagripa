@@ -1,4 +1,5 @@
-// The cloud above Ezeekiel's head. His words appear one after the other, as if he were saying them.
+// The cloud above Ezeekiel's head. His words appear one after the other as he says them: when his voice speaks, at
+// its pace (voice.js), and otherwise a little faster than anybody talks.
 
 import { BODY, cloudBox } from "./spots.js";
 
@@ -44,25 +45,23 @@ export class Cloud {
   #status;
   #email;
   #calm;
-  #begins;
+  #voice;
   #spoke;
-  #ended;
   #sizes = new ResizeObserver(() => requestAnimationFrame(() => this.#fit()));
   #turn = null;
   #shown = null; // the buttons in the cloud
   #timer = 0;
 
-  /** `begins` hears when he starts something new, `spoke` every word he says, and `ended` when he has said it all. */
-  constructor(element, { status, email, calm, begins, spoke, ended }) {
+  /** `voice` reads his words aloud, and `spoke` hears every word as it appears. */
+  constructor(element, { status, email, calm, voice, spoke }) {
     this.#element = element;
     this.#words = element.querySelector(".cloud-words");
     this.#buttons = element.querySelector(".cloud-buttons");
     this.#status = status;
     this.#email = email;
     this.#calm = calm;
-    this.#begins = begins;
+    this.#voice = voice;
     this.#spoke = spoke;
-    this.#ended = ended;
     new ResizeObserver(() => this.#draw()).observe(element);
   }
 
@@ -83,11 +82,6 @@ export class Cloud {
 
   get isInUse() {
     return this.#element.matches(":hover, :focus-within");
-  }
-
-  /** What he said last, for somebody who wants to hear it. */
-  get lastWords() {
-    return this.#turn ? this.#turn.spoken.data : "";
   }
 
   get size() {
@@ -116,7 +110,7 @@ export class Cloud {
    */
   say(words, { asked, note, details, buttons = [] } = {}) {
     this.#finish();
-    this.#begins();
+    this.#voice.stop();
     const element = document.createElement("div");
     element.className = "turn";
     const line = (className, text = "") => {
@@ -134,7 +128,7 @@ export class Cloud {
     if (details) element.append(this.#list(details));
     if (note) line("note", note);
 
-    this.#turn = { element, said, spoken, unspoken, waiting: [], whole: false, buttons };
+    this.#turn = { element, said, spoken, unspoken, waiting: [], shown: 0, whole: false, buttons };
     this.#turn.done = new Promise((resolve) => { this.#turn.resolve = resolve; });
     this.#sizes.disconnect();
     this.#words.append(element);
@@ -151,9 +145,9 @@ export class Cloud {
     return this.#turn.done;
   }
 
-  /** More words for what he is saying now. */
+  /** More words for what he is saying now. His voice gets them at once, so it is ready when they are shown. */
   add(words) {
-    this.#element.classList.remove("waiting");
+    this.#voice.add(words);
     // A piece can be only a space or the break between two paragraphs, and it keeps the words apart.
     this.#turn.waiting.push(...(words.match(/\s*\S+\s*|\s+/g) ?? []));
     if (this.#calm()) return this.#sayAll();
@@ -161,30 +155,64 @@ export class Cloud {
     this.#timer ||= setInterval(() => this.#sayNext(), WORD_EVERY);
   }
 
+  /** His voice reads what he is saying now from the beginning, for somebody who could not hear it. */
+  readAloud() {
+    const turn = this.#turn;
+    this.#voice.stop();
+    if (!turn) return;
+    this.#voice.add(turn.spoken.data + turn.waiting.join("")); // the words that have not shown yet wait for it
+    if (turn.whole) this.#voice.finish();
+    this.#voice.begin();
+  }
+
+  /** He stops talking at once: what he has said so far shows in full, and the rest without his voice. */
+  hush() {
+    this.#voice.stop();
+    const turn = this.#turn;
+    if (!turn || turn.finished) return;
+    if (turn.whole) this.#finish();
+    else this.#sayAll();
+  }
+
   /** Nothing more is coming, except for these buttons. */
   finish(buttons = this.#turn.buttons) {
-    this.#element.classList.remove("waiting");
+    this.#voice.finish();
     Object.assign(this.#turn, { whole: true, buttons });
     if (!this.#turn.waiting.length) this.#finish();
   }
 
   #sayNext() {
-    const { waiting, spoken, unspoken } = this.#turn;
-    if (!this.isOpen) return; // he speaks once somebody can see it
-    // When a lot is waiting he talks faster, so a long answer never keeps anybody waiting.
-    const words = waiting.splice(0, Math.max(1, Math.ceil(waiting.length / 30))).join("");
+    const turn = this.#turn;
+    const { waiting } = turn;
+    if (!this.isOpen || !waiting.length) return; // he speaks once somebody can see it
+    this.#voice.begin();
+    // Up to where his voice is. Without one, more at a time when a lot is waiting, so nobody waits for a long answer.
+    const reach = this.#voice.reach;
+    let words = "";
+    for (let most = Math.max(1, Math.ceil(waiting.length / 30)); most > 0 && waiting.length && turn.shown < reach; most--) {
+      const piece = waiting.shift();
+      words += piece;
+      turn.shown += piece.length;
+    }
     if (!words) return;
-    spoken.data += words;
-    unspoken.textContent = waiting.join("");
+    if (turn.shown === words.length) this.#element.classList.remove("waiting"); // his first words
+    turn.spoken.data += words;
+    turn.unspoken.textContent = waiting.join("");
     this.#spoke(words);
-    if (this.#turn.whole && !waiting.length) this.#finish();
+    if (turn.whole && !waiting.length) this.#finish();
   }
 
   #sayAll() {
-    const words = this.#turn.waiting.splice(0).join("");
-    if (words) this.#spoke(words);
-    this.#turn.spoken.data += words;
-    this.#turn.unspoken.textContent = "";
+    const turn = this.#turn;
+    const words = turn.waiting.splice(0).join("");
+    this.#voice.begin();
+    if (words) {
+      this.#element.classList.remove("waiting");
+      this.#spoke(words);
+    }
+    turn.shown += words.length;
+    turn.spoken.data += words;
+    turn.unspoken.textContent = "";
   }
 
   /** Says at once whatever is still waiting, links the email address, and shows the buttons. */
@@ -195,9 +223,8 @@ export class Cloud {
     if (!turn || turn.finished) return;
     turn.finished = true;
     this.#sayAll();
-    this.#ended();
     this.#link(turn.said);
-    this.#element.classList.remove("speaking");
+    this.#element.classList.remove("speaking", "waiting");
     this.#status.textContent = Array.from(turn.element.children, ({ textContent }) => textContent).join(" ");
     if (turn.buttons !== this.#shown) this.#show(turn.buttons);
     if (document.activeElement === this.#words) this.#buttons.firstElementChild?.focus({ preventScroll: true });

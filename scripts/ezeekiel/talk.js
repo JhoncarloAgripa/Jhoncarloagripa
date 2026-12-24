@@ -36,7 +36,7 @@ export class Talk {
   #move;
   #chat = crypto.randomUUID();
   #turns = []; // what was asked and answered, for Claude
-  #answering = null; // stops the answer that is coming in
+  #answering = null; // stops the answer that is coming in, or that he is still saying
   #step = "question";
   #draft = { id: "", name: "", email: "", words: "" };
   #complete = false; // whether the visitor has seen the whole message, so only what is wrong is asked for again
@@ -54,8 +54,9 @@ export class Talk {
     this.#move = move;
     form.addEventListener("submit", (event) => {
       event.preventDefault();
-      if (this.#answering) this.#answering.abort();
-      else this.#submit();
+      if (!this.#answering) return this.#submit();
+      this.#answering.abort(); // "Stop": also what he was saying
+      this.#cloud.hush();
     });
     this.#area.addEventListener("input", () => this.#grow());
     form.addEventListener("input", () => this.#answering || this.#move.show("typing"));
@@ -94,6 +95,7 @@ export class Talk {
   /** The tour needs the cloud, so the conversation opens anew afterwards. */
   leave() {
     this.#answering?.abort();
+    this.#answering = null;
     if (this.#step === "question") this.#started = false;
   }
 
@@ -157,7 +159,7 @@ export class Talk {
     this.#answering = answer;
     this.#button.textContent = "Stop";
     this.#move.feel("thinking");
-    this.#cloud.say("", { asked: question });
+    const spoken = this.#cloud.say("", { asked: question });
 
     let said = "";
     let buttons = [];
@@ -183,7 +185,7 @@ export class Talk {
       }
     } catch (error) {
       if (answer.signal.aborted) {
-        if (!said) {
+        if (!said && this.#answering === answer) { // "Stop" before he had said anything
           this.#cloud.add("Very well. I have stopped that answer.");
           this.#move.feel("idle");
         }
@@ -196,18 +198,22 @@ export class Talk {
         this.#move.show({ minute: "unclear", day: "pity", offline: "pity" }[reason] ?? "sorry");
       }
     }
-    this.#answering = null;
     if (said || message) this.#turns.push(question, said.trim().slice(0, MOST_REPLY).toWellFormed() || MESSAGE_START);
+    if (this.#answering !== answer) return; // he has gone on to something else, which has the cloud now
+    this.#cloud.finish(message ? [] : buttons);
+    await spoken; // his voice can be some sentences behind, and "Stop" is there until he has finished
+    if (this.#answering !== answer) return; // something else has begun meanwhile
+    this.#answering = null;
     if (this.#step === "question") this.#button.textContent = this.#FIELDS.question.button;
     if (message) return this.#startMessage();
-    this.#cloud.finish(buttons);
-    if (said) this.#move.feel(feeling, { lasts: 7 });
+    if (said) this.#move.feel(feeling, { lasts: 4 });
   }
 
   // ---------- A message for Jhoncarlo ----------
 
   #startMessage() {
     this.#answering?.abort();
+    this.#answering = null;
     this.#draft.id ||= crypto.randomUUID();
     this.#askFor("name", MESSAGE_START);
   }

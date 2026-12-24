@@ -116,7 +116,7 @@ export class Sounds {
     for (let i = 0; i < 10; i++) this.#note(900 + Math.random() * 1100, { to: 1900 + Math.random() * 1200, after: 0.12 + i * 0.055 + Math.random() * 0.04, lasts: 0.07, loud: 0.07 });
   }
   peek() { this.#note(392, { to: 587, lasts: 0.2, loud: 0.16 }); }
-  glance(up = true) { this.#note(up ? 523 : 440, { to: up ? 698 : 349, lasts: 0.16, loud: 0.13 }); this.#note(up ? 784 : 330, { after: 0.1, lasts: 0.14, loud: 0.08 }); }
+  glance(up = true, after = 0) { this.#note(up ? 523 : 440, { to: up ? 698 : 349, after, lasts: 0.16, loud: 0.13 }); this.#note(up ? 784 : 330, { after: after + 0.1, lasts: 0.14, loud: 0.08 }); }
   duck() { this.#note(440, { to: 165, lasts: 0.26, loud: 0.2, type: "triangle" }); }
   leap() { this.#note(170, { to: 640, lasts: 0.42, loud: 0.26, type: "triangle" }); this.#air(300, 1700, { lasts: 0.5, loud: 0.2 }); }
   land(strength = 1) { this.#note(150, { to: 62, lasts: 0.24, loud: 0.4 * strength }); this.#bell(784, 0.02, 0.09 * strength, 0.5); }
@@ -126,6 +126,11 @@ export class Sounds {
     for (const [i, height] of [523, 587, 784, 880, 1047, 1175, 1568].entries()) this.#bell(height, 0.25 + i * 0.3, 0.1, 1);
   }
   trick() { this.#air(420, 2600, { lasts: 0.5, loud: 0.34 }); this.#note(392, { to: 1175, lasts: 0.45, loud: 0.12 }); }
+  // His pastimes (ezeekiel/robot/robot.js, ACTS), each as long as the movement.
+  spin() { this.#air(380, 2200, { lasts: 0.7, loud: 0.26 }); this.#air(2200, 520, { after: 0.6, lasts: 0.8, loud: 0.2 }); }
+  stretch() { this.#note(330, { to: 494, lasts: 0.9, loud: 0.09, type: "triangle", rise: 0.3 }); this.#note(494, { to: 370, after: 2.1, lasts: 0.8, loud: 0.07, type: "triangle", rise: 0.2 }); }
+  yawn() { this.#note(392, { to: 196, after: 0.3, lasts: 2, loud: 0.07, type: "triangle", rise: 0.6 }); }
+  lookAround() { this.glance(true, 0.45); this.glance(false, 1.75); }
   /** Three bells that say: here I am. */
   here() { for (const [i, height] of [784, 1047, 1319].entries()) this.#bell(height, i * 0.1, 0.13, 1.1); }
   send() {
