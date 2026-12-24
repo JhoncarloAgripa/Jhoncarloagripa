@@ -185,10 +185,10 @@ function speakingPlace() {
   return { x: middle, y: view.top + view.height - EDGE - field - size * BODY.below };
 }
 
-/** The first lines of a section, which the cloud must not cover while he is telling about it. */
-function titleOf(section) {
-  if (!section) return undefined;
-  const { left, right, top } = (section.querySelector("h2:not(.visually-hidden)") ?? section.querySelector("p")).getBoundingClientRect();
+/** The beginning of the part he is telling about, which the cloud must not cover. */
+function titleOf(part) {
+  if (!part) return undefined;
+  const { left, right, top } = markOf(part).getBoundingClientRect();
   return { left, right, top, bottom: top + view.height * 0.3 };
 }
 
@@ -267,38 +267,72 @@ function beFree() {
 
 // ---------- Showing around ----------
 
+// The tour (content/portfolio.json, ezeekiel.tour): he asks what brings the visitor here, then explains one stop
+// after the other in that order, a few steps each, pointing at what he is talking about.
 const stops = Array.from(document.querySelectorAll(".site-header nav a"), (link) => ({ name: link.textContent, id: link.hash.slice(1) }));
+const tour = { order: stops.map(({ id }) => id), turn: 0 }; // `turn` tells an old step from the one shown now
 
 function startTour() {
   showing = null;
   setMode("tour");
   feel("happy", { lasts: 3 });
-  cloud.say(lines.tour.start, { buttons: stops.map((stop) => ({ label: stop.name, act: () => show(stop.id) })) });
+  const turn = ++tour.turn;
+  cloud.say(lines.tour.start, {
+    buttons: lines.tour.interests.map((interest) => ({ label: interest.label, act: () => begin(interest, turn) })),
+  });
   arrange();
 }
 
-/** Takes the visitor to a part of the page and says what is there. */
-async function show(id) {
+/** The visitor has said what brings them here: he says how he will go about it, and begins. */
+async function begin({ reply, order }, turn) {
+  if (turn !== tour.turn) return;
+  tour.order = order;
+  feel("confident", { lasts: 3 });
+  await cloud.say(reply);
+  await saidAloud(1200);
+  if (mode === "tour" && turn === tour.turn) present(order[0]);
+}
+
+/** From the chat: he explains this part of the page, and goes on with the parts after it. */
+function guide(id) {
+  tour.order = stops.map((stop) => stop.id).slice(Math.max(0, stops.findIndex((stop) => stop.id === id)));
+  present(id);
+}
+
+/** What he points at in a part of the page: its heading, its first line, or the part itself. */
+const markOf = (part) => part.querySelector("h2:not(.visually-hidden), h3") ?? part.querySelector("p") ?? part;
+
+/** One step of a stop: he goes there, points at it, and explains it. At the end of a stop he asks the visitor. */
+async function present(id, index = 0) {
   talk.leave();
   setMode("tour");
+  const turn = ++tour.turn;
   const section = document.getElementById(id);
-  showing = section;
-  section.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" });
-  const next = stops[stops.findIndex((stop) => stop.id === id) + 1];
-  cloud.say(lines.tour[id], {
-    buttons: [
-      ...(next ? [{ label: `Next: ${next.name}`, act: () => show(next.id) }] : []),
-      { label: "Ask something", act: openChat },
-      { label: "That’s all", act: endTour },
-    ],
+  const { steps, ask, chat } = lines.tour.stops[id];
+  const { at, say } = steps[index];
+  const part = (at && section.querySelector(`[data-tour="${at}"]`)) || (index ? showing : section);
+  const arrived = part !== showing && !inSight(part) && bringUp(part);
+  showing = part;
+
+  const last = index === steps.length - 1;
+  const next = tour.order[tour.order.indexOf(id) + 1];
+  const nameOf = (stop) => stops.find(({ id: other }) => other === stop)?.name ?? stop;
+  const onwards = !last ? [{ label: "Continue", act: () => present(id, index + 1) }]
+    : next ? [{ label: `Next: ${nameOf(next)}`, act: () => present(next) }]
+    : [{ label: "Leave a message", act: () => openChat(() => talk.write()) }, { label: "Download CV", href: contact.cv, download: contact.cv }];
+  const askAbout = { label: "Ask about this", act: () => openChat(() => talk.open(chat)) };
+  cloud.say(last && ask ? `${say} ${ask}` : say, {
+    buttons: [...onwards, ...(onwards.length === 1 ? [askAbout] : []), { label: "End the tour", act: endTour }],
   });
-  await scrollingEnds();
-  if (mode !== "tour") return;
+
+  await arrived;
+  if (mode !== "tour" || turn !== tour.turn) return;
   cloud.open();
-  arrange();
-  const title = section.querySelector("h2");
-  const box = title.getBoundingClientRect();
-  glanceAt(title);
+  arrange(); // where he points is measured from where he is going, so he need not wait until he is there
+  if (!at && index) return feel("confident", { lasts: 4 }); // he talks about himself, or goes on about the same part
+  const mark = markOf(part);
+  const box = mark.getBoundingClientRect();
+  glanceAt(mark);
   robot.tell("act", "point", { x: box.left + Math.min(box.width, 200) / 2 - flight.goal.x, y: (flight.goal.y - box.top) / view.height });
 }
 
@@ -370,19 +404,20 @@ const talk = new Talk({
   move: {
     feel,
     show: (moment) => MOMENTS[moment](),
-    guide: show,
+    guide,
     changed: () => mode === "chat" && arrange({ hurry: 1.6 }),
   },
 });
 
-function openChat() {
+/** `start` begins the conversation: by default with the usual welcome, or where it was left. */
+function openChat(start = () => talk.open()) {
   wakeUp();
   appear(); // the link in the opening works before he has arrived
   setMode("chat");
   sounds.open();
   effects.ring(flight.at, size * 0.8);
   feel("happy", { lasts: 2.4 });
-  talk.open();
+  start();
   arrange({ hurry: 1.3 });
   cloud.open();
   // A phone would cover half the screen with its keyboard, so there the visitor opens the field.
@@ -432,17 +467,33 @@ for (const link of document.querySelectorAll('a[href="#ezeekiel"]')) {
 let scrolling = 0;
 let lastScroll = scrollY;
 let scrolledSince = 0; // since the greeting
-let ends = [];
 
-/** Answers when the page has stood still for a moment. */
-const scrollingEnds = () => new Promise((resolve) => {
-  ends.push(resolve);
-  if (!scrolling) scrolling = setTimeout(settle, 180);
-});
+/** How far below the top of the screen the page puts a part it scrolls to: below the menu. */
+const roomAbove = (part) => (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(part).scrollMarginTop) || 0);
+
+/** A part that already begins in the upper half of the screen needs no scrolling: the visitor keeps what is above it. */
+const inSight = (part) => {
+  const { top } = part.getBoundingClientRect();
+  return top >= roomAbove(part) - 2 && top < view.top + view.height * 0.5;
+};
+
+/**
+ * Scrolls a part of the page to the top of the screen, and answers when it is there (or after 3 seconds, when the
+ * visitor scrolled elsewhere). A smooth scroll can take a moment to begin, so waiting for the page to stand still is
+ * not enough: he would choose his place and point before the part has arrived.
+ */
+function bringUp(part) {
+  const goal = clamp(scrollY + part.getBoundingClientRect().top - roomAbove(part), 0, document.documentElement.scrollHeight - innerHeight);
+  part.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
+  const since = performance.now();
+  return new Promise((resolve) => {
+    const check = () => (Math.abs(scrollY - goal) < 2 || performance.now() - since > 3000 ? resolve() : requestAnimationFrame(check));
+    requestAnimationFrame(check);
+  });
+}
 
 function settle() {
   scrolling = 0;
-  for (const resolve of ends.splice(0)) resolve();
   if (mode === "free" && !cloud.isOpen) go(restingPlace(flight.at));
 }
 
@@ -479,7 +530,7 @@ async function glanceAt(element) {
 // A new section: he looks where it begins.
 new MutationObserver(() => {
   const section = document.getElementById(root.dataset.reading ?? "");
-  if (section && mode === "free") glanceAt(section.querySelector("h2"));
+  if (section && mode === "free") glanceAt(markOf(section));
 }).observe(root, { attributeFilter: ["data-reading"] });
 
 // ---------- Passing the time ----------
