@@ -308,6 +308,7 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .orbit-stage { /* the badges fade out at both sides, where they turn away */
   position: relative;
   overflow: hidden;
+  overflow: clip; /* hidden could still be scrolled, by an address that names a badge at the side */
   perspective: var(--persp);
   perspective-origin: 50% var(--cy);
   -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
