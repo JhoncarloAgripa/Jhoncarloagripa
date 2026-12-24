@@ -1,5 +1,5 @@
 // The sounds around Ezeekiel: wings, water and bells. They are made here, note by note, so there is nothing to download.
-// They are on until the visitor switches them off.
+// They are off until the visitor switches them on.
 
 const LOUDNESS = 0.32;
 
@@ -10,7 +10,7 @@ export class Sounds {
   #volume = null;
   #noise = null;
   #thinking = 0;
-  on = true;
+  on = false;
 
   constructor(speaker) {
     this.#speaker = speaker;

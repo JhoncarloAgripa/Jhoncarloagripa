@@ -1,4 +1,4 @@
-// Ezeekiel's voice. It is on until the visitor switches it off. His server reads English sentences aloud with a
+// Ezeekiel's voice. It is off until the visitor switches it on. His server reads English sentences aloud with a
 // professional voice (ezeekiel/server/voice.js). What he says by himself, such as his greeting and the tour, was recorded
 // with that voice and comes with the site (ezeekiel/recordings), so it never uses up the voice's daily amount. For
 // other languages, and when the professional voice is late or used up, the visitor's own browser speaks.
@@ -75,7 +75,7 @@ export class Voice {
   #folder; // where the recordings are
   #recorded; // their names
   #fromSite = new WeakSet(); // sounds that are recordings
-  on = true;
+  on = false;
 
   /** `speaks` hears every word as it is spoken. `recordings` are on the site: the folder, and the names in it. */
   constructor(server, speaks, speaker, recordings = { folder: "", names: [] }) {
