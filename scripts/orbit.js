@@ -112,6 +112,9 @@ export class Orbit {
     this.controls.querySelector(".orbit-count").textContent = `${i + 1} of ${this.n}`;
     Object.assign(this.controls.querySelector(".orbit-progress i").style, { left: `${(i / this.n) * 100}%`, width: `${100 / this.n}%` });
     this.root.setAttribute("aria-label", `Courses, ${i + 1} of ${this.n}: ${title}`);
+    // From now on screen readers hear the course that comes to the front; the first one, filled in as the page opens, not.
+    this.caption.setAttribute("aria-live", "polite");
+    this.caption.setAttribute("aria-atomic", "true");
   }
 
   /** Glides to the target, a frame at a time, unless a finger or the mouse holds the ring. */
@@ -178,7 +181,8 @@ export class Orbit {
       if (!press || event.pointerId !== press.id) return;
       const dx = event.clientX - press.x;
       if (!press.dragging) {
-        if (Math.abs(dx) < THRESHOLD || Math.abs(dx) <= Math.abs(event.clientY - press.y)) return;
+        if (!event.buttons) this.press = null; // let go somewhere else: a hover never turns the ring
+        if (!event.buttons || Math.abs(dx) < THRESHOLD || Math.abs(dx) <= Math.abs(event.clientY - press.y)) return;
         Object.assign(press, { dragging: true, x: event.clientX, start: this.pos, lastX: event.clientX, at: event.timeStamp, velocity: 0 });
         stage.setPointerCapture(event.pointerId);
         root.classList.add("dragging");
