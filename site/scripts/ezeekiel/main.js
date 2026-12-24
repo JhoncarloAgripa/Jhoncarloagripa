@@ -202,6 +202,7 @@ function arrange(options) {
 }
 
 function setMode(next) {
+  if (next === "chat" || next === "tour") unheard = false; // he is busy with the visitor, and is heard from now on
   mode = next;
   layer.dataset.mode = next;
   measureView();
@@ -240,6 +241,7 @@ async function greet() {
   if (goesOn()) robot.tell("act", "wave");
   await wait(GREETING_STAYS);
   while (goesOn() && cloud.isInUse) await wait(2000);
+  await saidAloud(0);
   if (goesOn()) beFree();
 }
 
@@ -247,9 +249,12 @@ async function decline() {
   setMode("free");
   feel("happy", { lasts: 3 });
   await cloud.say(lines.declined);
-  await wait(3500);
+  await saidAloud(3500);
   if (mode === "free") beFree();
 }
+
+/** Time to read his words, and for his voice to finish them, so he never stops in the middle of a sentence. */
+const saidAloud = (least) => Promise.all([wait(least), Promise.race([voice.done, wait(20_000)])]);
 
 /** Back to hovering along. */
 function beFree() {
@@ -300,7 +305,7 @@ async function show(id) {
 async function endTour() {
   setMode("free");
   await cloud.say(lines.tour.end);
-  await wait(3000);
+  await saidAloud(3000);
   if (mode === "free") beFree();
 }
 
@@ -654,8 +659,10 @@ async function comeIn() {
 
 /** From now on he can be heard: most browsers keep a page silent until the visitor's first click, tap or key press.
  *  Whoever missed the sounds of his entrance gets to hear them. */
-function canBeHeard() {
-  if (calm.matches && owesSound()) { // he doesn't come in once more, but his bells ring now
+function canBeHeard(event) {
+  // Whoever answered him with that click is busy with him: he doesn't leave to come in once more, but his bells ring now.
+  const withHim = event?.target instanceof Node && layer.contains(event.target);
+  if ((calm.matches || (withHim && !comingIn)) && owesSound()) {
     unheard = false;
     sounds.here();
   }
