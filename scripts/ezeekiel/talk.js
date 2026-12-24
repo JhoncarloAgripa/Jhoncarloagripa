@@ -67,6 +67,7 @@ export class Talk {
     cv: () => ({ label: "Download CV", href: this.#contact.cv, download: this.#contact.cv, act: () => this.#cloud.say("Your download has started. Is there anything else you would like to know?", { buttons: this.#offer("summary", "message") }) }),
     credentials: () => ({ label: "View qualifications", act: () => this.#move.guide("credentials") }),
     skills: () => ({ label: "See all skills", act: () => this.#move.guide("skills") }),
+    projects: () => ({ label: "See his projects", act: () => this.#move.guide("projects") }),
     about: () => ({ label: "Meet Jhoncarlo", act: () => this.#move.guide("about") }),
     summary: () => ({ label: "Quick summary", act: () => this.#ask("Give me a quick summary of his qualifications.") }),
     message: () => ({ label: "Leave a message", act: () => this.#startMessage() }),

@@ -6,6 +6,10 @@
 
   const RINGS = 6; // rings on the water at the same time
   const BLOCKS = 6; // blocks of text on one shore, at most
+  // One light for each link in the menu, in its order. They differ a little, like real ones.
+  const LIGHT_AT_REST = [0.8, 0.62, 0.74, 1, 0.9];
+  const LIGHT_HEIGHT = [0.83, 0.73, 0.79, 0.86, 0.88]; // as a share of the space above the waterline
+  const LIGHTS = LIGHT_AT_REST.length;
 
   const VERTEX = `
     attribute vec2 corner;
@@ -27,7 +31,7 @@
     uniform float uHaze;         // 0 to 1, the soft light in the air
     uniform float uSpread;       // how wide the lights are
     uniform vec3 uFade;          // the light fades in from the top until x, and out again from y to z
-    uniform vec3 uLights[4];     // x, height, brightness
+    uniform vec3 uLights[${LIGHTS}];     // x, height, brightness
     uniform vec4 uRings[${RINGS}];  // x, y, age from 0 to 1, strength
     uniform vec4 uBlocks[${BLOCKS}]; // blocks of text: left, top, right, bottom
     uniform sampler2D uWords;    // the words standing on the waterline
@@ -150,9 +154,9 @@
 
     vec3 sky(vec2 p, vec3 pale) {
       float height = uWaterline - p.y;
-      float clearing = 1.0; // the far lights step back around the four that matter
+      float clearing = 1.0; // the far lights step back around the menu's lights, which matter
       vec3 sum = DEEP * haze(p) * uHaze;
-      for (int i = 0; i < 4; i++) {
+      for (int i = 0; i < ${LIGHTS}; i++) {
         float away = (p.x - uLights[i].x) / uSpread;
         clearing *= 1.0 - 0.85 * bell(away, 44.0);
         float shine = pillar(height, uLights[i].y);
@@ -192,7 +196,7 @@
       float glint = mix(0.10, 1.0, smoothstep(0.43, 0.60, facing));
 
       vec3 sum = GREEN * farLights(x, depth * 1.5 + 40.0) * exp(-depth / 110.0) * uHaze * 0.9;
-      for (int i = 0; i < 4; i++) {
+      for (int i = 0; i < ${LIGHTS}; i++) {
         float away = (x - uLights[i].x) / (uSpread * (1.0 + depth / 260.0));
         sum += uLights[i].z * (
           GREEN * bell(away, 26.0) * exp(-depth / 170.0) * 1.30 +
@@ -231,8 +235,6 @@
   const PACE = { good: 0.033, tooSlow: 0.042 }; // seconds for each picture; a device slower than this gets less to draw
   const MOST_PIXELS = { small: 600_000, large: 1_500_000 }; // soft light needs few pixels
   const MIRROR_DEPTH = 0.46; // how deep the mirrored words reach, as a share of their size
-  const LIGHT_AT_REST = [0.8, 0.62, 1, 0.9]; // the lights differ a little, like real ones
-  const LIGHT_HEIGHT = [0.83, 0.73, 0.86, 0.88]; // as a share of the space above the waterline
   const OPENING = { eachAfter: 0.22, lasts: 1.5 }; // seconds; the lights come on in menu order
   const RING_SECONDS = 3;
 
@@ -249,7 +251,7 @@
     return;
   }
 
-  const lights = links.map((link, i) => ({ link, x: 0, height: 1, glow: 0, rest: LIGHT_AT_REST[i], reach: LIGHT_HEIGHT[i] }));
+  const lights = links.slice(0, LIGHTS).map((link, i) => ({ link, x: 0, height: 1, glow: 0, rest: LIGHT_AT_REST[i], reach: LIGHT_HEIGHT[i] }));
   const rings = Array.from({ length: RINGS }, () => ({ x: 0, y: 0, age: 1, strength: 0 }));
   const words = document.createElement("canvas"); // a copy of the standing words, for their reflection
 

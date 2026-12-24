@@ -116,9 +116,9 @@ body::before { position: fixed; z-index: -2; height: 100vh; }
 .site-header nav a[aria-current]::after { transform: none; }
 @media (hover: hover) { .site-header nav a:hover::after { transform: none; } }
 
-@media (max-width: 43rem) {
-  .site-header .site-name { display: none; } /* there is no room for it beside four links */
-  .site-header nav { flex: 1; justify-content: space-between; gap: 0; font-size: clamp(0.875rem, 4.6vw, 1.125rem); }
+@media (max-width: 61rem) {
+  .site-header .site-name { display: none; } /* there is no room for it beside five links */
+  .site-header nav { flex: 1; justify-content: space-between; gap: 0; font-size: clamp(0.8125rem, 4.1vw, 1.125rem); }
 }
 /* Large text on a small screen: a menu that follows along would cover too much. */
 @media (max-width: 18rem), (max-height: 19rem) { .site-header { position: absolute; } }
@@ -165,10 +165,11 @@ body::before { position: fixed; z-index: -2; height: 100vh; }
   --glow: rgb(53 220 156 / 0.62), rgb(53 220 156 / 0.16) 45%, transparent;
   bottom: 1.6vw;
   background:
-    radial-gradient(1.1rem 44% at var(--light-1, 58%) 56%, var(--glow)),
-    radial-gradient(1rem 36% at var(--light-2, 70.5%) 64%, var(--glow)),
-    radial-gradient(1.2rem 46% at var(--light-3, 81.4%) 54%, var(--glow)),
-    radial-gradient(1.1rem 48% at var(--light-4, 93%) 52%, var(--glow)),
+    radial-gradient(1.1rem 44% at var(--light-1, 46%) 56%, var(--glow)),
+    radial-gradient(1rem 36% at var(--light-2, 58%) 64%, var(--glow)),
+    radial-gradient(1.05rem 40% at var(--light-3, 69.5%) 60%, var(--glow)),
+    radial-gradient(1.2rem 46% at var(--light-4, 81%) 54%, var(--glow)),
+    radial-gradient(1.1rem 48% at var(--light-5, 92.5%) 52%, var(--glow)),
     radial-gradient(42% 60% at 80% 100%, #0c4a34, transparent),
     radial-gradient(36% 62% at 97% 12%, #0a3d2b, transparent);
 }
@@ -177,7 +178,9 @@ body::before { position: fixed; z-index: -2; height: 100vh; }
   top: -1.6vw;
   background: radial-gradient(45% 60% at 78% 0, #0d5038, transparent);
 }
-@media (max-width: 43rem) { .shore { --light-1: 17%; --light-2: 43%; --light-3: 63%; --light-4: 86%; } }
+/* Where the menu spreads its links over the whole width (see the menu above) */
+@media (max-width: 61rem) { .shore { --light-1: 10.5%; --light-2: 31%; --light-3: 50.5%; --light-4: 70%; --light-5: 89.5%; } }
+@media (max-width: 43rem) { .shore { --light-1: 16%; --light-2: 36%; --light-3: 53%; --light-4: 70%; --light-5: 87%; } }
 
 h1 {
   margin-left: -0.03em; /* the hook of the J lines up with the text below */
@@ -223,7 +226,7 @@ main > section { scroll-margin-top: -5.5rem; } /* a section already starts with 
 
 /* Credentials: one ruled ledger. What kind, when, what.
    ---------------------------------------------------------------- */
-.credentials, .skills, .about { padding: var(--breath) var(--gutter) 0; }
+.credentials, .skills, .projects, .about { padding: var(--breath) var(--gutter) 0; }
 h2 { font-size: clamp(2.75rem, 5.6vw, 5.5rem); font-weight: 440; letter-spacing: -0.02em; }
 
 .ledger {
@@ -416,6 +419,28 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 @media (min-width: 43.01rem) {
   .main-skill li { font-size: clamp(2rem, 4.5vw, 4.5rem); }
   .main-skill h3 { padding-right: var(--gap); } /* large letters need more room beside them */
+}
+
+/* Projects: the year, then the name set large like the main skills above, and what it is. On a large screen the projects
+   stand side by side, so Ezeekiel's cloud has room below them while he tells about each.
+   ---------------------------------------------------------------- */
+.project-ledger h3 { font-size: clamp(1.75rem, 3.2vw, 3rem); font-weight: 440; letter-spacing: -0.015em; line-height: 1.15; }
+.project-ledger .highlight { max-width: 36em; margin-block: 0.9rem 0.5rem; font-size: clamp(1.125rem, 1.45vw, 1.375rem); line-height: 1.45; }
+.project-links { display: flex; flex-wrap: wrap; gap: 0 2.25rem; margin-top: 0.75rem; }
+.project-links .link { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+@media (min-width: 43.01rem) {
+  .project-ledger .entries { grid-column: 1 / -1; }
+  .project-ledger .entry { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .project-ledger .when { grid-column: span 3; }
+  .project-ledger .what { grid-column: 4 / -1; }
+  .project-ledger h3 { margin-top: -0.1em; } /* sits on the same line as its year */
+}
+@media (min-width: 68rem) {
+  .project-ledger .entries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .project-ledger .entry { grid-template-columns: minmax(0, 1fr); align-content: start; } /* the year above the name */
+  .project-ledger .when, .project-ledger .what { grid-column: auto; }
+  .project-ledger h3 { margin-top: 0; }
 }
 
 /* About
