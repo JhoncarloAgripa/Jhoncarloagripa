@@ -16,7 +16,11 @@ const facts = ({ siteUrl, person, contact, experience, courses, education, skill
   website: siteUrl,
   experience: experience.map(({ from, to, ...job }) => ({ ...job, from: longDate(from), to: longDate(to) })),
   courses: courses.map(({ title, provider, completed, verify }) => ({ title, provider, completed: longDate(completed), proof: verify ? "a link to the provider" : "a picture" })),
-  education: education.map(({ diploma, ...school }) => ({ ...school, ...(diploma && { proof: "a picture" }) })),
+  education: education.map(({ diploma, expected, ...school }) => ({
+    ...school,
+    ...(expected && { to: `${school.to}, expected: he is still studying` }),
+    ...(diploma && { proof: "a picture" }),
+  })),
   skills: [skills.main, ...skills.others],
 });
 

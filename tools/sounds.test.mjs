@@ -36,6 +36,7 @@ test("nothing plays before the first click, and nothing plays late", () => {
   let allowed = 0;
   const speaker = new Loudspeaker(() => allowed++);
   const sounds = new Sounds(speaker);
+  sounds.switch(true); // as for a visitor who switched them on, before the first click
   sounds.travel();
   sign("pointerdown", false);
   assert.deepEqual([sounds.audible, played.length, allowed], [false, 0, 0]);
@@ -66,24 +67,29 @@ test("without any way to make a sound he simply stays silent", () => {
   browser();
   delete globalThis.AudioContext;
   const sounds = new Sounds(new Loudspeaker(() => {}));
+  sounds.switch(true); // as for a visitor who switched them on, before the first click
   sounds.travel();
   assert.equal(sounds.audible, false);
 });
 
-test("the sounds are on until somebody switches them off", () => {
+test("the sounds are off until somebody switches them on", () => {
   const { played, sign } = browser();
   const sounds = new Sounds(new Loudspeaker(() => {}));
   sign("click");
-  sounds.switch(false);
   sounds.breach();
   assert.deepEqual([sounds.audible, played.length], [false, 0]);
   sounds.switch(true);
   assert.ok(sounds.audible && played.length > 0);
+  sounds.switch(false);
+  const before = played.length;
+  sounds.breach();
+  assert.deepEqual([sounds.audible, played.length], [false, before]);
 });
 
 test("every way to come in has its sounds", () => {
   const { played, sign } = browser();
   const sounds = new Sounds(new Loudspeaker(() => {}));
+  sounds.switch(true); // as for a visitor who switched them on, before the first click
   sign("keydown");
   for (const name of ["peek", "glance", "duck", "leap", "land", "bubbles", "breach", "shake", "travel", "trick", "here"]) {
     const before = played.length;

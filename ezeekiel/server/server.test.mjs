@@ -268,6 +268,12 @@ test("Ezeekiel knows which certificates can be opened on the page", () => {
   assert.equal(proof({ ...first, verify: undefined }), "a picture");
 });
 
+test("Ezeekiel knows a degree that is still being studied for has not been finished", () => {
+  const school = { title: "Bachelor of Science", school: "A college", from: 2026, to: 2027 };
+  assert.ok(instructions({ ...content, education: [{ ...school, expected: true }] }, "").includes(`"to": "2027, expected: he is still studying"`));
+  assert.ok(instructions({ ...content, education: [school] }, "").includes(`"to": 2027`));
+});
+
 test("Ezeekiel gets every date the way people say it, because his voice reads it aloud", () => {
   const words = instructions({ ...content, courses: [{ ...content.courses[0], completed: "2026-12-04" }] }, "");
   assert.ok(words.includes(`"completed": "December 4, 2026"`));

@@ -135,7 +135,7 @@
       "provider": "Hugging Face",
       "completed": "2026-12-23",
       "badge": "fundamentals-of-agents.webp",
-      "verify": "https://huggingface.co/datasets/agents-course/certificates/commit/41e06ac29c6155dc20d5e24786dcf8e308bbd6e3"
+      "verify": "https://huggingface.co/datasets/agents-course/certificates/commit/87cc10347026f7e0a34feaaadac9cae119c67184"
     },
     {
       "title": "Introduction to Prompt Engineering",
@@ -158,7 +158,8 @@
       "title": "Bachelor of Science in Computer Science",
       "school": "Mabini Colleges, Inc.",
       "from": 2026,
-      "to": 2027
+      "to": 2027,
+      "expected": true
     },
     {
       "title": "Senior high school diploma",
@@ -193,7 +194,7 @@
     "privacy": [
       {
         "about": "This website",
-        "words": "There are no cookies, no ads and no tracking. Until you close the tab, your browser remembers that Ezeekiel has greeted you, how he flew in, and whether you switched his voice or sounds off. Both are on at first, and the switches are in his cloud. While his voice is on, Cloudflare or your own browser turns his words into speech. GitHub hosts the page and logs visitors’ internet addresses for security."
+        "words": "There are no cookies, no ads and no tracking. Until you close the tab, your browser remembers that Ezeekiel has greeted you, how he flew in, and whether you switched his voice or sounds on. Both are off at first, and the switches are in his cloud. While his voice is on, Cloudflare or your own browser turns his words into speech. GitHub hosts the page and logs visitors’ internet addresses for security."
       },
       {
         "about": "Chats with Ezeekiel",

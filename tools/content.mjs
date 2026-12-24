@@ -10,6 +10,7 @@ const RECORDINGS = new URL("../site/assets/ezeekiel/voice/", import.meta.url);
 // A rule gets a value and returns what is wrong with it, or "" when it is fine.
 const text = (value) => (typeof value === "string" && value.trim() ? "" : "needs some text");
 const year = (value) => (Number.isInteger(value) && value > 1900 && value < 2200 ? "" : "must be a year, such as 2026");
+const yes = (value) => (value === true ? "" : "must be true, or left out");
 const email = (value) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? "" : "must be an email address");
 const day = (value) => (isRealDay(value) ? "" : 'must be a date written as "2026-12-31"');
 const dayMaybeWithoutYear = (value) =>
@@ -64,7 +65,8 @@ const SHAPE = {
     duties: listOf(text),
   }),
   courses: listOf({ title: text, provider: text, completed: day, badge: badgePicture, verify: optional(webAddress) }),
-  education: listOf({ title: text, school: text, detail: optional(text), from: year, to: year, diploma: optional(badgePicture) }),
+  // `expected`: he is still studying, and `to` is the year he expects to finish.
+  education: listOf({ title: text, school: text, detail: optional(text), from: year, to: year, expected: optional(yes), diploma: optional(badgePicture) }),
   skills: {
     main: { name: text, items: listOf(text) },
     others: listOf({ name: text, items: listOf(text) }),

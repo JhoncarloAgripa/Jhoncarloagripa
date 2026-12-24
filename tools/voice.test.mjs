@@ -31,7 +31,7 @@ test("a long answer is read in pieces, and no word is lost or cut", () => {
 });
 
 /** A browser for the voice. `server` answers each sentence and each recording; `heard` is who said what, in order. */
-function browser(server, recordings) {
+function browser(server, recordings, { on = true } = {}) {
   const heard = [];
   globalThis.fetch = async (url, { body } = {}) => server(body && JSON.parse(body).words, String(url));
   const speaker = {
@@ -46,6 +46,7 @@ function browser(server, recordings) {
   globalThis.SpeechSynthesisUtterance = class { constructor(words) { this.words = words; } };
   globalThis.speechSynthesis = { getVoices: () => [], cancel() {}, speak: (speech) => { heard.push(`browser: ${speech.words}`); speech.onstart?.(); setTimeout(speech.onend); } };
   const voice = new Voice("https://ezeekiel.example.net/", () => {}, speaker, recordings);
+  if (on) voice.switch(true); // as for a visitor who switched his voice on
   return { heard, voice, speaker, say: async (...sentences) => {
     voice.stop(); // as the cloud does before he says something new
     const before = heard.length;
@@ -91,6 +92,14 @@ test("too many sentences in a minute cost him the professional voice for this an
   assert.deepEqual(await say("This is too much."), ["browser: This is too much."]);
   busy = false;
   assert.deepEqual(await say("A minute later."), ["voice: A minute later."]);
+});
+
+test("his voice is off until the visitor switches it on", async () => {
+  let asked = 0;
+  const { say, voice } = browser((words) => (asked++, spoken(words)), undefined, { on: false });
+  assert.deepEqual([await say("Nobody hears this."), asked], [[], 0]);
+  voice.switch(true);
+  assert.deepEqual(await say("Now you can hear me."), ["voice: Now you can hear me."]);
 });
 
 test("he is silent before the first click and when switched off, and never begins in the middle", async () => {

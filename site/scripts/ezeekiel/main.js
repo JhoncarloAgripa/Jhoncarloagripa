@@ -448,7 +448,8 @@ function closeChat() {
 button.addEventListener("click", () => (mode === "chat" ? closeChat() : openChat()));
 closer.addEventListener("click", closeChat);
 
-// The two switches on the cloud. Both are on at first, and one that was switched off stays off until the tab is closed.
+// The two switches on the cloud. Both are off at first, so nobody is startled, and one that was switched on stays on
+// until the tab is closed.
 for (const [name, sense] of Object.entries({ voice, sounds })) {
   const control = layer.querySelector(`[data-sense="${name}"]`);
   const choice = memory(name);
@@ -456,7 +457,7 @@ for (const [name, sense] of Object.entries({ voice, sounds })) {
     sense.switch(on);
     control.setAttribute("aria-pressed", String(on));
   };
-  if (choice() === "off") press(false);
+  if (choice() === "on") press(true);
   control.addEventListener("click", () => {
     press(!sense.on);
     choice(sense.on ? "on" : "off");

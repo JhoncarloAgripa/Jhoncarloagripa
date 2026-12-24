@@ -24,6 +24,7 @@ const mistakes = [
   ["a badge outside its folder", (c) => (c.courses[0].badge = "../portrait.webp"), "courses[1].badge must be the name of a .webp picture in site/assets/badges"],
   ["a diploma that is not there", (c) => (c.education[1].diploma = "none.webp"), "education[2].diploma must be the name of a .webp picture in site/assets/badges"],
   ["an empty list", (c) => (c.experience = []), "experience must be a list with at least one entry"],
+  ["a degree marked expected in words", (c) => (c.education[0].expected = "yes"), "education[1].expected must be true, or left out"],
 ];
 for (const [name, change, message] of mistakes) {
   test(`explains ${name}`, () => assert.deepEqual(broken(change), [message]));

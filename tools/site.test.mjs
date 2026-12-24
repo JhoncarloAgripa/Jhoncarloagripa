@@ -95,6 +95,18 @@ test("the ring keeps paper's order when the content lists a course out of its gr
   assert.deepEqual(all(/<li id="([^"]+)"/g, ring), inPapersOrder(listed).map(({ title }) => slug(title)));
 });
 
+test("a degree he is still studying for says when he expects to finish, on the screen and on paper", () => {
+  const studying = { title: "Bachelor of Science", school: "A college", from: 2026, to: 2027, expected: true };
+  const one = renderPage({ ...content, education: [studying] }, { recorded });
+  assert.match(one, /<p class="when"><time datetime="2026">2026<\/time> to <time datetime="2027">2027<\/time> \(expected\)<\/p>/);
+  const done = renderPage({ ...content, education: [{ ...studying, expected: undefined }] }, { recorded });
+  assert.doesNotMatch(done, /\(expected\)/);
+});
+
+test("Ezeekiel's voice and sound effects start off, until the visitor switches them on", () => {
+  assert.deepEqual(all(/data-sense="(\w+)" aria-pressed="false"/g), ["voice", "sounds"]);
+});
+
 test("Ezeekiel keeps the ring's caption and arrows in view while he talks about the courses", () => {
   assert.equal(all(/<div class="orbit-(caption|controls)" data-tour-keep hidden>/g, page).join(), "caption,controls");
 });
