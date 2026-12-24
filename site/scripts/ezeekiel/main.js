@@ -174,7 +174,7 @@ const restingPlace = (near = corner()) => spots.find({ view, size, near, luck: c
 function speakingPlace() {
   if (mode !== "chat") {
     const near = { x: view.width * 0.8, y: view.top + view.height * 0.6 };
-    return spots.find({ view, size, near, cloud: cloud.size, edge: 0, clear: mode === "tour" ? titleOf(showing) : undefined });
+    return spots.find({ view, size, near, cloud: cloud.size, edge: 0, ...(mode === "tour" ? sightOf(showing) : {}) });
   }
   const width = form.offsetWidth || cloud.size.width;
   const middle = view.width < 700 ? view.width / 2 : view.width - Math.max(EDGE * 2, view.width * 0.03) - width / 2;
@@ -182,11 +182,19 @@ function speakingPlace() {
   return { x: middle, y: view.top + view.height - EDGE - field - size * BODY.below };
 }
 
-/** The beginning of the part he is telling about, which the cloud must not cover. */
-function titleOf(part) {
-  if (!part) return undefined;
-  const { left, right, top } = markOf(part).getBoundingClientRect();
-  return { left, right, top, bottom: top + view.height * 0.3 };
+/**
+ * What the cloud must not cover of the part he is telling about: its beginning and the things the part marks to stay
+ * in view (data-tour-keep), like the badge in front of the ring of courses, its caption and its arrows.
+ */
+function sightOf(part) {
+  if (!part) return {};
+  const { left, right, top, bottom } = markOf(part).getBoundingClientRect();
+  // A kept thing is measured by what is in it, as a caption is narrower than the row it stands in.
+  const keep = [...part.querySelectorAll("[data-tour-keep]")]
+    .flatMap((kept) => [...kept.children].map((inside) => inside.getBoundingClientRect()))
+    .filter(({ width, height }) => width >= 2 && height >= 2);
+  // Where nothing is marked, the beginning is the heading and a little of what follows it.
+  return { clear: { left, right, top, bottom: keep.length ? bottom : top + view.height * 0.3 }, keep };
 }
 
 /** Moves him to where there is room for what he is saying. */

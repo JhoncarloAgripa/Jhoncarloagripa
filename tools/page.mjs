@@ -82,14 +82,15 @@ const proof = ({ title, badge, verify }) => {
 
 const badgePicture = (badge) => html`<img src="assets/badges/${badge}" width="720" height="491" alt="" loading="lazy" decoding="async">`;
 
-// On the screen all the courses stand in one list, in the content's order, which scripts/orbit.js turns into a ring.
-// The empty caption and arrows below it are for that ring: they stay hidden without the script.
+// On the screen all the courses stand in one list, in the order paper lists them, which scripts/orbit.js turns into
+// a ring. The empty caption and arrows below it are for that ring: they stay hidden without the script. While
+// Ezeekiel talks about the courses he keeps them in view (data-tour-keep), and the badge in front too.
 const orbit = (list) => html`
       <div class="ledger orbit-ledger" data-tour="courses">
         <h3>Courses</h3>
         <div class="orbit">
           <ul class="orbit-list">
-            ${list.map((course) => {
+            ${coursesByDay(list).flatMap(({ days }) => days.flatMap(({ taken }) => taken)).map((course) => {
               const { label, href, name } = proof(course);
               return html`<li id="${slug(course.title)}">
               ${badgePicture(course.badge)}
@@ -101,8 +102,8 @@ const orbit = (list) => html`
             })}
           </ul>
         </div>
-        <div class="orbit-caption" hidden><p class="when"></p><p class="orbit-title"></p><a class="link"></a></div>
-        <div class="orbit-controls" hidden>
+        <div class="orbit-caption" data-tour-keep hidden><p class="when"></p><p class="orbit-title"></p><a class="link"></a></div>
+        <div class="orbit-controls" data-tour-keep hidden>
           <button class="orbit-prev" type="button" aria-label="Previous course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
           <span class="orbit-count"></span>
           <span class="orbit-progress"><i></i></span>

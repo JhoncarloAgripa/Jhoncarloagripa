@@ -5,18 +5,22 @@ import { BODY, Spots, WINGS } from "../site/scripts/ezeekiel/spots.js";
 const SCREENS = [[320, 568, 112], [390, 760, 113], [768, 1024, 142], [820, 1180, 146], [1180, 820, 173], [1366, 768, 186], [1440, 900, 192]];
 
 const box = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
+const bodyAt = ({ x, y }, size) => box(x - size * BODY.side, y - size * BODY.above, x + size * BODY.side, y + size * BODY.below);
+const covers = (a, b) => Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
+
+let wordsChanged; // what the page calls when its words change, as a MutationObserver would
 
 /** A page with nothing on it but these lines of text and links, as far as Spots can tell. */
 function pageWith({ lines = [], links = [] }) {
-  const texts = lines.map((line) => ({ data: "words", line }));
   Object.assign(globalThis, {
     scrollY: 0,
     NodeFilter: { SHOW_TEXT: 4 },
     ResizeObserver: class { constructor(measure) { this.observe = measure; } },
+    MutationObserver: class { constructor(changed) { wordsChanged = changed; } observe() {} },
     document: {
       fonts: { ready: Promise.resolve() },
       createRange: () => ({ selectNodeContents({ line }) { this.getClientRects = () => [line]; } }),
-      createTreeWalker: () => ({ left: [...texts], nextNode() { return (this.currentNode = this.left.shift()); } }),
+      createTreeWalker: () => ({ left: lines.map((line) => ({ data: "words", line })), nextNode() { return (this.currentNode = this.left.shift()); } }),
     },
   });
   const main = { querySelectorAll: (what) => (what === "img" ? [] : links.map((link) => ({ getBoundingClientRect: () => link }))) };
@@ -55,6 +59,40 @@ test("Ezeekiel would rather leave the screen a little than cover words", () => {
   for (const { x } of restingPlaces(pageWith({ lines }), SCREENS[0])) {
     assert.ok(x < size * BODY.side || x > width - size * BODY.side, `he hovers over the words at ${Math.round(x)}`);
   }
+});
+
+test("Ezeekiel keeps off words that change where nothing changes size, like the title under the ring", async () => {
+  const [width, height, size] = SCREENS[1];
+  const lines = [];
+  wordsChanged = undefined;
+  const spots = pageWith({ lines });
+  await new Promise((resolve) => setTimeout(resolve)); // the page has opened and been measured
+  const near = { x: width / 2, y: height / 2 };
+  const words = box(near.x - 100, near.y - 12, near.x + 100, near.y + 12);
+  lines.push(words);
+  wordsChanged?.();
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const { x, y } = spots.find({ view: { width, height, top: 0 }, size, near, edge: 0, luck: 0 });
+  assert.ok(!covers(bodyAt({ x, y }, size), words), `he hovers over the new words at ${Math.round(x)}, ${Math.round(y)}`);
+});
+
+test("Ezeekiel keeps clear of everything he is told to keep in view, like the badge in front and its caption", () => {
+  const [width, height, size] = SCREENS[5];
+  const near = { x: width / 2, y: height / 2 };
+  const kept = [box(near.x - 60, near.y - 40, near.x + 60, near.y + 40), box(near.x - 30, near.y + 60, near.x + 160, near.y + 90)];
+  const at = pageWith({}).find({ view: { width, height, top: 0 }, size, near, edge: 0, luck: 0, keep: kept });
+  for (const thing of kept) assert.ok(!covers(bodyAt(at, size), thing), `he hovers at ${Math.round(at.x)}, ${Math.round(at.y)}`);
+  assert.ok(Math.hypot(at.x - near.x, at.y - near.y) < 200, `he goes further than he must, to ${Math.round(at.x)}, ${Math.round(at.y)}`);
+});
+
+test("What Ezeekiel must keep in view outweighs a pile of pictures, like the badges at the sides of the ring", () => {
+  const [width, height, size] = SCREENS[5];
+  const kept = box(width / 2 - 150, height / 2 - 110, width / 2 + 150, height / 2 + 110);
+  // Twenty layers of pictures everywhere but there: above it, below it, and to either side of it.
+  const around = [box(0, 0, width, kept.top), box(0, kept.bottom, width, height), box(0, kept.top, kept.left, kept.bottom), box(kept.right, kept.top, width, kept.bottom)];
+  const lines = around.flatMap((part) => Array.from({ length: 20 }, () => part));
+  const at = pageWith({ lines }).find({ view: { width, height, top: 0 }, size, near: { x: width / 2, y: height / 2 }, luck: 0, keep: [kept] });
+  assert.ok(!covers(bodyAt(at, size), kept), `he hovers over what he must keep in view, at ${Math.round(at.x)}, ${Math.round(at.y)}`);
 });
 
 test("Without luck Ezeekiel stays where he is, until something is in his way", () => {

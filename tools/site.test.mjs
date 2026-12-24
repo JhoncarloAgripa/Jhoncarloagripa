@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { readContent, readRecordings } from "./content.mjs";
+import { coursesByDay, readContent, readRecordings } from "./content.mjs";
 import { cloudBox } from "../site/scripts/ezeekiel/spots.js";
 import { LEGAL_PAGE } from "./frame.mjs";
 import { renderLegalPage } from "./legal.mjs";
@@ -20,6 +20,8 @@ const pageWithEzeekiel = renderPage({ ...content, ezeekiel: { ...content.ezeekie
 const legalPage = renderLegalPage(content);
 
 const all = (pattern, text = pageWithEzeekiel) => [...text.matchAll(pattern)].map((match) => match[1]);
+/** The courses as paper lists them: by provider, newest day first. */
+const inPapersOrder = (courses) => coursesByDay(courses).flatMap(({ days }) => days.flatMap(({ taken }) => taken));
 
 test("the published pages match the content; if not, run node tools/build.mjs", () => {
   assert.equal(readFileSync(new URL("index.html", SITE), "utf8"), page);
@@ -77,12 +79,24 @@ test("every certificate opens: where it can be verified, or else as a picture", 
 test("the courses stand once in the ring for the screen, and in their groups for paper", () => {
   const ring = page.match(/<ul class="orbit-list">([\s\S]*?)\n\s*<\/ul>/)?.[1] ?? "";
   const ids = all(/<li id="([^"]+)"/g, ring);
-  assert.deepEqual(ids, content.courses.map(({ title }) => slug(title)), "every course, in the content's order");
+  assert.deepEqual(ids, inPapersOrder(content.courses).map(({ title }) => slug(title)), "every course, in the order paper lists them");
   assert.deepEqual(all(/class="([^"]*)" data-tour="courses"/g, page), ["ledger orbit-ledger"], "Ezeekiel points at the ring");
   for (const { title, badge, verify } of content.courses) {
     const label = verify ? "Verify badge" : "View certificate";
     assert.ok(ring.includes(`${html`href="${verify ?? `assets/badges/${badge}`}" aria-label="${label}: ${title}">${label}</a>`}`), title);
   }
+});
+
+test("the ring keeps paper's order when the content lists a course out of its group", () => {
+  const [first, ...rest] = content.courses;
+  const listed = [...rest, first];
+  assert.notDeepEqual(inPapersOrder(listed), listed, "this list is out of paper's order");
+  const ring = renderPage({ ...content, courses: listed }, { recorded }).match(/<ul class="orbit-list">([\s\S]*?)\n\s*<\/ul>/)?.[1] ?? "";
+  assert.deepEqual(all(/<li id="([^"]+)"/g, ring), inPapersOrder(listed).map(({ title }) => slug(title)));
+});
+
+test("Ezeekiel keeps the ring's caption and arrows in view while he talks about the courses", () => {
+  assert.equal(all(/<div class="orbit-(caption|controls)" data-tour-keep hidden>/g, page).join(), "caption,controls");
 });
 
 test("the ring turns with a script of the site's own", () => {

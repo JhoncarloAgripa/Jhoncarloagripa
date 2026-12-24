@@ -8,7 +8,10 @@ export const PUFFS = 26; // the room between his head and the cloud, where the l
 
 const AIR = { edge: 12, link: 24 }; // pixels he likes to keep between himself and the edge of the screen, or a link
 const STEP = 44; // pixels between two places he considers
-const WEIGHT = { words: 1, control: 3, beside: 0.5, shown: 12 }; // covering a link is worse than covering a word
+const SETTLED = 450; // milliseconds after words change before they are measured: the ring of courses rests in 0.41 s
+// Covering a link is worse than covering a word. What he must keep in view outweighs any pile of pictures, like the
+// badges seen edge-on at the sides of the ring of courses, each of which counts.
+const WEIGHT = { words: 1, control: 3, beside: 0.5, shown: 12, kept: 200 };
 
 export const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
@@ -32,6 +35,14 @@ export class Spots {
     this.#main = main;
     this.#header = header;
     new ResizeObserver(() => this.#measure()).observe(main);
+    // Words can change where nothing changes size, like the title under the ring of courses as it turns.
+    let soon = 0;
+    new MutationObserver(() => {
+      soon ||= setTimeout(() => {
+        soon = 0;
+        this.#measure();
+      }, SETTLED);
+    }).observe(main, { childList: true, characterData: true, subtree: true });
     document.fonts.ready.then(() => this.#measure());
   }
 
@@ -61,14 +72,16 @@ export class Spots {
   /**
    * The best place on the screen for him and, if he is about to speak, for his cloud. `near` pulls him that way,
    * `edge` (0 to 1) makes him prefer the sides, `within` limits how high and low he may go, `clear` is a box on
-   * the screen that must stay in view, and `luck` lets him choose another place each time.
+   * the screen he should leave in view, `keep` a list of boxes he must, and `luck` lets him choose another place
+   * each time.
    */
-  find({ view, size, near, cloud, edge = 0.4, within = {}, clear, luck = 60 }) {
+  find({ view, size, near, cloud, edge = 0.4, within = {}, clear, keep = [], luck = 60 }) {
     const top = this.#header.getBoundingClientRect().bottom - 10; // the menu has a little room below its links
     const inView = this.#boxes
       .map(({ left, right, top, bottom, weight }) => ({ left, right, top: top - scrollY, bottom: bottom - scrollY, weight }))
       .filter((box) => box.bottom > view.top && box.top < view.top + view.height);
     if (clear) inView.push({ ...clear, weight: WEIGHT.shown });
+    for (const { left, right, top, bottom } of keep) inView.push({ left, right, top, bottom, weight: WEIGHT.kept });
     const covered = (area) => inView.reduce((sum, box) => sum + overlap(area, box) * box.weight, 0);
 
     const side = size * BODY.side;
