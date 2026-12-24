@@ -9,7 +9,7 @@ import { FACES } from "../robot/face.js";
 import { chat } from "./chat.js";
 import { FEELINGS } from "./feelings.js";
 import { instructions } from "./instructions.js";
-import { Counter, MOST } from "./limits.js";
+import { Counter, MOST, visitorOf } from "./limits.js";
 import { code } from "./message.js";
 import { serve } from "./server.js";
 import { CHAT, claudeFails, claudeSays, heard, MESSAGE, quietly, send, SITE } from "./server.test-help.mjs";
@@ -208,6 +208,17 @@ test("counts per minute, per visitor and per day, for questions and messages apa
   assert.equal(await counter.allow("late", "message"), "yes");
   now += 86_400_000;
   assert.equal(await counter.allow("a", "question"), "yes");
+});
+
+test("one IPv6 block is one visitor, however its addresses are written", () => {
+  const visitor = (address) => visitorOf(new Request("https://ezeekiel.example.net/", { headers: { "CF-Connecting-IP": address } }));
+  for (const address of ["2001:db8:1:2:3:4:5:6", "2001:DB8:1:2::6", "2001:0db8:0001:0002:a:b:c:d", "2001:db8:1:2::"]) {
+    assert.equal(visitor(address), "2001:db8:1:2", address);
+  }
+  for (const address of ["2001:db8::1:2:3:4", "2001:db8::5:6:7:8"]) assert.equal(visitor(address), "2001:db8:0:0", address);
+  assert.equal(visitor("::1"), "0:0:0:0");
+  assert.equal(visitor("::ffff:203.0.113.7"), "203.0.113.7");
+  assert.equal(visitor("203.0.113.7"), "203.0.113.7");
 });
 
 test("a restart gives nobody new tries, and no address is ever stored", async () => {

@@ -79,6 +79,14 @@ test("once the professional voice is used up, the browser speaks for the rest of
   assert.equal(asked, 1);
 });
 
+test("too many sentences in a minute cost him the professional voice for this answer only", async () => {
+  let busy = true;
+  const { say } = browser((words) => (busy ? Response.json({ reason: "minute" }, { status: 429 }) : spoken(words)));
+  assert.deepEqual(await say("This is too much."), ["browser: This is too much."]);
+  busy = false;
+  assert.deepEqual(await say("A minute later."), ["voice: A minute later."]);
+});
+
 test("he is silent before the first click and when switched off, and never begins in the middle", async () => {
   let asked = 0;
   const { say, voice, speaker, heard } = browser((words) => (asked++, spoken(words)));

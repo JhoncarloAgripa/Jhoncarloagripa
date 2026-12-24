@@ -291,7 +291,7 @@ export class Talk {
     this.#cloud.say("");
     const { name, email } = this.#draft;
     const { saved, emailed, reason } = await this.#tell("message", { ...this.#draft, code, chat: this.#chat });
-    if (!saved) return this.#refused(reason);
+    if (!saved) return this.#refused(reason, undefined, () => this.#send(code)); // the code still works, so no new one
     this.#draft = { id: "", name, email, words: "" };
     this.#move.show("sent");
     this.#cloud.add(emailed
@@ -302,8 +302,8 @@ export class Talk {
     this.#invite();
   }
 
-  /** Says why a message was not sent, and goes back to the step where it can be put right. */
-  #refused(reason, instead) {
+  /** Says why a message was not sent, and goes back to the step where it can be put right. `again` repeats the step that failed. */
+  #refused(reason, instead, again = () => this.#sendCode()) {
     const moment = ["address", "code", "old"].includes(reason) ? "unclear" : ["day", "offline", "rude"].includes(reason) ? "pity" : "sorry";
     queueMicrotask(() => this.#move.show(moment)); // after the question that follows
     if (reason === "address") return this.#addressAgain(instead);
@@ -312,7 +312,7 @@ export class Talk {
     if (reason === "old") return this.#askFor("code", "That code doesn’t work any more. Shall I send you a new one?", this.#codeButtons());
     const why = Object.hasOwn(NOT_SENT, reason) ? NOT_SENT[reason] : NOT_SENT.other;
     this.#cloud.add(`${why}${why.endsWith(":") ? ` ${this.#contact.email}` : ""}`);
-    this.#cloud.finish([{ label: "Try again", act: () => this.#sendCode() }, { label: "Never mind", act: () => this.#giveUp() }]);
+    this.#cloud.finish([{ label: "Try again", act: again }, { label: "Never mind", act: () => this.#giveUp() }]);
   }
 
   #addressAgain(instead) {

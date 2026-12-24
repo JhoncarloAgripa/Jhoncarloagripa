@@ -15,10 +15,20 @@ export const MOST = {
   signIn: { perMinute: 5, perVisitor: 30, perDay: 10_000 }, // high, so that strangers can't easily lock Jhoncarlo out
 };
 
-/** One visitor is one address. With IPv6 a household gets a whole block of them, so the block counts as one. */
+/**
+ * One visitor is one address. With IPv6 a household gets a whole block of them, so the block counts as one: the first
+ * four groups. An address can leave out groups of zeros ("2001:db8::1:2:3:4"), so they are put back first, or the
+ * same block would look like many.
+ */
 export const visitorOf = (request) => {
-  const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  return address.includes(":") ? address.split(":").slice(0, 4).join(":") : address;
+  const address = (request.headers.get("CF-Connecting-IP") ?? "unknown").toLowerCase();
+  if (!address.includes(":")) return address;
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(address); // an IPv4 address in IPv6 dress
+  if (mapped) return mapped[1];
+  const groupsOf = (part) => (part ? part.split(":") : []);
+  const [front, back = null] = address.split("::").map(groupsOf);
+  const zeros = back ? Array(Math.max(0, 8 - front.length - back.length)).fill("0") : [];
+  return [...front, ...zeros, ...(back ?? [])].slice(0, 4).map((group) => group.replace(/^0+(?=.)/, "")).join(":");
 };
 
 const MINUTE = 60_000;
