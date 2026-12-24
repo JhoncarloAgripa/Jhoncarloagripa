@@ -9,7 +9,7 @@
     new IntersectionObserver((entries) => callback(entries[entries.length - 1].isIntersecting), { rootMargin }).observe(element);
 
   function followScroll() {
-    // The name is already large in the opening, so the menu repeats it only afterwards.
+    // The name is already large in the opening, so the menu repeats it only afterwards (or it flies there: name.js).
     watch(document.querySelector("h1"), "-64px 0px 0px", (visible) => root.classList.toggle("name-in-view", visible));
 
     // The menu needs no shade behind it until something can pass there.
