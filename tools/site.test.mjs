@@ -9,7 +9,7 @@ import { LEGAL_PAGE } from "./frame.mjs";
 import { renderLegalPage } from "./legal.mjs";
 import { cvFile, renderPage } from "./page.mjs";
 import { pagePolicy } from "./security.mjs";
-import { html, prose } from "./text.mjs";
+import { html, prose, slug } from "./text.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
 const content = readContent();
@@ -72,6 +72,21 @@ test("every certificate opens: where it can be verified, or else as a picture", 
     if (verify) opens(page, "Verify badge", verify, title, true);
     opens(pictures, "View certificate", `assets/badges/${badge}`, title, false);
   }
+});
+
+test("the courses stand once in the ring for the screen, and in their groups for paper", () => {
+  const ring = page.match(/<ul class="orbit-list">([\s\S]*?)\n\s*<\/ul>/)?.[1] ?? "";
+  const ids = all(/<li id="([^"]+)"/g, ring);
+  assert.deepEqual(ids, content.courses.map(({ title }) => slug(title)), "every course, in the content's order");
+  assert.deepEqual(all(/class="([^"]*)" data-tour="courses"/g, page), ["ledger orbit-ledger"], "Ezeekiel points at the ring");
+  for (const { title, badge, verify } of content.courses) {
+    const label = verify ? "Verify badge" : "View certificate";
+    assert.ok(ring.includes(`${html`href="${verify ?? `assets/badges/${badge}`}" aria-label="${label}: ${title}">${label}</a>`}`), title);
+  }
+});
+
+test("the ring turns with a script of the site's own", () => {
+  assert.ok(page.includes(`<script type="module" src="scripts/orbit.js"></script>`));
 });
 
 test("the CV fits on one sheet", () => {

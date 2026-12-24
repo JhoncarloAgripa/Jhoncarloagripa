@@ -30,6 +30,7 @@ const scripts = ({ ezeekiel }) => html`
   <script src="scripts/water.js" defer></script>
   <script src="scripts/air.js" defer></script>
   <script type="module" src="scripts/name.js"></script>
+  <script type="module" src="scripts/orbit.js"></script>
   ${ezeekiel && html`<script type="module" src="scripts/ezeekiel/main.js"></script>`}`;
 
 const opening = ({ person, contact, ezeekiel }) => html`
@@ -74,20 +75,56 @@ const experience = (jobs) => html`
       </div>`;
 
 // Without an address where it can be verified, a certificate opens its own picture.
-const course = ({ title, badge, verify }) => {
+const proof = ({ title, badge, verify }) => {
   const label = verify ? "Verify badge" : "View certificate";
-  return html`<li id="${slug(title)}">
-                <img src="assets/badges/${badge}" width="720" height="491" alt="" loading="lazy" decoding="async">
-                <h4>${title}</h4>
-                <a class="link" href="${verify ?? `assets/badges/${badge}`}" aria-label="${label}: ${title}"><span>${label}</span>${verify && html`<span class="paper-only">${title}</span>`}</a>
+  return { label, href: verify ?? `assets/badges/${badge}`, name: `${label}: ${title}` };
+};
+
+const badgePicture = (badge) => html`<img src="assets/badges/${badge}" width="720" height="491" alt="" loading="lazy" decoding="async">`;
+
+// On the screen all the courses stand in one list, in the content's order, which scripts/orbit.js turns into a ring.
+// The empty caption and arrows below it are for that ring: they stay hidden without the script.
+const orbit = (list) => html`
+      <div class="ledger orbit-ledger" data-tour="courses">
+        <h3>Courses</h3>
+        <div class="orbit">
+          <ul class="orbit-list">
+            ${list.map((course) => {
+              const { label, href, name } = proof(course);
+              return html`<li id="${slug(course.title)}">
+              ${badgePicture(course.badge)}
+              <h4>${course.title}</h4>
+              <p class="when">${course.provider}, ${time(course.completed)}</p>
+              <a class="link" href="${href}" aria-label="${name}">${label}</a>
+            </li>
+            `;
+            })}
+          </ul>
+        </div>
+        <div class="orbit-caption" hidden><p class="when"></p><p class="orbit-title"></p><a class="link"></a></div>
+        <div class="orbit-controls" hidden>
+          <button class="orbit-prev" type="button" aria-label="Previous course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+          <span class="orbit-count"></span>
+          <span class="orbit-progress"><i></i></span>
+          <button class="orbit-next" type="button" aria-label="Next course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+        </div>
+      </div>`;
+
+// On paper the title is the link that verifies it (styles/print.css), so it is in the link too.
+const course = (taken) => {
+  const { label, href, name } = proof(taken);
+  return html`<li>
+                ${badgePicture(taken.badge)}
+                <h4>${taken.title}</h4>
+                <a class="link" href="${href}" aria-label="${name}"><span>${label}</span>${taken.verify && html`<span class="paper-only">${taken.title}</span>`}</a>
               </li>
               `;
 };
 
-// One ledger for each provider, newest first, with courses finished on the same day under one date.
+// For paper: one ledger for each provider, newest first, with courses finished on the same day under one date.
 const courses = (list) =>
   coursesByDay(list).map(({ provider, days }) => html`
-      <div class="ledger course-ledger" data-tour="courses">
+      <div class="ledger course-ledger">
         <h3>${provider} ${days.flatMap(({ taken }) => taken).length > 1 ? "courses" : "course"}</h3>
         <ul class="entries">
           ${days.map(({ completed, taken }) => html`<li class="entry">
@@ -123,6 +160,7 @@ const credentials = (content) => html`
     <section class="credentials" id="credentials" aria-labelledby="credentials-title">
       <h2 id="credentials-title">Credentials</h2>
       ${experience(content.experience)}
+      ${orbit(content.courses)}
       ${courses(content.courses)}
       ${education(content.education)}
     </section>`;

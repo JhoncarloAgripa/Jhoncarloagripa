@@ -26,6 +26,7 @@
   <script src="scripts/water.js" defer></script>
   <script src="scripts/air.js" defer></script>
   <script type="module" src="scripts/name.js"></script>
+  <script type="module" src="scripts/orbit.js"></script>
   <script type="module" src="scripts/ezeekiel/main.js"></script>
 </head>
 <body>
@@ -81,23 +82,133 @@
           </li>
         </ul>
       </div>
-      <div class="ledger course-ledger" data-tour="courses">
+      <div class="ledger orbit-ledger" data-tour="courses">
+        <h3>Courses</h3>
+        <div class="orbit">
+          <ul class="orbit-list">
+            <li id="model-context-protocol-advanced-topics">
+              <img src="assets/badges/model-context-protocol-advanced-topics.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Model Context Protocol: Advanced topics</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-24">December 24, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/62c7c5ba0f41f12efc666dd752fb5eed" aria-label="Verify badge: Model Context Protocol: Advanced topics">Verify badge</a>
+            </li>
+            <li id="introduction-to-model-context-protocol">
+              <img src="assets/badges/introduction-to-model-context-protocol.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Introduction to Model Context Protocol</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-24">December 24, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/4ff48e93ab8422f27ed9c90a8ed177a0" aria-label="Verify badge: Introduction to Model Context Protocol">Verify badge</a>
+            </li>
+            <li id="claude-code-in-action">
+              <img src="assets/badges/claude-code-in-action.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Claude Code in action</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-24">December 24, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/d5cf2bc1bce4be2d0e27d4cf6bc0fb80" aria-label="Verify badge: Claude Code in action">Verify badge</a>
+            </li>
+            <li id="build-an-mcp-server">
+              <img src="assets/badges/build-an-mcp-server.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Build an MCP server</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-23">December 23, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/12f963ef3c150f8f29d3c9551be567d3" aria-label="Verify badge: Build an MCP server">Verify badge</a>
+            </li>
+            <li id="tool-use-with-the-messages-api">
+              <img src="assets/badges/tool-use-with-the-messages-api.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Tool use with the Messages API</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-23">December 23, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/02ab8f8107304eaa215a8d0b25780798" aria-label="Verify badge: Tool use with the Messages API">Verify badge</a>
+            </li>
+            <li id="claude-platform-101">
+              <img src="assets/badges/claude-platform-101.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Claude Platform 101</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-23">December 23, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/1acafea1fbd97ceed86f50e6414f2c6e" aria-label="Verify badge: Claude Platform 101">Verify badge</a>
+            </li>
+            <li id="introduction-to-claude-tag">
+              <img src="assets/badges/introduction-to-claude-tag.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Introduction to Claude Tag</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-23">December 23, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/f54883363d4d203af37c0656c102109c" aria-label="Verify badge: Introduction to Claude Tag">Verify badge</a>
+            </li>
+            <li id="claude-code-101">
+              <img src="assets/badges/claude-code-101.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Claude Code 101</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-18">December 18, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/b5c986b688e9e9c452c960bf80793f28" aria-label="Verify badge: Claude Code 101">Verify badge</a>
+            </li>
+            <li id="introduction-to-claude-cowork">
+              <img src="assets/badges/introduction-to-claude-cowork.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Introduction to Claude Cowork</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-18">December 18, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/06dc6edb3cccb5a339f6c3722a797cd9" aria-label="Verify badge: Introduction to Claude Cowork">Verify badge</a>
+            </li>
+            <li id="claude-101">
+              <img src="assets/badges/claude-101.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Claude 101</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-18">December 18, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/aa5ac6714e8a21738b829a3daff4d437" aria-label="Verify badge: Claude 101">Verify badge</a>
+            </li>
+            <li id="building-effective-human-agent-teams-beta">
+              <img src="assets/badges/building-effective-human-agent-teams.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Building effective human-agent teams (beta)</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-16">December 16, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/d9381f68aac24eb8a7fa814b3bb56a1c" aria-label="Verify badge: Building effective human-agent teams (beta)">Verify badge</a>
+            </li>
+            <li id="ai-capabilities-and-limitations">
+              <img src="assets/badges/ai-capabilities-and-limitations.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>AI capabilities and limitations</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-16">December 16, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/5f53a1435a4c318a7ec30b06003317ab" aria-label="Verify badge: AI capabilities and limitations">Verify badge</a>
+            </li>
+            <li id="ai-fluency-framework-and-foundations">
+              <img src="assets/badges/ai-fluency-framework-foundations.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>AI Fluency: Framework and foundations</h4>
+              <p class="when">Claude Academy, <time datetime="2026-12-16">December 16, 2026</time></p>
+              <a class="link" href="https://academy.claude.com/verify/8c37b093fa77b703ed8adc8180bc45c5" aria-label="Verify badge: AI Fluency: Framework and foundations">Verify badge</a>
+            </li>
+            <li id="fundamentals-of-agents-agents-course-unit-1">
+              <img src="assets/badges/fundamentals-of-agents.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Fundamentals of Agents (Agents Course, Unit 1)</h4>
+              <p class="when">Hugging Face, <time datetime="2026-12-23">December 23, 2026</time></p>
+              <a class="link" href="https://huggingface.co/datasets/agents-course/certificates/commit/41e06ac29c6155dc20d5e24786dcf8e308bbd6e3" aria-label="Verify badge: Fundamentals of Agents (Agents Course, Unit 1)">Verify badge</a>
+            </li>
+            <li id="introduction-to-prompt-engineering">
+              <img src="assets/badges/introduction-to-prompt-engineering.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Introduction to Prompt Engineering</h4>
+              <p class="when">Simplilearn, <time datetime="2026-12-24">December 24, 2026</time></p>
+              <a class="link" href="https://simpli-web.app.link/e/tgUyrODk78b" aria-label="Verify badge: Introduction to Prompt Engineering">Verify badge</a>
+            </li>
+            <li id="introduction-to-large-language-models">
+              <img src="assets/badges/introduction-to-large-language-models.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
+              <h4>Introduction to Large Language Models</h4>
+              <p class="when">Simplilearn, <time datetime="2026-12-24">December 24, 2026</time></p>
+              <a class="link" href="https://simpli-web.app.link/e/6fpMeXom78b" aria-label="Verify badge: Introduction to Large Language Models">Verify badge</a>
+            </li>
+          </ul>
+        </div>
+        <div class="orbit-caption" hidden><p class="when"></p><p class="orbit-title"></p><a class="link"></a></div>
+        <div class="orbit-controls" hidden>
+          <button class="orbit-prev" type="button" aria-label="Previous course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+          <span class="orbit-count"></span>
+          <span class="orbit-progress"><i></i></span>
+          <button class="orbit-next" type="button" aria-label="Next course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+        </div>
+      </div>
+      <div class="ledger course-ledger">
         <h3>Claude Academy courses</h3>
         <ul class="entries">
           <li class="entry">
             <p class="when"><time datetime="2026-12-24">December 24, 2026</time></p>
             <ul class="what courses">
-              <li id="model-context-protocol-advanced-topics">
+              <li>
                 <img src="assets/badges/model-context-protocol-advanced-topics.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Model Context Protocol: Advanced topics</h4>
                 <a class="link" href="https://academy.claude.com/verify/62c7c5ba0f41f12efc666dd752fb5eed" aria-label="Verify badge: Model Context Protocol: Advanced topics"><span>Verify badge</span><span class="paper-only">Model Context Protocol: Advanced topics</span></a>
               </li>
-              <li id="introduction-to-model-context-protocol">
+              <li>
                 <img src="assets/badges/introduction-to-model-context-protocol.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Introduction to Model Context Protocol</h4>
                 <a class="link" href="https://academy.claude.com/verify/4ff48e93ab8422f27ed9c90a8ed177a0" aria-label="Verify badge: Introduction to Model Context Protocol"><span>Verify badge</span><span class="paper-only">Introduction to Model Context Protocol</span></a>
               </li>
-              <li id="claude-code-in-action">
+              <li>
                 <img src="assets/badges/claude-code-in-action.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Claude Code in action</h4>
                 <a class="link" href="https://academy.claude.com/verify/d5cf2bc1bce4be2d0e27d4cf6bc0fb80" aria-label="Verify badge: Claude Code in action"><span>Verify badge</span><span class="paper-only">Claude Code in action</span></a>
@@ -107,22 +218,22 @@
           <li class="entry">
             <p class="when"><time datetime="2026-12-23">December 23, 2026</time></p>
             <ul class="what courses">
-              <li id="build-an-mcp-server">
+              <li>
                 <img src="assets/badges/build-an-mcp-server.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Build an MCP server</h4>
                 <a class="link" href="https://academy.claude.com/verify/12f963ef3c150f8f29d3c9551be567d3" aria-label="Verify badge: Build an MCP server"><span>Verify badge</span><span class="paper-only">Build an MCP server</span></a>
               </li>
-              <li id="tool-use-with-the-messages-api">
+              <li>
                 <img src="assets/badges/tool-use-with-the-messages-api.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Tool use with the Messages API</h4>
                 <a class="link" href="https://academy.claude.com/verify/02ab8f8107304eaa215a8d0b25780798" aria-label="Verify badge: Tool use with the Messages API"><span>Verify badge</span><span class="paper-only">Tool use with the Messages API</span></a>
               </li>
-              <li id="claude-platform-101">
+              <li>
                 <img src="assets/badges/claude-platform-101.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Claude Platform 101</h4>
                 <a class="link" href="https://academy.claude.com/verify/1acafea1fbd97ceed86f50e6414f2c6e" aria-label="Verify badge: Claude Platform 101"><span>Verify badge</span><span class="paper-only">Claude Platform 101</span></a>
               </li>
-              <li id="introduction-to-claude-tag">
+              <li>
                 <img src="assets/badges/introduction-to-claude-tag.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Introduction to Claude Tag</h4>
                 <a class="link" href="https://academy.claude.com/verify/f54883363d4d203af37c0656c102109c" aria-label="Verify badge: Introduction to Claude Tag"><span>Verify badge</span><span class="paper-only">Introduction to Claude Tag</span></a>
@@ -132,17 +243,17 @@
           <li class="entry">
             <p class="when"><time datetime="2026-12-18">December 18, 2026</time></p>
             <ul class="what courses">
-              <li id="claude-code-101">
+              <li>
                 <img src="assets/badges/claude-code-101.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Claude Code 101</h4>
                 <a class="link" href="https://academy.claude.com/verify/b5c986b688e9e9c452c960bf80793f28" aria-label="Verify badge: Claude Code 101"><span>Verify badge</span><span class="paper-only">Claude Code 101</span></a>
               </li>
-              <li id="introduction-to-claude-cowork">
+              <li>
                 <img src="assets/badges/introduction-to-claude-cowork.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Introduction to Claude Cowork</h4>
                 <a class="link" href="https://academy.claude.com/verify/06dc6edb3cccb5a339f6c3722a797cd9" aria-label="Verify badge: Introduction to Claude Cowork"><span>Verify badge</span><span class="paper-only">Introduction to Claude Cowork</span></a>
               </li>
-              <li id="claude-101">
+              <li>
                 <img src="assets/badges/claude-101.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Claude 101</h4>
                 <a class="link" href="https://academy.claude.com/verify/aa5ac6714e8a21738b829a3daff4d437" aria-label="Verify badge: Claude 101"><span>Verify badge</span><span class="paper-only">Claude 101</span></a>
@@ -152,17 +263,17 @@
           <li class="entry">
             <p class="when"><time datetime="2026-12-16">December 16, 2026</time></p>
             <ul class="what courses">
-              <li id="building-effective-human-agent-teams-beta">
+              <li>
                 <img src="assets/badges/building-effective-human-agent-teams.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Building effective human-agent teams (beta)</h4>
                 <a class="link" href="https://academy.claude.com/verify/d9381f68aac24eb8a7fa814b3bb56a1c" aria-label="Verify badge: Building effective human-agent teams (beta)"><span>Verify badge</span><span class="paper-only">Building effective human-agent teams (beta)</span></a>
               </li>
-              <li id="ai-capabilities-and-limitations">
+              <li>
                 <img src="assets/badges/ai-capabilities-and-limitations.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>AI capabilities and limitations</h4>
                 <a class="link" href="https://academy.claude.com/verify/5f53a1435a4c318a7ec30b06003317ab" aria-label="Verify badge: AI capabilities and limitations"><span>Verify badge</span><span class="paper-only">AI capabilities and limitations</span></a>
               </li>
-              <li id="ai-fluency-framework-and-foundations">
+              <li>
                 <img src="assets/badges/ai-fluency-framework-foundations.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>AI Fluency: Framework and foundations</h4>
                 <a class="link" href="https://academy.claude.com/verify/8c37b093fa77b703ed8adc8180bc45c5" aria-label="Verify badge: AI Fluency: Framework and foundations"><span>Verify badge</span><span class="paper-only">AI Fluency: Framework and foundations</span></a>
@@ -171,13 +282,13 @@
           </li>
         </ul>
       </div>
-      <div class="ledger course-ledger" data-tour="courses">
+      <div class="ledger course-ledger">
         <h3>Hugging Face course</h3>
         <ul class="entries">
           <li class="entry">
             <p class="when"><time datetime="2026-12-23">December 23, 2026</time></p>
             <ul class="what courses">
-              <li id="fundamentals-of-agents-agents-course-unit-1">
+              <li>
                 <img src="assets/badges/fundamentals-of-agents.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Fundamentals of Agents (Agents Course, Unit 1)</h4>
                 <a class="link" href="https://huggingface.co/datasets/agents-course/certificates/commit/41e06ac29c6155dc20d5e24786dcf8e308bbd6e3" aria-label="Verify badge: Fundamentals of Agents (Agents Course, Unit 1)"><span>Verify badge</span><span class="paper-only">Fundamentals of Agents (Agents Course, Unit 1)</span></a>
@@ -186,18 +297,18 @@
           </li>
         </ul>
       </div>
-      <div class="ledger course-ledger" data-tour="courses">
+      <div class="ledger course-ledger">
         <h3>Simplilearn courses</h3>
         <ul class="entries">
           <li class="entry">
             <p class="when"><time datetime="2026-12-24">December 24, 2026</time></p>
             <ul class="what courses">
-              <li id="introduction-to-prompt-engineering">
+              <li>
                 <img src="assets/badges/introduction-to-prompt-engineering.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Introduction to Prompt Engineering</h4>
                 <a class="link" href="https://simpli-web.app.link/e/tgUyrODk78b" aria-label="Verify badge: Introduction to Prompt Engineering"><span>Verify badge</span><span class="paper-only">Introduction to Prompt Engineering</span></a>
               </li>
-              <li id="introduction-to-large-language-models">
+              <li>
                 <img src="assets/badges/introduction-to-large-language-models.webp" width="720" height="491" alt="" loading="lazy" decoding="async">
                 <h4>Introduction to Large Language Models</h4>
                 <a class="link" href="https://simpli-web.app.link/e/6fpMeXom78b" aria-label="Verify badge: Introduction to Large Language Models"><span>Verify badge</span><span class="paper-only">Introduction to Large Language Models</span></a>
