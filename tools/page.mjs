@@ -29,6 +29,7 @@ const scripts = ({ ezeekiel }) => html`
   <script src="scripts/page.js" defer></script>
   <script src="scripts/water.js" defer></script>
   <script src="scripts/air.js" defer></script>
+  <script type="module" src="scripts/name.js"></script>
   ${ezeekiel && html`<script type="module" src="scripts/ezeekiel/main.js"></script>`}`;
 
 const opening = ({ person, contact, ezeekiel }) => html`

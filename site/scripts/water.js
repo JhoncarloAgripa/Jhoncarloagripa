@@ -265,6 +265,9 @@
   let quality = 1; // the share of MOST_PIXELS this device can draw in time
   let tooWeak = false; // true for a device that cannot draw moving water at all
   let pace = PACE.good; // the average time between recent pictures
+  let standing = null; // the standing words as they were last measured: { letters, box, detail, font }
+  let heights = []; // how high the letters of the name are above the water, while they fly into the menu
+  let wordsMoved = false;
 
   // ---------- Setting up ----------
 
@@ -316,7 +319,7 @@
         range.setStart(texts.currentNode, i);
         range.setEnd(texts.currentNode, i + 1);
         const box = range.getBoundingClientRect();
-        if (box.width) letters.push({ letter: range.toString(), left: box.left, line: box.top + (box.height * above) / (above + below) });
+        if (box.width && range.toString().trim()) letters.push({ letter: range.toString(), left: box.left, line: box.top + (box.height * above) / (above + below) });
       }
     }
     return letters;
@@ -336,13 +339,26 @@
 
     words.width = Math.ceil(box.width * detail);
     words.height = Math.ceil(height * detail);
-    pen.scale(detail, detail);
-    pen.font = font; // resizing a canvas resets its pen
-    for (const letter of letters) pen.fillText(letter.letter, letter.left - box.left, letter.line - box.top);
-
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, words);
+    standing = { letters, box, detail, font };
+    paintWords();
     gl.uniform4f(uniforms.uWordsBox, box.left - view.left, box.width, height, parseFloat(style.fontSize) * MIRROR_DEPTH);
     return line - view.top;
+  }
+
+  /** Paints the words for the reflection. Letters that fly off are higher above the water, until it can't show them. */
+  function paintWords() {
+    const { letters, box, detail, font } = standing;
+    const pen = words.getContext("2d");
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.clearRect(0, 0, words.width, words.height);
+    pen.scale(detail, detail);
+    pen.font = font; // resizing a canvas resets its pen
+    letters.forEach(({ letter, left, line }, i) => {
+      const height = (shore === shores[0] && heights[i]) || 0;
+      if (height * detail < words.height) pen.fillText(letter, left - box.left, line - box.top - height);
+    });
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, words);
+    wordsMoved = false;
   }
 
   /** Finds where the light has to step back for text: left, top, right and bottom of every block. */
@@ -399,6 +415,7 @@
 
   function draw() {
     if (!uniforms) return;
+    if (wordsMoved && standing) paintWords();
     gl.uniform1f(uniforms.uTime, time);
     gl.uniform1f(uniforms.uHaze, lights.reduce((sum, _, i) => sum + turnedOn(i) / lights.length, 0));
     gl.uniform3fv(uniforms.uLights, lights.flatMap(({ x, height, glow, rest }, i) => {
@@ -501,6 +518,14 @@
 
   // Ezeekiel touches the water when he skims it (scripts/ezeekiel/main.js).
   addEventListener("ripple", ({ detail }) => dropRing(detail, detail.strength));
+
+  // The name lifts off the water on its way into the menu (scripts/name.js). Water that holds still changes only when
+  // the name has gone or has come back.
+  addEventListener("name-lift", ({ detail }) => {
+    heights = detail.heights;
+    wordsMoved = true;
+    if (!frame && !detail.flying && shoreInView) draw();
+  });
 
   // With reduced motion nothing moves on its own, but a light still answers its link.
   function answerCalmly() {
