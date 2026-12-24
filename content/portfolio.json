@@ -275,7 +275,7 @@
           "steps": [
             { "at": "experience", "say": "Let us begin with his professional experience. From June to August 2026, Jhoncarlo completed an internship at TESDA Iberica in Labo, where he assisted clients and directed each one to the right officer." },
             { "at": "duties", "say": "His duties included data entry, filing and document review, administrative support, and basic recording of financial data. This gave him hands-on experience with accurate, everyday office work." },
-            { "at": "courses", "say": "In December 2026 he also completed sixteen courses in artificial intelligence: thirteen from Claude Academy, one from Hugging Face and two from Simplilearn. Each certificate can be verified with the link beside it." },
+            { "at": "courses", "say": "In December 2026 he also completed sixteen courses in artificial intelligence: thirteen from Claude Academy, one from Hugging Face and two from Simplilearn. Each certificate can be verified with the link below it." },
             { "at": "education", "say": "He is studying for a Bachelor of Science in Computer Science at Mabini Colleges, from 2026 to 2027. He also holds a senior high school diploma from the same school." }
           ],
           "ask": "Would you like a closer look at any of these qualifications, or shall we continue?",
