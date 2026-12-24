@@ -19,6 +19,10 @@ test("the badge in front is never smaller than today's", () => {
   assert.deepEqual([badgeWidth(390), badgeWidth(1200), badgeWidth(2000)], [195, 228, 240]);
 });
 
+test("the badge in front grows with the room it has, without a jump", () => {
+  for (let width = 288; width <= 1800; width++) assert.ok(Math.abs(badgeWidth(width + 1) - badgeWidth(width)) <= 0.5, `${width} to ${width + 1}`);
+});
+
 test("a flick carries on, but at most three badges", () => {
   assert.deepEqual([settle(2.4, 0), settle(2.4, 0.01), settle(2.4, 1), settle(0.2, -0.004)], [2, 5, 5, -1]);
 });
