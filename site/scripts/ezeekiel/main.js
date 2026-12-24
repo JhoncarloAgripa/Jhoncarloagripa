@@ -146,12 +146,8 @@ const cloud = new Cloud(layer.querySelector(".cloud"), {
   status: layer.querySelector("[role=status]"),
   email: contact.email,
   calm: () => calm.matches,
-  begins: () => voice.stop(),
-  spoke: (words) => {
-    robot.tell("say", words);
-    voice.add(words);
-  },
-  ended: () => voice.finish(),
+  voice,
+  spoke: (words) => voice.speaking || robot.tell("say", words), // while his voice speaks, it moves his mouth
 });
 
 /** He flies, or is simply there for visitors who asked for less motion. */
@@ -232,6 +228,8 @@ async function greet() {
   cloud.say(lines.greeting, {
     buttons: [{ label: "Yes, please", act: startTour }, { label: "No, thank you", act: decline }],
   });
+  voice.prepare(lines.tour.start);
+  voice.prepare(lines.declined);
   await arrange();
   if (!goesOn()) return;
   robot.tell("act", "bow");
@@ -248,12 +246,11 @@ async function greet() {
 async function decline() {
   setMode("free");
   feel("happy", { lasts: 3 });
-  await cloud.say(lines.declined);
-  await saidAloud(3500);
+  await Promise.all([cloud.say(lines.declined), saidAloud(3500)]);
   if (mode === "free") beFree();
 }
 
-/** Time to read his words, and for his voice to finish them, so he never stops in the middle of a sentence. */
+/** Time to read his words (`least`, counted from when he begins them), and for his voice to finish them. */
 const saidAloud = (least) => Promise.all([wait(least), Promise.race([voice.done, wait(20_000)])]);
 
 /** Back to hovering along. */
@@ -261,6 +258,7 @@ function beFree() {
   setMode("free");
   cloud.close();
   voice.stop();
+  voice.prepare(lines.opening); // for when the visitor opens the chat
   feel("idle");
   go(restingPlace());
 }
@@ -280,6 +278,7 @@ function startTour() {
   cloud.say(lines.tour.start, {
     buttons: lines.tour.interests.map((interest) => ({ label: interest.label, act: () => begin(interest, turn) })),
   });
+  for (const { reply } of lines.tour.interests) voice.prepare(reply); // short, so all of them
   arrange();
 }
 
@@ -288,7 +287,9 @@ async function begin({ reply, order }, turn) {
   if (turn !== tour.turn) return;
   tour.order = order;
   feel("confident", { lasts: 3 });
-  await cloud.say(reply);
+  const said = cloud.say(reply);
+  voice.prepare(lineOf(order[0], 0));
+  await said;
   await saidAloud(1200);
   if (mode === "tour" && turn === tour.turn) present(order[0]);
 }
@@ -297,6 +298,12 @@ async function begin({ reply, order }, turn) {
 function guide(id) {
   tour.order = stops.map((stop) => stop.id).slice(Math.max(0, stops.findIndex((stop) => stop.id === id)));
   present(id);
+}
+
+/** What he says at a step of a stop: at the end of the stop, also what he asks. */
+function lineOf(id, index) {
+  const { steps, ask } = lines.tour.stops[id];
+  return index === steps.length - 1 && ask ? `${steps[index].say} ${ask}` : steps[index].say;
 }
 
 /** What he points at in a part of the page: its heading, its first line, or the part itself. */
@@ -308,8 +315,8 @@ async function present(id, index = 0) {
   setMode("tour");
   const turn = ++tour.turn;
   const section = document.getElementById(id);
-  const { steps, ask, chat } = lines.tour.stops[id];
-  const { at, say } = steps[index];
+  const { steps, chat } = lines.tour.stops[id];
+  const { at } = steps[index];
   const part = (at && section.querySelector(`[data-tour="${at}"]`)) || (index ? showing : section);
   const arrived = part !== showing && !inSight(part) && bringUp(part);
   showing = part;
@@ -321,9 +328,11 @@ async function present(id, index = 0) {
     : next ? [{ label: `Next: ${nameOf(next)}`, act: () => present(next) }]
     : [{ label: "Leave a message", act: () => openChat(() => talk.write()) }, { label: "Download CV", href: contact.cv, download: contact.cv }];
   const askAbout = { label: "Ask about this", act: () => openChat(() => talk.open(chat)) };
-  cloud.say(last && ask ? `${say} ${ask}` : say, {
+  cloud.say(lineOf(id, index), {
     buttons: [...onwards, ...(onwards.length === 1 ? [askAbout] : []), { label: "End the tour", act: endTour }],
   });
+  if (!last) voice.prepare(lineOf(id, index + 1));
+  else if (next) voice.prepare(lineOf(next, 0));
 
   await arrived;
   if (mode !== "tour" || turn !== tour.turn) return;
@@ -338,8 +347,7 @@ async function present(id, index = 0) {
 
 async function endTour() {
   setMode("free");
-  await cloud.say(lines.tour.end);
-  await saidAloud(3000);
+  await Promise.all([cloud.say(lines.tour.end), saidAloud(3000)]);
   if (mode === "free") beFree();
 }
 
@@ -446,10 +454,7 @@ for (const [name, sense] of Object.entries({ voice, sounds })) {
   control.addEventListener("click", () => {
     press(!sense.on);
     choice(sense.on ? "on" : "off");
-    if (sense === voice) {
-      voice.add(cloud.lastWords);
-      voice.finish();
-    }
+    if (sense === voice && voice.on) cloud.readAloud(); // for whoever switched it on to hear it
   });
 }
 addEventListener("keydown", (event) => {
@@ -547,11 +552,21 @@ function ripple({ x, y }) {
 
 const PASTIMES = {
   explore: () => go(spots.find({ view, size, edge: 0, near: { x: Math.random() * view.width, y: view.top + Math.random() * view.height } })),
-  lookAround: () => robot.tell("act", "lookAround"),
+  lookAround: () => {
+    robot.tell("act", "lookAround");
+    sounds.lookAround();
+  },
   wonder: () => robot.tell("feel", "curious", { lasts: 3.4 }),
   hum: () => robot.tell("feel", "playful", { lasts: 3 }),
-  stretch: () => robot.tell("act", "stretch"),
-  trick: () => robot.tell("act", Math.random() < 0.5 ? "trick" : "spin"),
+  stretch: () => {
+    robot.tell("act", "stretch");
+    sounds.stretch();
+  },
+  trick: () => {
+    const name = Math.random() < 0.5 ? "trick" : "spin";
+    robot.tell("act", name);
+    sounds[name]();
+  },
   loop: () => {
     sounds.fly();
     return flight.loop(Math.min(110, view.height * 0.14), { way: flight.at.x > view.width / 2 ? -1 : 1 });
@@ -580,20 +595,20 @@ const owesSound = () => unheard && sounds.audible;
 function scheduleNext() {
   clearTimeout(nextTime);
   const [least, most] = owesSound() ? SOON : PAUSE;
-  const hasTime = mode === "free" || (mode === "greeting" && owesSound());
+  const hasTime = mode === "free";
   if (hasTime && !calm.matches) nextTime = setTimeout(passTheTime, least + Math.random() * (most - least));
 }
 
 async function passTheTime() {
   scheduleNext();
   if (scrolling || tired === "asleep" || document.hidden) return;
-  if (mode === "greeting" && owesSound() && !cloud.isInUse) return comeInAgain();
   if (mode !== "free" || cloud.isOpen) return;
   if (owesSound()) return comeInAgain();
   const alone = performance.now() - lastSign;
   if (alone > BEDTIME) {
     tired = "asleep";
     robot.tell("act", "yawn");
+    sounds.yawn();
     await wait(2900);
     if (!tired) return;
     robot.tell("feel", "asleep");
@@ -616,6 +631,7 @@ function wakeUp() {
   const startled = tired === "asleep";
   tired = "";
   effects.rest(false);
+  if (startled) sounds.peek();
   feel(startled ? "surprised" : "happy", { lasts: startled ? 1 : 2 });
 }
 
@@ -633,7 +649,9 @@ addEventListener("pointermove", ({ pointerType, clientX, clientY }) => {
 }, { passive: true });
 for (const sign of ["keydown", "pointerdown"]) addEventListener(sign, wakeUp, { passive: true });
 button.addEventListener("pointerenter", ({ pointerType }) => { // a mouse on him: what could they want?
-  if (pointerType === "mouse" && mode === "free") robot.tell("feel", "curious", { lasts: 2.5 });
+  if (pointerType !== "mouse" || mode !== "free") return;
+  robot.tell("feel", "curious", { lasts: 2.5 });
+  voice.prepare(lines.opening); // a click usually follows
 });
 
 function refit() {
@@ -711,11 +729,14 @@ async function comeIn() {
 /** From now on he can be heard: most browsers keep a page silent until the visitor's first click, tap or key press.
  *  Whoever missed the sounds of his entrance gets to hear them. */
 function canBeHeard(event) {
-  // Whoever answered him with that click is busy with him: he doesn't leave to come in once more, but his bells ring now.
+  // Whoever answered him with that click, or is reading his greeting, is busy with him: he doesn't leave to come in
+  // once more. His bells ring now, and a greeting that is still there he reads aloud.
   const withHim = event?.target instanceof Node && layer.contains(event.target);
-  if ((calm.matches || (withHim && !comingIn)) && owesSound()) {
+  if ((calm.matches || ((withHim || mode === "greeting") && !comingIn)) && owesSound()) {
     unheard = false;
     sounds.here();
+    const greeting = greetings;
+    if (mode === "greeting") wait(900).then(() => mode === "greeting" && greeting === greetings && cloud.readAloud());
   }
   if (comingIn && owesSound()) { // he starts over, before he has come far
     entrances++;
@@ -738,9 +759,8 @@ async function arrive() {
   greet();
 }
 
-/** He flies off and comes in once more, this time with sound. Then he goes on with what he was doing. */
+/** He flies off and comes in once more, now with sound, for a visitor who missed it. */
 async function comeInAgain() {
-  const greeting = mode === "greeting";
   cloud.close();
   voice.stop();
   setMode("away");
@@ -749,9 +769,7 @@ async function comeInAgain() {
   hide();
   await wait(400);
   await comeIn();
-  if (gone()) return;
-  if (greeting) greet();
-  else beFree();
+  if (!gone()) beFree();
 }
 
 flight.put(besideTheScreen());

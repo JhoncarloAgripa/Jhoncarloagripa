@@ -1,5 +1,6 @@
-// Checks how Ezeekiel's voice cuts up what he reads, which language he takes it for, and who speaks when the
-// professional voice can't. Stand-ins play the server, the loudspeaker and the browser's own voice.
+// Checks how Ezeekiel's voice cuts up what he reads, which language he takes it for, who speaks when the
+// professional voice can't, and how far the cloud may show his words. Stand-ins play the server, the loudspeaker and
+// the browser's own voice.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -33,20 +34,21 @@ function browser(server) {
   const speaker = {
     ready: true,
     context: {
-      async decodeAudioData(data) { return new TextDecoder().decode(data); },
+      async decodeAudioData(data) { return Object.assign(new String(new TextDecoder().decode(data)), { duration: (speaker.lasts ?? 0) / 1000 }); },
       createBufferSource() {
-        return { connect() {}, stop() {}, start() { heard.push(`voice: ${this.buffer}`); setTimeout(this.onended); } };
+        return { connect() {}, stop() {}, start() { heard.push(`voice: ${this.buffer}`); setTimeout(this.onended, speaker.lasts); } };
       },
     },
   };
   globalThis.SpeechSynthesisUtterance = class { constructor(words) { this.words = words; } };
-  globalThis.speechSynthesis = { getVoices: () => [], cancel() {}, speak: (speech) => { heard.push(`browser: ${speech.words}`); setTimeout(speech.onend); } };
+  globalThis.speechSynthesis = { getVoices: () => [], cancel() {}, speak: (speech) => { heard.push(`browser: ${speech.words}`); speech.onstart?.(); setTimeout(speech.onend); } };
   const voice = new Voice("https://ezeekiel.example.net/", () => {}, speaker);
   return { heard, voice, speaker, say: async (...sentences) => {
     voice.stop(); // as the cloud does before he says something new
     const before = heard.length;
     for (const sentence of sentences) voice.add(`${sentence} `);
     voice.finish();
+    voice.begin(); // as the cloud does when his words begin to show
     for (let i = 0; i < 100 && heard.length < before + sentences.length; i++) await new Promise((resolve) => { setTimeout(resolve, 2); });
     return heard.splice(before).map((line) => line.trim());
   } };
@@ -104,4 +106,70 @@ test("he is silent before the first click and when switched off, and never begin
 
   voice.switch(true);
   assert.deepEqual(await say("Now you can hear me."), ["voice: Now you can hear me."]);
+});
+
+const until = async (check) => {
+  for (let i = 0; i < 200 && !check(); i++) await new Promise((resolve) => { setTimeout(resolve, 5); });
+};
+
+test("he speaks only once his words begin to show, and the words follow his voice", async () => {
+  const { voice, speaker, heard } = browser(async (words) => spoken(words));
+  speaker.lasts = 60; // milliseconds each sentence takes
+  voice.stop();
+  voice.add("One is the first. "); // as an answer comes in: one sentence, then the next
+  voice.add("Two is the second. ");
+  voice.finish();
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  assert.deepEqual([heard, voice.reach], [[], 0]); // fetched by now, but the cloud has not opened
+  voice.begin();
+  await until(() => heard.length);
+  const first = "One is the first.".length;
+  assert.ok(voice.reach > 0 && voice.reach <= first, `reach ${voice.reach} while the first sentence is said`);
+  await until(() => heard.length === 2);
+  assert.ok(voice.reach >= first + 1 && voice.speaking, "the second sentence is said");
+  await voice.done;
+  assert.equal(voice.reach, Infinity);
+});
+
+test("a sentence that comes too late is said by the browser, so his words never stand still", async () => {
+  const { voice, heard } = browser(async (words) => {
+    await new Promise((resolve) => { setTimeout(resolve, 3_000); });
+    return spoken(words);
+  });
+  voice.stop();
+  voice.add("This is slow.");
+  voice.finish();
+  voice.begin();
+  const started = Date.now();
+  while (!heard.length && Date.now() - started < 3_500) await new Promise((resolve) => { setTimeout(resolve, 20); });
+  assert.deepEqual(heard, ["browser: This is slow."]);
+  assert.ok(Date.now() - started < 2_900, "the browser began before the server answered");
+});
+
+test("when he can't be heard, nothing holds his words back", () => {
+  const { voice, speaker } = browser(async (words) => spoken(words));
+  speaker.ready = false;
+  voice.stop();
+  voice.add("Nobody hears this. ");
+  assert.equal(voice.reach, Infinity);
+  speaker.ready = true;
+  voice.switch(false);
+  voice.add("Nor this. ");
+  assert.equal(voice.reach, Infinity);
+});
+
+test("a browser voice that never begins is waited for once, not before every sentence", async () => {
+  const { voice, heard } = browser(() => Response.json({ reason: "voice" }, { status: 503 })); // used up for today
+  globalThis.speechSynthesis.speak = (speech) => heard.push(`browser: ${speech.words}`); // and no sound ever comes
+  voice.stop();
+  voice.add("One is the first. Two is the second. ");
+  voice.add("Three is the third. ");
+  voice.finish();
+  voice.begin();
+  const started = Date.now();
+  await voice.done;
+  const took = Date.now() - started;
+  assert.ok(took < 3_500, `he waited ${took} ms`);
+  assert.equal(voice.reach, Infinity);
+  assert.deepEqual(heard, ["browser: One is the first. Two is the second."]);
 });
