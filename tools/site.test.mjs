@@ -93,11 +93,10 @@ test("privacy and terms can be read from the bottom of the page, and that page r
 test("Ezeekiel is on the page only when his server has an address, and the page may talk to nothing else", () => {
   assert.ok(pageWithEzeekiel.includes(`connect-src &#39;self&#39; ${new URL(SERVER).origin};`));
   for (const part of [`id="ezeekiel"`, `href="#ezeekiel"`, "scripts/ezeekiel/main.js"]) assert.ok(pageWithEzeekiel.includes(part), part);
-  assert.match(pageWithEzeekiel, /<button class="sound-offer" type="button" hidden>/); // main.js shows it when the page is silent
 
   for (const ezeekiel of [undefined, { ...content.ezeekiel, server: undefined }]) {
     const without = renderPage({ ...content, ezeekiel });
-    assert.ok(!/ezeekiel|sound-offer|connect-src|worker-src/i.test(without));
+    assert.ok(!/ezeekiel|connect-src|worker-src/i.test(without));
   }
 });
 
