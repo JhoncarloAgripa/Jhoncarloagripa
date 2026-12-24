@@ -229,7 +229,7 @@ async function greet() {
   cloud.say(lines.greeting, {
     buttons: [{ label: "Yes, please", act: startTour }, { label: "No, thank you", act: decline }],
   });
-  voice.prepare(lines.tour.start);
+  voice.prepare(lines.tour.start); // recorded, so both are fetched even before any click: the first is often an answer
   voice.prepare(lines.declined);
   await arrange();
   if (!goesOn()) return;
