@@ -42,6 +42,11 @@ export class Voice {
     this.#speaker = speaker;
   }
 
+  /** Answers once he has read aloud everything he was given, or at once when he is not reading. */
+  get done() {
+    return this.#queue;
+  }
+
   switch(on) {
     this.on = on;
     this.stop();

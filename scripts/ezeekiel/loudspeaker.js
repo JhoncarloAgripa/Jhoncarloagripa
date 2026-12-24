@@ -8,7 +8,7 @@ export class Loudspeaker {
   ready = false; // whether something that plays now can be heard now
   #allowed;
 
-  /** `allowed` hears when the page can be heard from now on. */
+  /** `allowed` hears when the page can be heard from now on, with the click, tap or key press that allowed it. */
   constructor(allowed) {
     this.#allowed = allowed;
     if (!this.context) return;
@@ -17,16 +17,16 @@ export class Loudspeaker {
     this.context.resume().catch(() => {}); // some browsers allow it without a click
   }
 
-  #hear = () => {
+  #hear = (event) => {
     if (this.ready) return;
     this.context.resume().catch(() => {});
-    if (navigator.userActivation?.isActive) this.#open(); // at once, so this very click can be heard
+    if (navigator.userActivation?.isActive) this.#open(event); // at once, so this very click can be heard
   };
 
-  #open() {
+  #open(event) {
     if (this.ready) return;
     this.ready = true;
-    this.#allowed();
+    this.#allowed(event);
   }
 
   #close() {
