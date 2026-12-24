@@ -21,6 +21,19 @@ const badgePicture = (value) =>
 const optional = (rule) => ({ optional: rule });
 const listOf = (item) => ({ listOf: item });
 
+/** The stops of Ezeekiel's tour, and the parts of each that he can point at (data-tour in tools/page.mjs). */
+export const TOUR = {
+  credentials: ["experience", "duties", "courses", "education"],
+  skills: ["main", "others"],
+  about: ["statement", "portrait", "background"],
+  contact: ["email", "links"],
+};
+const stopName = (value) => (Object.hasOwn(TOUR, value) ? "" : `must be one of ${Object.keys(TOUR).join(", ")}`);
+const partOf = (stop) => (value) => (TOUR[stop].includes(value) ? "" : `must be one of ${TOUR[stop].join(", ")}`);
+// At every step he says something, and can point at a part; at the end of a stop he can ask the visitor something.
+// `chat` is how he opens the chat when the visitor asks about the stop.
+const tourStop = (stop) => ({ steps: listOf({ at: optional(partOf(stop)), say: text }), ask: optional(text), chat: text });
+
 /** The shape of portfolio.json: every field the page knows about, and the rule it follows. */
 const SHAPE = {
   siteUrl: optional(webAddress),
@@ -68,7 +81,12 @@ const SHAPE = {
     opening: text,
     privacy: text, // at the bottom of the page
     questions: listOf(text),
-    tour: { start: text, credentials: text, skills: text, about: text, contact: text, end: text },
+    tour: {
+      start: text, // asks what brings the visitor here
+      interests: listOf({ label: text, reply: text, order: listOf(stopName) }), // each answer, and the order of the stops for it
+      stops: Object.fromEntries(Object.keys(TOUR).map((stop) => [stop, tourStop(stop)])),
+      end: text,
+    },
   }),
 };
 

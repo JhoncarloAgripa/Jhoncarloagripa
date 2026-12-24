@@ -112,8 +112,22 @@ test("visitors can read what happens to their chats, wherever they can chat", ()
   assert.ok(!renderPage({ ...content, ezeekiel: undefined }).includes(line));
 });
 
-test("Ezeekiel knows a line for every link in the menu", () => {
-  for (const section of all(/<a href="#([^"]+)"/g)) assert.ok(content.ezeekiel.tour[section], section);
+test("Ezeekiel's tour has a stop for every link in the menu, and nothing else", () => {
+  assert.deepEqual(Object.keys(content.ezeekiel.tour.stops).sort(), all(/<a href="#([^"]+)"/g).sort());
+});
+
+test("on his tour he only points at parts of the page that are there, in the section he is showing", () => {
+  for (const [stop, { steps }] of Object.entries(content.ezeekiel.tour.stops)) {
+    const section = new RegExp(`<section [^>]*id="${stop}"[\\s\\S]*?</section>`).exec(page)?.[0];
+    assert.ok(section, stop);
+    for (const { at } of steps) if (at) assert.ok(section.includes(`data-tour="${at}"`), `${stop}: ${at}`);
+    assert.ok(steps[0].at, `${stop} begins somewhere`);
+  }
+});
+
+test("whatever brings the visitor here, the tour shows every stop once", () => {
+  const stops = Object.keys(content.ezeekiel.tour.stops).sort();
+  for (const { label, order } of content.ezeekiel.tour.interests) assert.deepEqual([...order].sort(), stops, label);
 });
 
 test("his cloud always stays on the screen", () => {

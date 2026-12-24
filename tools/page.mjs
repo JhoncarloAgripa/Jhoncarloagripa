@@ -55,7 +55,7 @@ const opening = ({ person, contact, ezeekiel }) => html`
     </section>`;
 
 const experience = (jobs) => html`
-      <div class="ledger">
+      <div class="ledger" data-tour="experience">
         <h3>Experience</h3>
         <ul class="entries">
           ${jobs.map((job) => html`<li class="entry" id="${slug(job.title)}">
@@ -64,7 +64,7 @@ const experience = (jobs) => html`
               <h4>${job.title}</h4>
               <p class="detail">${job.place}</p>
               <p class="highlight">${prose(job.highlight)}</p>
-              <ul class="duties">
+              <ul class="duties" data-tour="duties">
                 ${job.duties.map((duty) => html`<li>${duty}</li>
                 `)}
               </ul>
@@ -87,7 +87,7 @@ const course = ({ title, badge, verify }) => {
 // One ledger for each provider, newest first, with courses finished on the same day under one date.
 const courses = (list) =>
   coursesByDay(list).map(({ provider, days }) => html`
-      <div class="ledger course-ledger">
+      <div class="ledger course-ledger" data-tour="courses">
         <h3>${provider} ${days.flatMap(({ taken }) => taken).length > 1 ? "courses" : "course"}</h3>
         <ul class="entries">
           ${days.map(({ completed, taken }) => html`<li class="entry">
@@ -101,7 +101,7 @@ const courses = (list) =>
       </div>`);
 
 const education = (schools) => html`
-      <div class="ledger">
+      <div class="ledger" data-tour="education">
         <h3>Education</h3>
         <ul class="entries">
           ${schools.map((entry) => html`<li class="entry" id="${slug(entry.title)}">
@@ -127,7 +127,7 @@ const credentials = (content) => html`
       ${education(content.education)}
     </section>`;
 
-const skillGroup = (kind) => ({ name, items }) => html`<div class="ledger ${kind}">
+const skillGroup = (kind, part) => ({ name, items }) => html`<div class="ledger ${kind}" data-tour="${part}">
         <h3>${name}</h3>
         <ul>
           ${items.map((item) => html`<li>${item}</li>
@@ -139,16 +139,16 @@ const skillGroup = (kind) => ({ name, items }) => html`<div class="ledger ${kind
 const skills = ({ skills: { main, others } }) => html`
     <section class="skills" id="skills" aria-labelledby="skills-title">
       <h2 id="skills-title">Skills</h2>
-      ${skillGroup("main-skill")(main)}
-      ${others.map(skillGroup("other-skill"))}
+      ${skillGroup("main-skill", "main")(main)}
+      ${others.map(skillGroup("other-skill", "others"))}
     </section>`;
 
 const about = ({ person }) => html`
     <section class="about" id="about" aria-labelledby="about-title">
       <h2 class="visually-hidden" id="about-title">About</h2>
-      <p class="statement">${prose(person.statement)}</p>
-      <div class="portrait"><img src="assets/portrait.webp" width="800" height="943" alt="${person.portraitDescription}" loading="lazy" decoding="async"></div>
-      <div class="background">
+      <p class="statement" data-tour="statement">${prose(person.statement)}</p>
+      <div class="portrait" data-tour="portrait"><img src="assets/portrait.webp" width="800" height="943" alt="${person.portraitDescription}" loading="lazy" decoding="async"></div>
+      <div class="background" data-tour="background">
         <p>${prose(person.background)}</p>
         <dl class="facts">
           <dt>Based in</dt><dd>${person.basedIn}</dd>
@@ -162,14 +162,14 @@ const contactSection = ({ person, contact, legal, ezeekiel }) => {
   const [mailbox, host] = contact.email.split("@");
   return html`
     <section class="shore contact" id="contact" aria-labelledby="contact-title">
-      <div class="standing">
+      <div class="standing" data-tour="email">
         <h2 id="contact-title">${contact.invitation}</h2>
         <p>${contact.note}</p>
         <a class="email" id="email" href="mailto:${contact.email}" data-on-water>${mailbox}<wbr>@${host}</a>
       </div>
       <div class="shallows">
         <p class="copy-status" role="status"></p>
-        <div class="actions">
+        <div class="actions" data-tour="links">
           ${contact.profiles.map(({ name, url }) => html`<a class="link" href="${url}" rel="me">${name}</a>
           `)}
           <a class="link" href="${cvFile(person)}" download>Download CV</a>

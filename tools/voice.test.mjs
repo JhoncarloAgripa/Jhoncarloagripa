@@ -7,7 +7,8 @@ import { languageOf, pieces, Voice } from "../site/scripts/ezeekiel/voice.js";
 import { readContent } from "./content.mjs";
 
 test("everything he says by himself is read as English", () => {
-  const lines = (value) => (typeof value === "string" ? [value] : Object.values(value).flatMap(lines));
+  const NOT_SAID = new Set(["at", "label", "order"]); // where he points, button labels and the order of the stops
+  const lines = (value) => (typeof value === "string" ? [value] : Object.entries(value).flatMap(([key, item]) => (NOT_SAID.has(key) ? [] : lines(item))));
   const { greeting, declined, opening, tour } = readContent().ezeekiel;
   for (const line of lines([greeting, declined, opening, tour, "Certainly. Would you like to download Jhoncarlo’s résumé?", "Hello!", "Sure."])) assert.equal(languageOf(line, "de-DE"), "en", line);
 });

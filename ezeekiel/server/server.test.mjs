@@ -162,7 +162,7 @@ test("hides what went wrong from visitors, tells the owner, and still saves the 
 });
 
 test("always says something, also when Claude declines or stays silent", async () => {
-  assert.match((await heard((await send({ claude: () => claudeSays([], { ending: "refusal" }) })).response)).say, /can’t help/);
+  assert.match((await heard((await send({ claude: () => claudeSays([], { ending: "refusal" }) })).response)).say, /unable to help/);
   assert.match((await heard((await send({ claude: () => claudeSays([], { ending: "max_tokens" }) })).response)).say, /ask that again/);
 });
 

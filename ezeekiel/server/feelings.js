@@ -9,7 +9,6 @@ export const FEELINGS = {
   confused: "you don't understand what the visitor means, and ask them to say it again",
   surprised: "something unexpected",
   sad: "disappointing news, such as a job that is no longer open, also when you answer it kindly; or you have to say that you don't know or can't help",
-  playful: "a joke or small talk",
   confident: "a clear answer you know from the facts",
   embarrassed: "you made a mistake",
 };

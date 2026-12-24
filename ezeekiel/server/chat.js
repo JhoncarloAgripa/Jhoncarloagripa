@@ -17,8 +17,8 @@ const MOST = {
   question: 500, // characters
   reply: 2_000,
 };
-const DECLINED = "I can’t help with that one. Ask me about Jhoncarlo’s work instead.";
-const SPEECHLESS = "Sorry, I lost my words there. Could you ask that again?";
+const DECLINED = "I am unable to help with that. I would be glad to answer questions about Jhoncarlo’s work instead.";
+const SPEECHLESS = "My apologies, my answer was interrupted. Could you please ask that again?";
 
 /** What the page sent, as messages for Claude, or null when something about it is wrong. */
 export function read(text) {

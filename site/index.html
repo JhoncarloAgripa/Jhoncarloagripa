@@ -62,7 +62,7 @@
     </section>
     <section class="credentials" id="credentials" aria-labelledby="credentials-title">
       <h2 id="credentials-title">Credentials</h2>
-      <div class="ledger">
+      <div class="ledger" data-tour="experience">
         <h3>Experience</h3>
         <ul class="entries">
           <li class="entry" id="internship-at-tesda-iberica">
@@ -71,7 +71,7 @@
               <h4>Internship at TESDA Iberica</h4>
               <p class="detail">Labo, Camarines Norte</p>
               <p class="highlight">I helped clients with their questions and directed them to the right officer, so each issue would be properly dealt with.</p>
-              <ul class="duties">
+              <ul class="duties" data-tour="duties">
                 <li>Data entry</li>
                 <li>Admin support</li>
                 <li>Filing and document review</li>
@@ -81,7 +81,7 @@
           </li>
         </ul>
       </div>
-      <div class="ledger course-ledger">
+      <div class="ledger course-ledger" data-tour="courses">
         <h3>Claude Academy courses</h3>
         <ul class="entries">
           <li class="entry">
@@ -151,7 +151,7 @@
           </li>
         </ul>
       </div>
-      <div class="ledger course-ledger">
+      <div class="ledger course-ledger" data-tour="courses">
         <h3>Hugging Face course</h3>
         <ul class="entries">
           <li class="entry">
@@ -166,7 +166,7 @@
           </li>
         </ul>
       </div>
-      <div class="ledger course-ledger">
+      <div class="ledger course-ledger" data-tour="courses">
         <h3>Simplilearn courses</h3>
         <ul class="entries">
           <li class="entry">
@@ -186,7 +186,7 @@
           </li>
         </ul>
       </div>
-      <div class="ledger">
+      <div class="ledger" data-tour="education">
         <h3>Education</h3>
         <ul class="entries">
           <li class="entry" id="bachelor-of-science-in-computer-science">
@@ -212,7 +212,7 @@
     </section>
     <section class="skills" id="skills" aria-labelledby="skills-title">
       <h2 id="skills-title">Skills</h2>
-      <div class="ledger main-skill">
+      <div class="ledger main-skill" data-tour="main">
         <h3>AI and automation</h3>
         <ul>
           <li>Agentic AI development</li>
@@ -222,14 +222,14 @@
           <li>Claude</li>
         </ul>
       </div>
-      <div class="ledger other-skill">
+      <div class="ledger other-skill" data-tour="others">
         <h3>Backend</h3>
         <ul>
           <li>Python</li>
           <li>Backend and API integration</li>
         </ul>
       </div>
-      <div class="ledger other-skill">
+      <div class="ledger other-skill" data-tour="others">
         <h3>Office and admin</h3>
         <ul>
           <li>Microsoft Office</li>
@@ -237,7 +237,7 @@
           <li>Filing and document review</li>
         </ul>
       </div>
-      <div class="ledger other-skill">
+      <div class="ledger other-skill" data-tour="others">
         <h3>Design and video</h3>
         <ul>
           <li>Adobe</li>
@@ -248,9 +248,9 @@
     </section>
     <section class="about" id="about" aria-labelledby="about-title">
       <h2 class="visually-hidden" id="about-title">About</h2>
-      <p class="statement">I’m a motivated, detail-oriented individual with a real interest in technology and a desire to keep learning.</p>
-      <div class="portrait"><img src="assets/portrait.webp" width="800" height="943" alt="Jhoncarlo Astillero Agripa in a black suit and tie" loading="lazy" decoding="async"></div>
-      <div class="background">
+      <p class="statement" data-tour="statement">I’m a motivated, detail-oriented individual with a real interest in technology and a desire to keep learning.</p>
+      <div class="portrait" data-tour="portrait"><img src="assets/portrait.webp" width="800" height="943" alt="Jhoncarlo Astillero Agripa in a black suit and tie" loading="lazy" decoding="async"></div>
+      <div class="background" data-tour="background">
         <p>I’m open to freelance work, tech work and admin work where I can use my skills, my ability to adapt and my work ethic to the full.</p>
         <dl class="facts">
           <dt>Based in</dt><dd>Daet, Camarines Norte, Philippines</dd>
@@ -260,14 +260,14 @@
       </div>
     </section>
     <section class="shore contact" id="contact" aria-labelledby="contact-title">
-      <div class="standing">
+      <div class="standing" data-tour="email">
         <h2 id="contact-title">Write to me</h2>
         <p>About freelance, tech or admin work.</p>
         <a class="email" id="email" href="mailto:jhoncarloastilleroagripa028@gmail.com" data-on-water>jhoncarloastilleroagripa028<wbr>@gmail.com</a>
       </div>
       <div class="shallows">
         <p class="copy-status" role="status"></p>
-        <div class="actions">
+        <div class="actions" data-tour="links">
           <a class="link" href="https://github.com/JhoncarloAgripa" rel="me">GitHub</a>
           <a class="link" href="Jhoncarlo-Astillero-Agripa-CV.pdf" download>Download CV</a>
           <button class="button" type="button" id="copy-email" hidden><span>Copy email</span><span aria-hidden="true">Email copied</span></button>
@@ -285,7 +285,7 @@
   </main>
   <canvas class="sparks behind" aria-hidden="true"></canvas>
   <canvas class="sparks" aria-hidden="true"></canvas>
-  <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, virtual assistant" data-setup="{&quot;server&quot;:&quot;https://ezeekiel.ezeekiel-brain.workers.dev/&quot;,&quot;contact&quot;:{&quot;email&quot;:&quot;jhoncarloastilleroagripa028@gmail.com&quot;,&quot;cv&quot;:&quot;Jhoncarlo-Astillero-Agripa-CV.pdf&quot;},&quot;lines&quot;:{&quot;greeting&quot;:&quot;Hello, and welcome to Jhoncarlo’s portfolio. I’m Ezeekiel, his virtual assistant. Would you like me to show you around?&quot;,&quot;declined&quot;:&quot;Of course. Feel free to explore, and I’ll be here if you need anything.&quot;,&quot;opening&quot;:&quot;Hi again! What would you like to know about Jhoncarlo?&quot;,&quot;questions&quot;:[&quot;What can Jhoncarlo do with AI?&quot;,&quot;Can I see his CV?&quot;],&quot;tour&quot;:{&quot;start&quot;:&quot;Lovely! What would you like to see first?&quot;,&quot;credentials&quot;:&quot;Here you’ll find Jhoncarlo’s internship, courses and education. Every course has a certificate you can open.&quot;,&quot;skills&quot;:&quot;AI and automation come first. Below them are backend, office and design skills.&quot;,&quot;about&quot;:&quot;This is Jhoncarlo. He’s based in Daet and open to freelance, tech and admin work.&quot;,&quot;contact&quot;:&quot;This is where you can reach Jhoncarlo. Or tell me your message, and I’ll pass it on.&quot;,&quot;end&quot;:&quot;That was fun! Tap me whenever you have a question.&quot;}}}" hidden>
+  <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, virtual assistant" data-setup="{&quot;server&quot;:&quot;https://ezeekiel.ezeekiel-brain.workers.dev/&quot;,&quot;contact&quot;:{&quot;email&quot;:&quot;jhoncarloastilleroagripa028@gmail.com&quot;,&quot;cv&quot;:&quot;Jhoncarlo-Astillero-Agripa-CV.pdf&quot;},&quot;lines&quot;:{&quot;greeting&quot;:&quot;Good day, and welcome to Jhoncarlo Astillero Agripa’s portfolio. I am Ezeekiel, his virtual assistant. May I give you a short guided tour?&quot;,&quot;declined&quot;:&quot;Certainly. Please feel free to explore. If you have any questions, I am here to help.&quot;,&quot;opening&quot;:&quot;Welcome. How may I help you? I can answer questions about Jhoncarlo’s skills, experience and qualifications.&quot;,&quot;questions&quot;:[&quot;What does Jhoncarlo do with AI?&quot;,&quot;May I see his CV?&quot;],&quot;tour&quot;:{&quot;start&quot;:&quot;Thank you. Before we begin, may I ask what brings you here today? I will focus the tour on what matters most to you.&quot;,&quot;interests&quot;:[{&quot;label&quot;:&quot;Hiring for tech work&quot;,&quot;reply&quot;:&quot;Understood. I will begin with his skills in AI and automation, then show you the training behind them.&quot;,&quot;order&quot;:[&quot;skills&quot;,&quot;credentials&quot;,&quot;about&quot;,&quot;contact&quot;]},{&quot;label&quot;:&quot;Hiring for admin work&quot;,&quot;reply&quot;:&quot;Understood. I will begin with his internship, where he handled administrative work, then his office skills.&quot;,&quot;order&quot;:[&quot;credentials&quot;,&quot;skills&quot;,&quot;about&quot;,&quot;contact&quot;]},{&quot;label&quot;:&quot;A freelance project&quot;,&quot;reply&quot;:&quot;Very well. I will show you what he can do, who he is, and how to discuss your project with him.&quot;,&quot;order&quot;:[&quot;skills&quot;,&quot;about&quot;,&quot;credentials&quot;,&quot;contact&quot;]},{&quot;label&quot;:&quot;Just looking around&quot;,&quot;reply&quot;:&quot;Very well. I will guide you through the page from top to bottom.&quot;,&quot;order&quot;:[&quot;credentials&quot;,&quot;skills&quot;,&quot;about&quot;,&quot;contact&quot;]}],&quot;stops&quot;:{&quot;credentials&quot;:{&quot;steps&quot;:[{&quot;at&quot;:&quot;experience&quot;,&quot;say&quot;:&quot;Let us begin with his professional experience. From June to August 2026, Jhoncarlo completed an internship at TESDA Iberica in Labo, where he assisted clients and directed each one to the right officer.&quot;},{&quot;at&quot;:&quot;duties&quot;,&quot;say&quot;:&quot;His duties included data entry, filing and document review, administrative support, and basic recording of financial data. This gave him hands-on experience with accurate, everyday office work.&quot;},{&quot;at&quot;:&quot;courses&quot;,&quot;say&quot;:&quot;In December 2026 he also completed thirteen courses in artificial intelligence: ten from Claude Academy, one from Hugging Face and two from Simplilearn. Each certificate can be verified with the link beside it.&quot;},{&quot;at&quot;:&quot;education&quot;,&quot;say&quot;:&quot;He is studying for a Bachelor of Science in Computer Science at Mabini Colleges, from 2026 to 2027. He also holds a senior high school diploma from the same school.&quot;}],&quot;ask&quot;:&quot;Would you like a closer look at any of these qualifications, or shall we continue?&quot;,&quot;chat&quot;:&quot;Certainly. What would you like to know about his qualifications?&quot;},&quot;skills&quot;:{&quot;steps&quot;:[{&quot;at&quot;:&quot;main&quot;,&quot;say&quot;:&quot;His main field is artificial intelligence and automation: building AI agents and chatbots, connecting AI to everyday tools, and writing effective prompts, with a focus on Claude.&quot;},{&quot;say&quot;:&quot;I am one example of this work. Jhoncarlo built me himself, from my voice to the way I answer your questions.&quot;},{&quot;at&quot;:&quot;others&quot;,&quot;say&quot;:&quot;He supports this with Python and API integration, office skills such as Microsoft Office and data entry, and design and video work with Adobe, Canva and DaVinci Resolve.&quot;}],&quot;ask&quot;:&quot;Is there a particular skill you would like me to explain in more detail?&quot;,&quot;chat&quot;:&quot;Certainly. Which of his skills would you like me to explain?&quot;},&quot;about&quot;:{&quot;steps&quot;:[{&quot;at&quot;:&quot;statement&quot;,&quot;say&quot;:&quot;Allow me to introduce Jhoncarlo. He describes himself as motivated and detail-oriented, with a genuine interest in technology and a desire to keep learning.&quot;},{&quot;at&quot;:&quot;background&quot;,&quot;say&quot;:&quot;He is based in Daet, Camarines Norte, in the Philippines, and works in English and Filipino. He is open to freelance, technical and administrative work, where he can apply his skills and adaptability.&quot;}],&quot;ask&quot;:&quot;Is there anything you would like to know about his background, or shall we continue?&quot;,&quot;chat&quot;:&quot;Certainly. What would you like to know about Jhoncarlo?&quot;},&quot;contact&quot;:{&quot;steps&quot;:[{&quot;at&quot;:&quot;email&quot;,&quot;say&quot;:&quot;If you would like to work with Jhoncarlo, you may email him directly at the address shown here, or view his work on GitHub.&quot;},{&quot;say&quot;:&quot;Alternatively, I can take your message now and pass it on to him. I will confirm your email address with a short code first.&quot;}],&quot;chat&quot;:&quot;Certainly. What would you like to know about working with Jhoncarlo?&quot;}},&quot;end&quot;:&quot;Thank you for your time. If you have any questions about Jhoncarlo’s work, simply click or tap on me, and I will be glad to help.&quot;}}}" hidden>
     <div class="cloud">
       <svg aria-hidden="true"><path /></svg>
       <button class="close" type="button" aria-label="Close"></button>
