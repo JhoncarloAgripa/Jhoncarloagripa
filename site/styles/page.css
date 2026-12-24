@@ -270,6 +270,107 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .diploma { position: relative; width: min(20rem, 100%); margin-top: 1.25rem; }
 .diploma .link { display: inline-block; margin-top: 0.5rem; padding-block: 0.3rem; }
 
+/* The courses on the screen: one row that scrolls sideways, which scripts/orbit.js stands up as a ring. On paper they
+   stay in their groups by provider above (styles/print.css), so the screen hides those. */
+@media screen { .course-ledger { display: none; } }
+.orbit-ledger { grid-template-columns: minmax(0, 1fr); } /* or the row would widen the page to its own length */
+.orbit-ledger .orbit, .orbit-caption, .orbit-controls { grid-column: 1 / -1; }
+.orbit-ledger .when { grid-column: auto; }
+.orbit-list {
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 1rem;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+.orbit-list li {
+  position: relative;
+  flex: 0 0 min(16rem, 72vw);
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  scroll-snap-align: start;
+  scroll-margin-top: 1rem;
+}
+.orbit-list img { margin-bottom: 0.4rem; }
+.orbit-list h4 { font-size: 1.1875rem; }
+.orbit-list .link { justify-self: start; padding-block: 0.3rem; }
+.orbit-list .link::after { content: ""; position: absolute; inset: 0; } /* the picture opens too */
+.orbit-list li:target h4 { color: var(--light); }
+
+/* The ring. Its size comes from the script, which measures the room it has: --cw by --ch is the badge in front, --cy the
+   middle of that badge from the top, --persp how far the eye stands from it. */
+.orbit.is-ring { position: relative; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.orbit.is-ring.dragging { cursor: grabbing; }
+.orbit-stage { /* the badges fade out at both sides, where they turn away */
+  position: relative;
+  overflow: hidden;
+  perspective: var(--persp);
+  perspective-origin: 50% var(--cy);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+}
+.orbit.is-ring .orbit-list {
+  position: absolute;
+  top: var(--cy);
+  left: 50%;
+  display: block;
+  width: 0;
+  height: 0;
+  padding: 0;
+  overflow: visible; /* anything else would flatten the ring */
+  transform-style: preserve-3d;
+}
+.orbit.is-ring .orbit-list li {
+  position: absolute;
+  top: calc(var(--ch) / -2);
+  left: calc(var(--cw) / -2);
+  width: var(--cw);
+  height: var(--ch);
+  will-change: transform;
+}
+.orbit.is-ring .orbit-list img { width: 100%; height: 100%; margin: 0; pointer-events: none; -webkit-user-drag: none; }
+.orbit.is-ring .orbit-list li > :not(img) { /* the caption says it for the badge in front; screen readers still hear all */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.orbit.is-ring .orbit-list .link::after { content: none; }
+.orbit-floor { position: absolute; border: 1px solid #245a46; border-radius: 50%; pointer-events: none; }
+.orbit-floor + .orbit-floor { border-color: rgb(36 90 70 / 0.45); }
+
+.orbit-caption { display: grid; justify-items: center; gap: 0.3rem; min-height: 7.25rem; padding-inline: 1rem; text-align: center; }
+.orbit-caption .when { font-size: 1rem; }
+.orbit-title { max-width: 26rem; font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); font-weight: 540; line-height: 1.25; text-wrap: balance; }
+.orbit-caption .link { margin-top: 0.2rem; padding-block: 0.35rem; font-size: 1.0625rem; }
+.orbit-controls { display: flex; align-items: center; justify-content: center; gap: 1.1rem; }
+.orbit-controls button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  transition: color 200ms;
+}
+.orbit-controls button:focus-visible { border-radius: 50%; }
+.orbit-controls svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.orbit-count { min-width: 4.5rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; text-align: center; }
+.orbit-progress { position: relative; width: min(14rem, 34vw); height: 1px; background: var(--line); }
+.orbit-progress i { position: absolute; top: -1px; height: 3px; background: var(--light); transition: left 450ms var(--rise), width 450ms var(--rise); }
+@media (hover: hover) { .orbit-controls button:hover { color: var(--light-near); } }
+@media (max-width: 43rem) { .orbit-progress { display: none; } } /* on a phone the count says it */
+
 /* Tablets: what kind on the left, and each date above its title. */
 @media (min-width: 43.01rem) {
   .ledger { grid-template-columns: repeat(12, minmax(0, 1fr)); }
