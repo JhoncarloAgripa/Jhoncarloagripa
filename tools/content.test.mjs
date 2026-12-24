@@ -25,6 +25,10 @@ const mistakes = [
   ["a diploma that is not there", (c) => (c.education[1].diploma = "none.webp"), "education[2].diploma must be the name of a .webp picture in site/assets/badges"],
   ["an empty list", (c) => (c.experience = []), "experience must be a list with at least one entry"],
   ["a degree marked expected in words", (c) => (c.education[0].expected = "yes"), "education[1].expected must be true, or left out"],
+  ["a project whose code is not a web address", (c) => (c.projects[0].code = "github.com/someone"), "projects[1].code must be a web address that starts with https://"],
+  ["a project marked as Ezeekiel in words", (c) => (c.projects[0].assistant = "yes"), "projects[1].assistant must be true, or left out"],
+  ["a project without its year", (c) => delete c.projects[1].year, "projects[2].year is missing"],
+  ["a tour step at a part the projects don't have", (c) => (c.ezeekiel.tour.stops.projects.steps[0].at = "duties"), "ezeekiel.tour.stops.projects.steps[1].at must be one of assistant, others"],
 ];
 for (const [name, change, message] of mistakes) {
   test(`explains ${name}`, () => assert.deepEqual(broken(change), [message]));

@@ -182,6 +182,32 @@ const skills = ({ skills: { main, others } }) => html`
       ${others.map(skillGroup("other-skill", "others"))}
     </section>`;
 
+// Each project has the year on the left and what it is on the right, like Experience. The one that is Ezeekiel himself
+// is shown only while he is on the page, and opens his chat (scripts/ezeekiel/main.js). His tour points at him and at
+// the rest (data-tour), so the entries have no addresses of their own: one would clash with his. While he talks about
+// a project, his cloud keeps off its words (data-tour-keep).
+const projects = ({ projects: list, ezeekiel }) => html`
+    <section class="projects" id="projects" aria-labelledby="projects-title">
+      <h2 id="projects-title">Projects</h2>
+      <div class="ledger project-ledger">
+        <ul class="entries">
+          ${list.filter(({ assistant }) => !assistant || ezeekiel).map(({ name, year, about, madeWith, code, assistant }) => html`<li class="entry" data-tour="${assistant ? "assistant" : "others"}">
+            <p class="when">${time(year, `${year}`)}</p>
+            <div class="what" data-tour-keep>
+              <h3>${name}</h3>
+              <p class="highlight">${prose(about)}</p>
+              <p class="detail">Built with ${madeWith}.</p>
+              <p class="project-links">
+                ${assistant && html`<a class="link ask" href="#ezeekiel">Meet him</a>`}
+                <a class="link" href="${code}" aria-label="See the code: ${name}">See the code</a>
+              </p>
+            </div>
+          </li>
+          `)}
+        </ul>
+      </div>
+    </section>`;
+
 const about = ({ person }) => html`
     <section class="about" id="about" aria-labelledby="about-title">
       <h2 class="visually-hidden" id="about-title">About</h2>
@@ -278,6 +304,7 @@ const renderPortfolio = (content) =>
     ${opening(content)}
     ${credentials(content)}
     ${skills(content)}
+    ${projects(content)}
     ${about(content)}
     ${contactSection(content)}
   </main>

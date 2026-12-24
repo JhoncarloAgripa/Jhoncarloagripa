@@ -103,6 +103,54 @@ test("a degree he is still studying for says when he expects to finish, on the s
   assert.doesNotMatch(done, /\(expected\)/);
 });
 
+test("each project says what it is, what it was built with, and where its code is", () => {
+  const section = /<section class="projects" id="projects"[\s\S]*?<\/section>/.exec(pageWithEzeekiel)?.[0] ?? "";
+  for (const { name, year, about, madeWith, code } of content.projects) {
+    const shown = [
+      html`<h3>${name}</h3>`,
+      html`<p class="when"><time datetime="${year}">${year}</time></p>`,
+      html`<p class="highlight">${prose(about)}</p>`,
+      html`<p class="detail">Built with ${madeWith}.</p>`,
+      html`<a class="link" href="${code}" aria-label="See the code: ${name}">See the code</a>`,
+    ];
+    for (const words of shown) assert.ok(section.includes(`${words}`), `${name}: ${words}`);
+  }
+});
+
+test("only Ezeekiel's own project opens his chat, and only while he is on the page", () => {
+  const meet = (text) => all(/<li class="entry" data-tour="(\w+)">(?:(?!<\/li>)[\s\S])*?<a class="link ask" href="#ezeekiel">Meet him<\/a>/g, text);
+  assert.deepEqual(meet(pageWithEzeekiel), ["assistant"]);
+  assert.deepEqual(meet(renderPage({ ...content, ezeekiel: undefined })), []);
+  assert.deepEqual(all(/<li class="entry" data-tour="(\w+)">/g), content.projects.map(({ assistant }) => (assistant ? "assistant" : "others")), "he points at himself, and at the rest");
+});
+
+test("Ezeekiel keeps a project's words in view while he talks about it", () => {
+  const kept = all(/<li class="entry" data-tour="\w+">\s*<p class="when">[\s\S]*?<\/p>\s*<div class="what" (data-tour-keep)>/g);
+  assert.equal(kept.length, content.projects.length);
+});
+
+test("the projects come after the skills they show, in the page and in the menu", () => {
+  assert.deepEqual(all(/<section [^>]*id="([^"]+)"/g), ["top", "credentials", "skills", "projects", "about", "contact"]);
+  assert.deepEqual(all(/<a href="#([^"]+)"/g), ["credentials", "skills", "projects", "about", "contact"]);
+});
+
+test("the name flies into the menu only where the menu has room for it", () => {
+  const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
+  const hidden = /@media \(max-width: ([\d.]+)rem\) \{\s*\.site-header \.site-name \{ display: none; \}/.exec(css)?.[1];
+  const flies = /min-width: ([\d.]+)rem\) and \(min-height/.exec(readFileSync(new URL("scripts/name.js", SITE), "utf8"))?.[1];
+  assert.ok(hidden && flies, "both are found");
+  assert.equal(Number(flies), Number(hidden) + 0.01);
+});
+
+test("every link in the menu has its own light on the water, also in the still picture", () => {
+  const links = all(/<a href="#([^"]+)"/g).length;
+  const water = readFileSync(new URL("scripts/water.js", SITE), "utf8");
+  for (const name of ["LIGHT_AT_REST", "LIGHT_HEIGHT"]) assert.equal(water.match(new RegExp(`${name} = \\[([^\\]]*)\\]`))?.[1].split(",").length, links, name);
+  const still = readFileSync(new URL("styles/page.css", SITE), "utf8");
+  assert.equal(new Set(all(/var\(--light-(\d+)/g, still)).size, links, "lights in the still picture");
+  assert.equal(new Set(all(/--light-(\d+):/g, still)).size, links, "and where they stand on a phone");
+});
+
 test("Ezeekiel's voice and sound effects start off, until the visitor switches them on", () => {
   assert.deepEqual(all(/data-sense="(\w+)" aria-pressed="false"/g), ["voice", "sounds"]);
 });

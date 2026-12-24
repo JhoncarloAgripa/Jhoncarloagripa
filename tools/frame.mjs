@@ -6,7 +6,7 @@ import { html, slug } from "./text.mjs";
 export const LEGAL_PAGE = "privacy.html";
 
 // Every section has one link in the menu, and every link has one light on the water (scripts/water.js).
-const SECTIONS = ["Credentials", "Skills", "About", "Contact"];
+const SECTIONS = ["Credentials", "Skills", "Projects", "About", "Contact"];
 
 const header = (person, home) => html`
   <header class="site-header">

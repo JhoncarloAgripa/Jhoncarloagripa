@@ -80,8 +80,9 @@ function start() {
   const root = document.documentElement;
   const heading = document.querySelector("h1");
   const link = document.querySelector(".site-name");
-  // Phones have no room for the name in the menu, and high contrast colours would show the name twice.
-  const fits = matchMedia("(min-width: 43.01rem) and (min-height: 19.01rem) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
+  // Phones and small tablets have no room for the name in the menu (styles/page.css), and high contrast colours would
+  // show the name twice.
+  const fits = matchMedia("(min-width: 61.01rem) and (min-height: 19.01rem) and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
 
   const sky = document.createElement("div");
   sky.className = "name-flight";

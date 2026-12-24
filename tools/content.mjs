@@ -27,6 +27,7 @@ const listOf = (item) => ({ listOf: item });
 export const TOUR = {
   credentials: ["experience", "duties", "courses", "education"],
   skills: ["main", "others"],
+  projects: ["assistant", "others"], // Ezeekiel's own project, and the rest
   about: ["statement", "portrait", "background"],
   contact: ["email", "links"],
 };
@@ -71,6 +72,8 @@ const SHAPE = {
     main: { name: text, items: listOf(text) },
     others: listOf({ name: text, items: listOf(text) }),
   },
+  // `madeWith` reads after "Built with". `assistant`: the project is Ezeekiel himself, so the page links to him.
+  projects: listOf({ name: text, year, about: text, madeWith: text, code: webAddress, assistant: optional(yes) }),
   // The page with privacy and terms (tools/legal.mjs). "updated" is the day its words last changed.
   legal: {
     updated: day,

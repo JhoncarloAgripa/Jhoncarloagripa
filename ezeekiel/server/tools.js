@@ -4,6 +4,7 @@ export const BUTTONS = {
   cv: "download Jhoncarlo's CV",
   credentials: "go to the experience, courses and education on the page",
   skills: "go to the full list of skills on the page",
+  projects: "go to the projects Jhoncarlo has built, on the page, with links to their code",
   about: "go to the part about Jhoncarlo on the page",
   summary: "get a quick summary of Jhoncarlo's qualifications from you",
   message: "write a message to Jhoncarlo, which you pass on by email",

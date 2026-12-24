@@ -189,6 +189,24 @@
     ]
   },
 
+  "projects": [
+    {
+      "name": "Ezeekiel",
+      "year": 2026,
+      "about": "The virtual assistant on this page. He answers questions about my work using Claude, gives a spoken tour, and passes on messages after checking the sender’s email with a code.",
+      "madeWith": "the Claude API, Cloudflare Workers and JavaScript",
+      "code": "https://github.com/JhoncarloAgripa/Jhoncarloagripa/tree/main/ezeekiel",
+      "assistant": true
+    },
+    {
+      "name": "This portfolio",
+      "year": 2026,
+      "about": "One data file builds the page, the privacy page and the CV, so they can never disagree. The code is tested, and uses no frameworks.",
+      "madeWith": "HTML, CSS, JavaScript and Node.js",
+      "code": "https://github.com/JhoncarloAgripa/Jhoncarloagripa"
+    }
+  ],
+
   "legal": {
     "updated": "2026-12-24",
     "privacy": [
@@ -252,23 +270,23 @@
       "interests": [
         {
           "label": "Hiring for tech work",
-          "reply": "Understood. I will begin with his skills in AI and automation, then show you the training behind them.",
-          "order": ["skills", "credentials", "about", "contact"]
+          "reply": "Understood. I will begin with his skills in AI and automation, then the projects he has built and the training behind them.",
+          "order": ["skills", "projects", "credentials", "about", "contact"]
         },
         {
           "label": "Hiring for admin work",
           "reply": "Understood. I will begin with his internship, where he handled administrative work, then his office skills.",
-          "order": ["credentials", "skills", "about", "contact"]
+          "order": ["credentials", "skills", "about", "projects", "contact"]
         },
         {
           "label": "A freelance project",
           "reply": "Very well. I will show you what he can do, who he is, and how to discuss your project with him.",
-          "order": ["skills", "about", "credentials", "contact"]
+          "order": ["skills", "projects", "about", "credentials", "contact"]
         },
         {
           "label": "Just looking around",
           "reply": "Very well. I will guide you through the page from top to bottom.",
-          "order": ["credentials", "skills", "about", "contact"]
+          "order": ["credentials", "skills", "projects", "about", "contact"]
         }
       ],
       "stops": {
@@ -285,11 +303,18 @@
         "skills": {
           "steps": [
             { "at": "main", "say": "His main field is artificial intelligence and automation: building AI agents and chatbots, connecting AI to everyday tools, and writing effective prompts, with a focus on Claude." },
-            { "say": "I am one example of this work. Jhoncarlo built me himself, from my voice to the way I answer your questions." },
             { "at": "others", "say": "He supports this with Python and API integration, office skills such as Microsoft Office and data entry, and design and video work with Adobe, Canva and DaVinci Resolve." }
           ],
           "ask": "Is there a particular skill you would like me to explain in more detail?",
           "chat": "Certainly. Which of his skills would you like me to explain?"
+        },
+        "projects": {
+          "steps": [
+            { "at": "assistant", "say": "These are the projects Jhoncarlo has built himself. The first is me: I answer questions about his work using Claude, give this spoken tour, and pass on messages once the sender has confirmed their email address with a code." },
+            { "at": "others", "say": "The second is this website. One data file builds the page, the privacy page and his CV, so they always agree, and its code is tested. You can read the code of both projects on GitHub." }
+          ],
+          "ask": "Would you like to know more about how either project works, or shall we continue?",
+          "chat": "Certainly. What would you like to know about his projects?"
         },
         "about": {
           "steps": [

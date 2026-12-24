@@ -274,6 +274,19 @@ test("Ezeekiel knows a degree that is still being studied for has not been finis
   assert.ok(instructions({ ...content, education: [school] }, "").includes(`"to": 2027`));
 });
 
+test("Ezeekiel knows the projects Jhoncarlo built, where their code is, and that one of them is himself", () => {
+  const project = { name: "A tool", year: 2026, about: "It helps.", madeWith: "Python", code: "https://example.org/code" };
+  const words = (projects) => instructions({ ...content, projects }, "");
+  assert.ok(words([project]).includes(`"code": "${project.code}"`) && !words([project]).includes("that is you"));
+  assert.ok(words([{ ...project, assistant: true }]).includes(`"name": "A tool, and that is you"`));
+  for (const { name } of content.projects) assert.ok(instructions(content, "").includes(`"name": "${name}`), name);
+});
+
+test("Ezeekiel knows that his voice and sound effects are off until the visitor switches them on", () => {
+  const words = instructions(content, "");
+  assert.ok(words.includes("two switches, Voice and Sound, both off at first") && words.includes("can switch each of them on"));
+});
+
 test("Ezeekiel gets every date the way people say it, because his voice reads it aloud", () => {
   const words = instructions({ ...content, courses: [{ ...content.courses[0], completed: "2026-12-04" }] }, "");
   assert.ok(words.includes(`"completed": "December 4, 2026"`));
