@@ -1,6 +1,6 @@
 /* On paper the page becomes a plain CV on one sheet. tools/cv.mjs prints it to the PDF that visitors download. */
 
-@page { size: A4; margin: 13mm 17mm; }
+@page { size: A4; margin: 12mm 17mm; }
 
 :root {
   color-scheme: light;
@@ -12,7 +12,7 @@
 
 html, body { background: none; }
 body { font-size: 9.6pt; line-height: 1.45; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-body::before, .site-header, .skip-link, .water, .standing::before, .shallows::after, .actions, .copy-status, .contact, .ezeekiel { display: none !important; }
+body::before, .site-header, .skip-link, .water, .standing::before, .shallows::after, .actions, .copy-status, .contact, .ezeekiel, .sound-offer { display: none !important; }
 
 .shore, .standing { display: block; min-height: 0; max-height: none; }
 /* Placed boxes would come last in the PDF's text, and hiring software often reads a CV in that order. */
@@ -41,9 +41,9 @@ h1 span { display: inline; }
 .portrait { position: absolute; top: 0; right: 0; width: 27mm; border-radius: 1.5mm; background: #e4eee9; -webkit-mask: none; mask: none; overflow: hidden; }
 .portrait img { -webkit-mask: none; mask: none; }
 
-h2 { margin: 6mm 0 0; padding-bottom: 1.5mm; font-size: 15pt; font-weight: 560; letter-spacing: 0; break-after: avoid; }
+h2 { margin: 5mm 0 0; padding-bottom: 1.5mm; font-size: 15pt; font-weight: 560; letter-spacing: 0; break-after: avoid; }
 h2 + .ledger { margin-top: 0; }
-.ledger { display: grid; grid-template-columns: 34mm 1fr; gap: 0 5mm; padding-block: 2mm; border-top: 0.25mm solid var(--line); }
+.ledger { display: grid; grid-template-columns: 34mm 1fr; gap: 0 5mm; padding-block: 1.7mm; border-top: 0.25mm solid var(--line); }
 .ledger h3 { grid-column: 1; font-size: 9.6pt; line-height: 1.45; }
 .ledger h3 + ul, .entries { grid-column: 2; }
 .entries { gap: 2.5mm; }
