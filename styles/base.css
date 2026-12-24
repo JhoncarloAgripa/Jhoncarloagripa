@@ -33,6 +33,7 @@
 
 html {
   scroll-padding-top: 5.5rem;
+  scroll-padding-bottom: 1.5rem; /* so the ring around a link that the keyboard reaches is never cut off */
   background: var(--night);
   scrollbar-color: #2b6a51 var(--night);
   -webkit-text-size-adjust: 100%;

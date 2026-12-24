@@ -653,6 +653,7 @@ async function comeIn() {
 /** Most browsers keep a page silent until the visitor's first click, so he offers it. Any other click works as well. */
 function offerSound() {
   soundOffer.hidden = !speaker.context || speaker.ready || !sounds.on || calm.matches;
+  spots.measure(); // so he keeps clear of it, and takes the place again when it has gone
 }
 
 /** From now on he can be heard. Whoever missed the sounds of his entrance gets to hear them. */
