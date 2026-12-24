@@ -11,7 +11,7 @@
 }
 
 html, body { background: none; }
-body { font-size: 9.6pt; line-height: 1.45; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+body { font-size: 9.6pt; line-height: 1.38; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 body::before, .site-header, .skip-link, .water, .standing::before, .shallows::after, .actions, .copy-status, .contact, .ezeekiel, .sound-offer { display: none !important; }
 
 .shore, .standing { display: block; min-height: 0; max-height: none; }
@@ -44,18 +44,18 @@ h1 span { display: inline; }
 h2 { margin: 5mm 0 0; padding-bottom: 1.5mm; font-size: 15pt; font-weight: 560; letter-spacing: 0; break-after: avoid; }
 h2 + .ledger { margin-top: 0; }
 .ledger { display: grid; grid-template-columns: 34mm 1fr; gap: 0 5mm; padding-block: 1.7mm; border-top: 0.25mm solid var(--line); }
-.ledger h3 { grid-column: 1; font-size: 9.6pt; line-height: 1.45; }
+.ledger h3 { grid-column: 1; font-size: 9.6pt; line-height: 1.38; }
 .ledger h3 + ul, .entries { grid-column: 2; }
 .entries { gap: 2.5mm; }
 .entry { display: grid; grid-template-columns: 34mm 1fr; gap: 0 5mm; break-inside: avoid; }
-.when { grid-column: 1; line-height: 1.45; }
+.when { grid-column: 1; line-height: 1.38; }
 .what { grid-column: 2; margin: 0; }
 .ledger h4 { margin: 0; font-size: 10.5pt; line-height: 1.35; }
 .detail { margin-top: 0; }
-.highlight { max-width: none; margin-block: 1.2mm; font-size: 9.6pt; line-height: 1.45; }
+.highlight { max-width: none; margin-block: 1.2mm; font-size: 9.6pt; line-height: 1.38; }
 /* Short lists read as one sentence, and a line never ends inside an entry. */
 .duties, .main-skill ul, .other-skill ul { display: block; font-size: inherit; }
-.duties li, .main-skill li, .other-skill li { display: inline-block; padding: 0; text-indent: 0; font-size: 9.6pt; font-weight: 400; letter-spacing: 0; line-height: 1.45; }
+.duties li, .main-skill li, .other-skill li { display: inline-block; padding: 0; text-indent: 0; font-size: 9.6pt; font-weight: 400; letter-spacing: 0; line-height: 1.38; }
 .duties li:not(:last-child)::after, .main-skill li:not(:last-child)::after, .other-skill li:not(:last-child)::after { content: ","; }
 
 .course-ledger h3, .course-ledger .when { padding: 0; }
