@@ -99,7 +99,9 @@ export class Voice {
         signal: AbortSignal.any([signal, AbortSignal.timeout(PATIENCE)]),
       });
       if (response.ok) return await this.#speaker.context.decodeAudioData(await response.arrayBuffer());
-      this.#missing = "visit"; // used up for today
+      const { reason } = await response.json().catch(() => ({}));
+      if (reason === "minute") this.#missing ||= "answer"; // too much at once: the next answer can have it again
+      else this.#missing = "visit"; // used up for today
     } catch {
       if (!signal.aborted) this.#missing ||= "answer"; // too slow, or offline for a moment
     }

@@ -154,7 +154,8 @@ export class Cloud {
   /** More words for what he is saying now. */
   add(words) {
     this.#element.classList.remove("waiting");
-    this.#turn.waiting.push(...(words.match(/\s*\S+\s*/g) ?? []));
+    // A piece can be only a space or the break between two paragraphs, and it keeps the words apart.
+    this.#turn.waiting.push(...(words.match(/\s*\S+\s*|\s+/g) ?? []));
     if (this.#calm()) return this.#sayAll();
     this.#turn.unspoken.textContent = this.#turn.waiting.join("");
     this.#timer ||= setInterval(() => this.#sayNext(), WORD_EVERY);
