@@ -26,7 +26,6 @@ const body = layer.querySelector(".body");
 const button = layer.querySelector(".body button");
 const form = layer.querySelector("form");
 const closer = layer.querySelector(".close");
-const soundOffer = document.querySelector(".sound-offer");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const wait = (time) => new Promise((resolve) => { setTimeout(resolve, time); });
 
@@ -650,15 +649,9 @@ async function comeIn() {
   stage.wade(null);
 }
 
-/** Most browsers keep a page silent until the visitor's first click, so he offers it. Any other click works as well. */
-function offerSound() {
-  soundOffer.hidden = !speaker.context || speaker.ready || !sounds.on || calm.matches;
-  spots.measure(); // so he keeps clear of it, and takes the place again when it has gone
-}
-
-/** From now on he can be heard. Whoever missed the sounds of his entrance gets to hear them. */
+/** From now on he can be heard: most browsers keep a page silent until the visitor's first click, tap or key press.
+ *  Whoever missed the sounds of his entrance gets to hear them. */
 function canBeHeard() {
-  offerSound();
   if (comingIn && owesSound()) { // he starts over, before he has come far
     entrances++;
     if (!layer.classList.contains("away")) effects.burst(flight.at, 22, 0.8);
@@ -670,7 +663,6 @@ function canBeHeard() {
 
 async function arrive() {
   if (gone()) return;
-  offerSound();
   hide();
   await Promise.race([robot.awake, wait(6000)]);
   await someoneLooks();
