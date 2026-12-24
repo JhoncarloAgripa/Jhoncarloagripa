@@ -189,6 +189,42 @@ test("a recorded line comes from the site, also once the professional voice is u
   assert.deepEqual(asked, ["https://ezeekiel.example.net/voice", `https://site.example.net/voice/${recordingOf(line)}.mp3`]);
 });
 
+/** A site with one recorded line, and the server; `asked` is what was fetched, in order. */
+function recordedSite(line, answer = (url) => spoken(url.endsWith(".mp3") ? "the recording" : "the server")) {
+  const asked = [];
+  const site = browser(async (words, url) => (asked.push(url.endsWith(".mp3") ? "recording" : "server"), answer(url, asked)), { folder: "https://site.example.net/voice/", names: [recordingOf(line)] });
+  return { ...site, asked };
+}
+
+test("before the first click a recorded line is fetched ahead, and the server is asked for nothing", async () => {
+  const line = "Thank you. Before we begin, may I ask what brings you here?";
+  const { voice, speaker, say, asked } = recordedSite(line);
+  speaker.ready = false; // nobody has clicked yet
+  voice.prepare(line);
+  voice.prepare("This line is not recorded.");
+  await until(() => asked.length);
+  assert.deepEqual(asked, ["recording"]);
+  speaker.ready = true; // the visitor's first click is the one that asks for the line
+  assert.deepEqual(await say(line), ["voice: the recording"]);
+  assert.deepEqual(asked, ["recording"], "the line was not fetched again");
+});
+
+test("a recording that didn't come before the click is fetched again when he says it, not asked of the server", async () => {
+  const line = "Thank you. Before we begin, may I ask what brings you here?";
+  const { voice, speaker, say, asked } = recordedSite(line, (url, asked) => {
+    if (asked.length === 1) throw new TypeError("offline for a moment");
+    return spoken("the recording");
+  });
+  speaker.ready = false;
+  voice.prepare(line);
+  await until(() => asked.length);
+  await new Promise((resolve) => { setTimeout(resolve, 10); });
+  assert.deepEqual(asked, ["recording"], "nobody could hear the server yet");
+  speaker.ready = true;
+  assert.deepEqual(await say(line), ["voice: the recording"]);
+  assert.deepEqual(asked, ["recording", "recording"]);
+});
+
 test("a whole line is read in the same pieces as it was recorded in", () => {
   const asked = [];
   const { voice } = browser(async (words) => (asked.push(words), spoken(words)));

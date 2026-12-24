@@ -136,12 +136,17 @@ export class Voice {
     this.#whole = true;
   }
 
-  /** Fetches the sound for what he will probably say next, so he can say it without waiting. */
+  /**
+   * Fetches the sound for what he will probably say next, so he can say it without waiting. A recording comes even
+   * before the visitor's first click, so the click that allows sound can be answered at once; the server is asked
+   * only once he can be heard, and while it can speak.
+   */
   prepare(text) {
-    if (!this.on || !this.#speaker.ready) return;
+    if (!this.on || !this.#speaker.context) return;
+    const heard = this.#speaker.ready;
     for (const piece of linePieces(text)) {
-      const possible = this.#recorded.has(recordingOf(piece)) || !this.#missing; // the server only while it can speak
-      if (possible && languageOf(piece) === "en" && !this.#ready.has(piece)) this.#ready.set(piece, this.#sound(piece, NEVER));
+      const possible = this.#recorded.has(recordingOf(piece)) || (heard && !this.#missing);
+      if (possible && languageOf(piece) === "en" && !this.#ready.has(piece)) this.#ready.set(piece, this.#sound(piece, NEVER, heard));
     }
     while (this.#ready.size > 4) this.#ready.delete(this.#ready.keys().next().value); // the oldest is not needed any more
   }
@@ -179,7 +184,8 @@ export class Voice {
       at += piece.length;
       this.#lines.push(line);
       const language = languageOf(piece);
-      const sound = language === "en" ? this.#ready.get(piece) ?? this.#sound(piece, signal) : Promise.resolve(null); // asked for now, so it is there in time
+      const ahead = this.#ready.get(piece)?.then((audio) => audio ?? this.#sound(piece, signal)); // once more if it didn't come
+      const sound = language === "en" ? ahead ?? this.#sound(piece, signal) : Promise.resolve(null); // asked for now, so it is there in time
       this.#ready.delete(piece);
       this.#queue = this.#queue.then(async () => {
         await begun;
@@ -195,8 +201,8 @@ export class Voice {
     this.#given += text.length;
   }
 
-  /** A piece in the professional voice: its recording on the site, or else from the server. Null when there is none. */
-  async #sound(piece, signal) {
+  /** A piece in the professional voice: its recording on the site, or else from the `server`. Null when there is none. */
+  async #sound(piece, signal, server = true) {
     const name = recordingOf(piece);
     if (this.#recorded.has(name)) {
       try {
@@ -210,7 +216,7 @@ export class Voice {
         if (signal.aborted) return null;
       }
     }
-    return this.#fetch(piece, signal);
+    return server ? this.#fetch(piece, signal) : null;
   }
 
   /** The professional voice from the server, or null when it can't speak now. */
