@@ -1,8 +1,18 @@
 // Stands the courses in a ring the visitor turns: swipe, drag, the arrows, the arrow keys or a sideways swipe on a
-// trackpad brings the next badge to the front. Without this file the courses are a row that scrolls sideways
+// trackpad brings the next badge to the front, and a click on it or Enter opens its proof. Without this file the
+// courses are a row that scrolls sideways
 // (styles/page.css), and on paper they stay in their groups by provider (styles/print.css).
 
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
+
+/** The address after the #, decoded; one that can't be decoded, like #100%, is taken as it is. */
+const address = () => {
+  try {
+    return decodeURIComponent(location.hash);
+  } catch {
+    return location.hash;
+  }
+};
 
 /** A position on a ring of n places, counted the short way round from the front: from -n/2 up to n/2. */
 export const wrap = (p, n) => p - n * Math.floor((p + n / 2) / n); // whole turns only, so a near position comes back exact
@@ -95,12 +105,19 @@ export class Orbit {
     this.tell();
   }
 
+  /** The course at a place on the ring. */
+  at(p) {
+    return ((Math.round(p) % this.n) + this.n) % this.n;
+  }
+
   /** Says which course is in front: in the caption, the count and the line under it. */
   tell() {
-    const i = ((Math.round(this.pos) % this.n) + this.n) % this.n;
+    const i = this.at(this.pos);
     if (i === this.front) return;
+    this.items[this.front]?.removeAttribute("data-tour-keep");
     this.front = i;
     const item = this.items[i];
+    item.setAttribute("data-tour-keep", ""); // Ezeekiel keeps the badge in front in view while he talks about the courses
     const link = item.querySelector("a");
     const title = item.querySelector("h4").textContent;
     const shown = this.caption.querySelector(".link");
@@ -112,9 +129,16 @@ export class Orbit {
     this.controls.querySelector(".orbit-count").textContent = `${i + 1} of ${this.n}`;
     Object.assign(this.controls.querySelector(".orbit-progress i").style, { left: `${(i / this.n) * 100}%`, width: `${100 / this.n}%` });
     this.root.setAttribute("aria-label", `Courses, ${i + 1} of ${this.n}: ${title}`);
+    this.mark();
     // From now on screen readers hear the course that comes to the front; the first one, filled in as the page opens, not.
     this.caption.setAttribute("aria-live", "polite");
     this.caption.setAttribute("aria-atomic", "true");
+  }
+
+  /** The course the address names is in Lamp Green while it is in front, as it is in the row without this file. */
+  mark() {
+    const named = this.front >= 0 && address() === `#${this.items[this.front].id}`;
+    this.caption.querySelector(".orbit-title").classList.toggle("is-here", named);
   }
 
   /** Glides to the target, a frame at a time, unless a finger or the mouse holds the ring. */
@@ -153,8 +177,9 @@ export class Orbit {
   }
 
   fromAddress() {
-    const i = this.items.findIndex(({ id }) => `#${id}` === decodeURIComponent(location.hash));
+    const i = this.items.findIndex(({ id }) => `#${id}` === address());
     if (i >= 0) this.show(i, true);
+    this.mark(); // the course in front may be the one named, or no longer
   }
 
   listen() {
@@ -166,6 +191,7 @@ export class Orbit {
       if (event.target !== root || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") this.turn(event.key === "ArrowLeft" ? -1 : 1);
       else if (event.key === "Home" || event.key === "End") this.show(event.key === "Home" ? 0 : this.n - 1);
+      else if (event.key === "Enter") this.items[this.at(this.target)].querySelector("a").click(); // the proof of the one coming to the front
       else return;
       event.preventDefault();
     });

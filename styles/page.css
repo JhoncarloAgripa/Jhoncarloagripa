@@ -349,6 +349,7 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .orbit-caption { display: grid; justify-items: center; gap: 0.3rem; min-height: 7.25rem; padding-inline: 1rem; text-align: center; }
 .orbit-caption .when { font-size: 1rem; }
 .orbit-title { max-width: 26rem; font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); font-weight: 540; line-height: 1.25; text-wrap: balance; }
+.orbit-title.is-here { color: var(--light); } /* the course the address names, while it is in front */
 .orbit-caption .link { margin-top: 0.2rem; padding-block: 0.35rem; font-size: 1.0625rem; }
 .orbit-controls { display: flex; align-items: center; justify-content: center; gap: 1.1rem; }
 .orbit-controls button {
@@ -367,8 +368,9 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .orbit-controls button:focus-visible { border-radius: 50%; }
 .orbit-controls svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .orbit-count { min-width: 4.5rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; text-align: center; }
-.orbit-progress { position: relative; width: min(14rem, 34vw); height: 1px; background: var(--line); }
-.orbit-progress i { position: absolute; top: -1px; height: 3px; background: var(--light); transition: left 450ms var(--rise), width 450ms var(--rise); }
+/* Drawn with borders, which Windows high contrast keeps in its own colour, where it would hide a fill */
+.orbit-progress { position: relative; width: min(14rem, 34vw); border-top: 1px solid var(--line); }
+.orbit-progress i { position: absolute; top: -2px; border-top: 3px solid var(--light); transition: left 450ms var(--rise), width 450ms var(--rise); }
 @media (hover: hover) { .orbit-controls button:hover { color: var(--light-near); } }
 @media (max-width: 43rem) { .orbit-progress { display: none; } } /* on a phone the count says it */
 
