@@ -58,7 +58,9 @@ h2 + .ledger { margin-top: 0; }
 .duties li, .main-skill li, .other-skill li { display: inline-block; padding: 0; text-indent: 0; font-size: 9.6pt; font-weight: 400; letter-spacing: 0; line-height: 1.38; }
 .duties li:not(:last-child)::after, .main-skill li:not(:last-child)::after, .other-skill li:not(:last-child)::after { content: ","; }
 
-/* The courses of a day read as one sentence too, and each title is the link that proves it (tools/page.mjs). */
+/* The courses of a day read as one sentence too, and each title is the link that proves it (tools/page.mjs). The ring
+   the screen shows them in has nothing to turn on paper. */
+.orbit-ledger { display: none; }
 .course-ledger h3, .course-ledger .when { padding: 0; }
 .courses { display: block; }
 .courses li { display: inline-flex; gap: 0; padding: 0; } /* flex, so the line breaks in the page put no space before the comma */
