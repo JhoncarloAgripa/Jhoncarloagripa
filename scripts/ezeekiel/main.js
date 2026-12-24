@@ -643,6 +643,9 @@ async function comeIn() {
       stage.wade(null);
     }
     comingIn = false;
+  } else if (!gone()) { // with less motion he is simply there, and only his bells say so
+    unheard = !sounds.audible;
+    sounds.here();
   }
   appear();
   stage.near(1);
@@ -652,6 +655,10 @@ async function comeIn() {
 /** From now on he can be heard: most browsers keep a page silent until the visitor's first click, tap or key press.
  *  Whoever missed the sounds of his entrance gets to hear them. */
 function canBeHeard() {
+  if (calm.matches && owesSound()) { // he doesn't come in once more, but his bells ring now
+    unheard = false;
+    sounds.here();
+  }
   if (comingIn && owesSound()) { // he starts over, before he has come far
     entrances++;
     if (!layer.classList.contains("away")) effects.burst(flight.at, 22, 0.8);
