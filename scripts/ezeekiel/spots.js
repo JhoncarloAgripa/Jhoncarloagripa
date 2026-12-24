@@ -31,12 +31,11 @@ export class Spots {
   constructor(main, header) {
     this.#main = main;
     this.#header = header;
-    new ResizeObserver(() => this.measure()).observe(main);
-    document.fonts.ready.then(() => this.measure());
+    new ResizeObserver(() => this.#measure()).observe(main);
+    document.fonts.ready.then(() => this.#measure());
   }
 
-  /** Looks where everything is. Something that comes or goes without changing the height of the page has to ask for it. */
-  measure() {
+  #measure() {
     const boxes = [];
     const add = (box, weight, aside = 8, above = 4) => {
       if (box.width < 2 || box.height < 2) return;
