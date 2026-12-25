@@ -367,6 +367,13 @@ test("Turnstile is let in from Cloudflare only where Ezeekiel uses it, and the p
   assert.match(policy, new RegExp(`script-src 'self' ${TURNSTILE}(;|$)`));
   assert.match(policy, new RegExp(`frame-src ${TURNSTILE}(;|$)`));
   for (const without of [{}, { ezeekiel: { ...content.ezeekiel, turnstile: undefined } }]) assert.doesNotMatch(pagePolicy(without), /challenges/);
+  // Turnstile loads its own script again when the copy a browser kept is out of date, by a plain address: only a policy
+  // named "default" sees that, and main.js makes one that lets in nothing but Turnstile's script
+  assert.match(policy, /trusted-types ezeekiel default(;|$)/);
+  assert.match(pagePolicy({ ezeekiel: { ...content.ezeekiel, turnstile: undefined } }), /trusted-types ezeekiel(;|$)/);
+  assert.match(pagePolicy({}), /trusted-types 'none'(;|$)/);
+  const main = readFileSync(new URL("scripts/ezeekiel/main.js", SITE), "utf8");
+  assert.match(main, /if \(turnstile\) letTurnstileReload\(globalThis\.trustedTypes\);/);
   const [setup] = all(/ data-setup="([^"]+)"/g).map((text) => JSON.parse(text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")));
   assert.equal(setup.turnstile, content.ezeekiel.turnstile);
   assert.ok(!("turnstile" in setup.lines), "it is not one of his lines");

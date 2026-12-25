@@ -3,13 +3,23 @@ import { test } from "node:test";
 
 // The page's side of Turnstile (site/scripts/ezeekiel/human.js), against a stand-in for Cloudflare's script. Each check
 // of the stand-in ends as the next item of `outcomes`: "ok" gives a token, anything else is that error code.
-const loads = []; // what happened to each try at loading the script: "load" or "error"
+const loads = []; // what happened to each try at loading the script: "load", "error", or "empty" (loaded, without Turnstile in it)
 globalThis.matchMedia = () => ({ matches: false });
 globalThis.document = {
   createElement: () => ({ remove() {} }),
-  head: { append: (script) => queueMicrotask(() => ((loads.shift() ?? "load") === "load" ? script.onload() : script.onerror())) },
+  head: {
+    append: (script) =>
+      queueMicrotask(() => {
+        const load = loads.shift() ?? "load";
+        if (load === "error") return script.onerror();
+        const { turnstile } = globalThis;
+        if (load === "empty") delete globalThis.turnstile;
+        script.onload();
+        globalThis.turnstile = turnstile;
+      }),
+  },
 };
-const { Door } = await import("../site/scripts/ezeekiel/human.js");
+const { Door, letTurnstileReload } = await import("../site/scripts/ezeekiel/human.js");
 
 function setUp(outcomes, { retryAfter = 1 } = {}) {
   const seen = { render: 0, reset: 0, execute: 0, options: null, sent: [] };
@@ -78,4 +88,40 @@ test("Cloudflare's script that didn't load is loaded again before it gives up", 
   await door.fetch("https://server.example/");
   assert.equal(loads.length, 0, "loaded twice");
   assert.equal(seen.sent[0]["x-ezeekiel-human"], "token-1");
+});
+
+test("a script that loaded without Turnstile in it is loaded again before it gives up", async () => {
+  loads.push("empty", "load");
+  const { door, seen } = setUp(["ok"]);
+  await door.fetch("https://server.example/");
+  assert.equal(loads.length, 0, "loaded twice");
+  assert.equal(seen.sent[0]["x-ezeekiel-human"], "token-1");
+});
+
+test("Turnstile may load its own script again from Cloudflare, and no other script gets in that way", () => {
+  const made = [];
+  letTurnstileReload({ createPolicy: (name, rules) => made.push({ name, rules }) });
+  assert.equal(made.length, 1);
+  const [{ name, rules }] = made;
+  assert.equal(name, "default", "Turnstile assigns a plain address, which only the default policy sees");
+  assert.deepEqual(Object.keys(rules), ["createScriptURL"], "HTML and code stay blocked");
+  for (const url of [
+    "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&_upgrade=true&_cb=1766650000000",
+    "https://challenges.cloudflare.com/turnstile/v0/g/17ee31ac63b7/api.js?_upgrade=true&_cb=1",
+  ])
+    assert.equal(rules.createScriptURL(url), url, url);
+  for (const url of [
+    "https://challenges.cloudflare.com.evil.example/turnstile/v0/api.js",
+    "https://challenges.cloudflare.com@evil.example/turnstile/v0/api.js",
+    "https://evil.example/turnstile/v0/api.js?https://challenges.cloudflare.com/turnstile/v0/api.js",
+    "http://challenges.cloudflare.com/turnstile/v0/api.js",
+    "https://challenges.cloudflare.com/turnstile/v0/../../evil/api.js",
+    "https://challenges.cloudflare.com/turnstile/v0/g/17ee31ac63b7/other.js",
+    "https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/orchestrate/chl_api/v1",
+    "scripts/ezeekiel/brain.js",
+    "data:text/javascript,alert(1)",
+    "javascript:alert(1)",
+  ])
+    assert.equal(rules.createScriptURL(url), null, url);
+  assert.doesNotThrow(() => letTurnstileReload(undefined), "a browser without Trusted Types needs nothing");
 });

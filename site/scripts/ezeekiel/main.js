@@ -6,7 +6,7 @@ import { Cloud } from "./cloud.js";
 import { Effects } from "./effects.js";
 import { anyEntrance, ENTRANCES } from "./entrances.js";
 import { Flight } from "./flight.js";
-import { Door, TURNSTILE_API } from "./human.js";
+import { Door, TURNSTILE_API, letTurnstileReload } from "./human.js";
 import { stepLine } from "./lines.js";
 import { Loudspeaker } from "./loudspeaker.js";
 import { Sounds } from "./sounds.js";
@@ -54,8 +54,10 @@ let comingIn = false;
 const detail = () => clamp(devicePixelRatio, 1.5, 2);
 const SCRIPT = new URL("robot.js", import.meta.url).href;
 const MODEL = new URL("../../assets/ezeekiel/ezeekiel.glb.gz", import.meta.url).href;
-// The page names only two scripts: the robot's, and Turnstile's once he first needs his server (human.js).
+// The page names only two scripts: the robot's, and Turnstile's once he first needs his server (human.js), which may load
+// its own script again when a browser kept an old copy.
 const policy = globalThis.trustedTypes?.createPolicy("ezeekiel", { createScriptURL: (url) => ([SCRIPT, TURNSTILE_API].includes(url) ? url : "") });
+if (turnstile) letTurnstileReload(globalThis.trustedTypes);
 const door = new Door({ sitekey: turnstile, policy, place: layer.querySelector(".human") });
 const send = (url, options) => door.fetch(url, options);
 

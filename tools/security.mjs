@@ -17,5 +17,6 @@ export const pagePolicy = ({ ezeekiel }) =>
     "base-uri 'none'",
     "form-action 'none'",
     "require-trusted-types-for 'script'",
-    `trusted-types ${ezeekiel?.server ? "ezeekiel" : "'none'"}`, // only main.js may name a script: its own, or Turnstile's
+    // only main.js may name a script: its own, or Turnstile's; "default" lets Turnstile load its own script again
+    `trusted-types ${ezeekiel?.server ? `ezeekiel${ezeekiel.turnstile ? " default" : ""}` : "'none'"}`,
   ].join("; ");
