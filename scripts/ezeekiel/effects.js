@@ -350,7 +350,7 @@ export class Effects {
   }
 
   #step = (now) => {
-    if (!this.#allowed()) return this.#stop(); // the visitor paused the motion: what is already in the air goes at once
+    if (!this.#allowed()) return this.#stop(); // the device asks for less motion: what is already in the air goes at once
     const seconds = Math.min(Math.max(now - this.#last, 0) / 1000, 0.05);
     this.#last = now;
     this.#fit();

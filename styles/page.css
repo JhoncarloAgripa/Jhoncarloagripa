@@ -157,33 +157,6 @@ body::before { position: fixed; z-index: -2; height: 100vh; }
 }
 .opening .water { height: 122%; } /* the light sinks past the edge, into the next section */
 
-/* The pause for what moves by itself (scripts/motion.js), just under the menu at the top of the page. */
-.motion {
-  position: absolute;
-  z-index: 1;
-  top: calc(2.75rem + 2 * clamp(0.5rem, 1.2vw, 1.25rem));
-  right: calc(var(--gutter) - 0.75rem); /* its words end under the last link of the menu */
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.75rem;
-  padding: 0 0.75rem 0 0.55rem;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(2 8 6 / 0.5);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.9375rem;
-  cursor: pointer;
-}
-.motion svg { width: 1.25rem; height: 1.25rem; }
-.motion path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-@media (hover: hover) { .motion:hover { background: rgb(2 8 6 / 0.8); } }
-@media (max-width: 22rem) { /* beside the first name there is room only for the picture */
-  .motion { justify-content: center; width: 2.75rem; padding: 0; }
-  .motion span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-
 /* A still picture of the same scene, for browsers without scripts or WebGL. */
 .still-water .standing::before, .still-water .shallows::after { content: ""; }
 @media (scripting: none) { .standing::before, .shallows::after { content: ""; } }
@@ -812,8 +785,6 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
    ---------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
-.still { scroll-behavior: auto; } /* the visitor paused the motion */
-.still *, .still *::before, .still *::after { transition: none !important; animation: none !important; }
 
 /* High contrast: no lights behind the words, and no soft greys. */
 @media (prefers-contrast: more), (forced-colors: active) {
