@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "description": "Ezeekiel, the assistant on the portfolio: his 3D body, the server he talks with, and the inbox with his chats.",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test \"*/*.test.mjs\"",
     "login": "wrangler login",

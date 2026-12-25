@@ -85,7 +85,7 @@ export async function send({
   const fetch = async (url, options = {}) => {
     const { host } = new URL(url);
     asked.push({ host, url: String(url), headers: new Headers(options.headers), body: options.body && JSON.parse(options.body) });
-    return ((host === "api.anthropic.com" && claude) || outside[host] || OUTSIDE[host])();
+    return ((host === "api.anthropic.com" && claude) || outside[host] || OUTSIDE[host])(String(url));
   };
   const response = await serve(seen, all, { records, later: (promise) => work.push(promise), fetch });
   return { response, asked, visitors, records, saved: async () => (await Promise.all(work), records.read(CHAT)) };

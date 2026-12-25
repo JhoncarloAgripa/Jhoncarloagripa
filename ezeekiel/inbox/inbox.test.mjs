@@ -7,7 +7,7 @@ import { PER_PAGE, Records } from "../records/records.js";
 import { Counter, MOST } from "../server/limits.js";
 import { storage } from "../server/storage.test-help.mjs";
 import { inbox } from "./inbox.js";
-import { startSession } from "./session.js";
+import { isSignedIn, startSession } from "./session.js";
 
 const HOME = "https://inbox.example.net";
 const PASSWORD = "correct horse battery";
@@ -155,4 +155,16 @@ test("deletes a chat with everything in it", async () => {
   assert.equal((await open(`/chat/${id(2)}/delete`, { cookie, records, method: "POST" })).response.status, 303);
   assert.equal((await open(`/chat/${id(2)}`, { cookie, records })).response.status, 404);
   assert.ok(!(await open("/?show=messages", { cookie, records })).text.includes("Eve"));
+});
+
+test("signing in works on Node 22 and 24 too, which can't write bytes as hex themselves", async () => {
+  const kept = [[Uint8Array.prototype, "toHex"], [Uint8Array, "fromHex"]].map(([owner, name]) => [owner, name, Object.getOwnPropertyDescriptor(owner, name)]);
+  for (const [owner, name] of kept) delete owner[name];
+  try {
+    const { value } = await startSession(PASSWORD, NOW);
+    assert.ok(await isSignedIn(value, PASSWORD, NOW));
+    assert.ok(!(await isSignedIn(value, "another long password", NOW)));
+  } finally {
+    for (const [owner, name, descriptor] of kept) if (descriptor) Object.defineProperty(owner, name, descriptor);
+  }
 });

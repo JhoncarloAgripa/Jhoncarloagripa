@@ -1,6 +1,8 @@
 // Every answer costs a little money and every message some of Jhoncarlo's time, so this decides who may still ask.
 // The inbox uses it too, so that nobody can go on guessing the password.
 
+import { toHex } from "./hex.js";
+
 export const MOST = {
   question: {
     perMinute: 8, // from one visitor
@@ -78,5 +80,5 @@ export class Counter {
 
 async function codeOf(visitor, salt) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt} ${visitor}`));
-  return new Uint8Array(bytes).toHex();
+  return toHex(bytes);
 }

@@ -1,6 +1,8 @@
 // The 6-digit code that proves an email address belongs to the visitor. Each message has a code of its own, in a small
 // store of its own at Cloudflare (Codes in worker.js), which is emptied when the code runs out.
 
+import { toHex } from "./hex.js";
+
 export const CODE_LASTS = 10 * 60_000; // the page Privacy and terms tells visitors this, and so does the email
 export const MOST_TRIES = 5;
 
@@ -41,5 +43,5 @@ export class Code {
 /** Only this print is stored. It fits the code and the message together, so neither can be changed afterwards. */
 async function printOf(salt, code, message) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt} ${code} ${message}`));
-  return new Uint8Array(bytes).toHex();
+  return toHex(bytes);
 }

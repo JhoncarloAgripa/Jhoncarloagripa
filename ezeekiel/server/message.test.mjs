@@ -44,6 +44,22 @@ test("an address that can't receive email is found out at once, and a slip of th
   for (const email of ["maria", "a@b.c, d@e.f", "Maria <a@b.c>", "", 4]) assert.equal((await check(email)).status, 400, email);
 });
 
+test("a place that names no mail server still receives email at its own address, as the rules of email say", async () => {
+  const book = (records) => (url) => Response.json(records[new URL(url).searchParams.get("type")] ?? { Status: 0 });
+  const check = async (records) => {
+    const { response, asked } = await send({ path: "/address", body: { email: "maria@small.example" }, outside: { "cloudflare-dns.com": book(records) } });
+    return { status: response.status, asked: asked.map(({ url }) => new URL(url).searchParams.get("type")) };
+  };
+  const ipv4 = { Status: 0, Answer: [{ type: 1, data: "192.0.2.10" }] };
+  const ipv6 = { Status: 0, Answer: [{ type: 28, data: "2001:db8::10" }] };
+  assert.deepEqual(await check({ A: ipv4 }), { status: 200, asked: ["MX", "A", "AAAA"] });
+  assert.equal((await check({ AAAA: ipv6 })).status, 200);
+  assert.equal((await check({})).status, 422, "no mail server and no address of its own");
+  // "0 ." says that a place receives no email at all, whatever addresses it has.
+  assert.equal((await check({ MX: { Status: 0, Answer: [{ type: 15, data: "0 ." }] }, A: ipv4 })).status, 422);
+  assert.deepEqual(await check({ MX: { Status: 0, Answer: [{ type: 15, data: "10 mail.small.example." }] } }), { status: 200, asked: ["MX"] });
+});
+
 test("the code goes to the visitor's address, and nothing is saved or passed on yet", async () => {
   const { response, asked, saved } = await askFor();
   assert.deepEqual([response.status, await response.json()], [200, { sent: true }]);
