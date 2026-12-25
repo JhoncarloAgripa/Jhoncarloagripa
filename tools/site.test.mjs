@@ -159,21 +159,27 @@ test("Ezeekiel keeps the ring's caption and arrows in view while he talks about 
   assert.equal(all(/<div class="orbit-(caption|controls)" data-tour-keep hidden>/g, page).join(), "caption,controls");
 });
 
-test("the tour stops the courses low enough for Ezeekiel's cloud above the ring, on screens with room for both", () => {
+test("the tour stops the courses low enough for Ezeekiel's cloud above the ring, as far as the screen has room", () => {
   const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
-  // The media queries that give the courses their own scroll-margin-top, as [query, rem].
-  const rules = [...css.matchAll(/@media ([^{]+) \{\s*\.orbit-ledger \{ scroll-margin-top: ([\d.]+)rem; \}\s*\}/g)].map(([, query, rem]) => [query, Number(rem)]);
-  const rem = 16;
+  // The media queries that give the courses their own scroll-margin-top, as [query, value].
+  const rules = [...css.matchAll(/@media ([^{]+) \{\s*\.orbit-ledger \{ scroll-margin-top: ([^;]+); \}\s*\}/g)].map(([, query, value]) => [query, value]);
   const holds = (query, [width, height]) => query.split(",").some((either) => [...either.matchAll(/\((min|max)-(width|height): ([\d.]+)rem\)/g)]
-    .every(([, end, side, value]) => { const size = side === "width" ? width : height; return end === "min" ? size >= value * rem : size <= value * rem; }));
-  const room = (screen) => rules.filter(([query]) => holds(query, screen)).reduce((most, [, margin]) => Math.max(most, margin), 0);
+    .every(([, end, side, value]) => { const size = side === "width" ? width : height; return end === "min" ? size >= value * 16 : size <= value * 16; }));
+  // A value in pixels on a screen this high: rem, viewport heights and clamp().
+  const px = (value, [, height]) => Function("clamp", `return ${value.replace(/([\d.]+)rem/g, "($1 * 16)").replace(/([\d.]+)s?vh/g, `($1 * ${height} / 100)`)}`)(
+    (low, wanted, high) => Math.max(low, Math.min(wanted, high)));
+  const lower = (screen) => rules.filter(([query]) => holds(query, screen)).reduce((most, [, value]) => Math.max(most, px(value, screen)), 0);
   // Measured in a browser: on these the cloud stands over the ring and lands on the badge in front unless it stops lower.
   for (const screen of [[320, 568], [375, 667], [390, 844], [412, 915], [800, 1000], [1024, 768], [1100, 800]])
-    assert.ok(room(screen) >= 10, `at ${screen.join("x")} the courses stop ${room(screen)}rem lower; the cloud needs about 10rem`);
-  // Too short for the cloud above and the badge below it (stopping lower would push the badge off the screen),
-  // or wide enough for the cloud to stand beside the ring.
-  for (const screen of [[667, 375], [844, 390], [1024, 600], [1200, 800], [1280, 900], [1920, 1080]])
-    assert.equal(room(screen), 0, `at ${screen.join("x")} the courses should stop where every other part does`);
+    assert.ok(lower(screen) >= 160, `at ${screen.join("x")} the courses stop ${lower(screen)}px lower; the cloud needs about 10rem`);
+  // At 1024x600 the cloud reaches 422px down. The badge begins 265px below the top of the courses, which stand 88px
+  // below the top of the screen plus what they stop lower, and is 133px high: it must begin below the cloud and end on the screen.
+  const short = lower([1024, 600]);
+  assert.ok(88 + short + 265 >= 422, `at 1024x600 the badge begins at ${88 + short + 265}px, under the cloud that ends at 422px`);
+  assert.ok(88 + short + 265 + 133 <= 600, `at 1024x600 the badge ends at ${88 + short + 398}px, past the bottom of the screen`);
+  // Too short for the cloud above and the badge below it, or wide enough for the cloud to stand beside the ring.
+  for (const screen of [[667, 375], [844, 390], [1200, 800], [1280, 900], [1920, 1080]])
+    assert.equal(lower(screen), 0, `at ${screen.join("x")} the courses should stop where every other part does`);
 });
 
 test("the ring turns with a script of the site's own", () => {
