@@ -378,10 +378,9 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 @media (max-width: 43rem) { .orbit-progress { display: none; } } /* on a phone the count says it */
 /* Below about 72rem Ezeekiel's cloud has no room beside the ring, so it stands above it while he tells about the courses:
    his tour stops them lower (roomAbove in scripts/ezeekiel/main.js), and the badge in front, its caption and the arrows
-   stay clear of it. On a phone that is tall enough for the cloud above and the badge below (a phone's badge is smaller);
-   on a wider screen as far as the badge still ends on the screen: 10rem from 41rem high, less on a shorter one (where
-   the cloud is shorter too, at most 0.6 of the screen), and none below 31rem. */
-@media (max-width: 43rem) and (min-height: 35rem) { .orbit-ledger { scroll-margin-top: 10rem; } }
+   stay clear of it. As far as the badge still ends on the screen: 10rem on a tall screen, less on a shorter one (where
+   the cloud is shorter too, at most 0.6 of the screen), and none on the shortest. A phone's badge is smaller. */
+@media (max-width: 43rem) { .orbit-ledger { scroll-margin-top: clamp(0rem, 100svh - 29rem, 10rem); } }
 @media (min-width: 43.01rem) and (max-width: 72rem) { .orbit-ledger { scroll-margin-top: clamp(0rem, 100svh - 31rem, 10rem); } }
 
 /* Tablets: what kind on the left, and each date above its title. */

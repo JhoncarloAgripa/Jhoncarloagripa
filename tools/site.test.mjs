@@ -170,13 +170,18 @@ test("the tour stops the courses low enough for Ezeekiel's cloud above the ring,
     (low, wanted, high) => Math.max(low, Math.min(wanted, high)));
   const lower = (screen) => rules.filter(([query]) => holds(query, screen)).reduce((most, [, value]) => Math.max(most, px(value, screen)), 0);
   // Measured in a browser: on these the cloud stands over the ring and lands on the badge in front unless it stops lower.
-  for (const screen of [[320, 568], [375, 667], [390, 844], [412, 915], [800, 1000], [1024, 768], [1100, 800]])
+  for (const screen of [[375, 667], [390, 844], [412, 915], [800, 1000], [1024, 768], [1100, 800]])
     assert.ok(lower(screen) >= 160, `at ${screen.join("x")} the courses stop ${lower(screen)}px lower; the cloud needs about 10rem`);
   // At 1024x600 the cloud reaches 422px down. The badge begins 265px below the top of the courses, which stand 88px
   // below the top of the screen plus what they stop lower, and is 133px high: it must begin below the cloud and end on the screen.
   const short = lower([1024, 600]);
   assert.ok(88 + short + 265 >= 422, `at 1024x600 the badge begins at ${88 + short + 265}px, under the cloud that ends at 422px`);
   assert.ok(88 + short + 265 + 133 <= 600, `at 1024x600 the badge ends at ${88 + short + 398}px, past the bottom of the screen`);
+  // At 320x568 the cloud reaches 396px down, and the badge (larger than half the ring there) begins 228px below the top
+  // of the courses and is 105px high.
+  const small = lower([320, 568]);
+  assert.ok(88 + small + 228 >= 396, `at 320x568 the badge begins at ${88 + small + 228}px, under the cloud that ends at 396px`);
+  assert.ok(88 + small + 228 + 105 <= 568, `at 320x568 the badge ends at ${88 + small + 333}px, past the bottom of the screen`);
   // Too short for the cloud above and the badge below it, or wide enough for the cloud to stand beside the ring.
   for (const screen of [[667, 375], [844, 390], [1200, 800], [1280, 900], [1920, 1080]])
     assert.equal(lower(screen), 0, `at ${screen.join("x")} the courses should stop where every other part does`);
