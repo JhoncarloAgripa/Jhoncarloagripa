@@ -10,6 +10,7 @@ export const WORDS = {
       day: "I have answered all the questions I can for today. You may still leave Jhoncarlo a message.",
       offline: "I am unable to connect to the internet. Please check your connection, then ask again.",
       other: "I am unable to answer at the moment. Please try again shortly, or leave Jhoncarlo a message.",
+      human: "I was unable to confirm that a person is asking, so I cannot answer just yet. Please try again in a moment.",
       broken: " … My apologies, my answer was interrupted. Could you please ask again?",
     },
     notSent: {
@@ -17,6 +18,7 @@ export const WORDS = {
       day: "I am unable to pass on any more messages today. Please write to him directly:",
       offline: "I am unable to connect to the internet, so your message has not been sent yet. Please check your connection, then try again.",
       other: "Something went wrong, and your message has not been sent yet. Please try again, or write to him directly:",
+      human: "I was unable to confirm that a person is sending this, so your message has not been sent yet. Please try again, or write to him directly:",
     },
     buttons: {
       cv: "Download CV",
@@ -75,6 +77,7 @@ export const WORDS = {
       day: "Nasagot ko na po ang lahat ng tanong na kaya ko ngayong araw. Maaari pa rin po kayong mag-iwan ng mensahe kay Jhoncarlo.",
       offline: "Hindi po ako makakonekta sa internet. Pakisuri po ang inyong koneksyon, saka magtanong muli.",
       other: "Hindi po ako makasagot sa ngayon. Pakisubukan pong muli mamaya, o mag-iwan ng mensahe kay Jhoncarlo.",
+      human: "Hindi ko po matiyak na tao ang nagtatanong, kaya hindi pa po ako makasagot. Pakisubukan pong muli maya-maya.",
       broken: " … Paumanhin po, naputol ang aking sagot. Maaari po bang itanong ninyo itong muli?",
     },
     notSent: {
@@ -82,6 +85,7 @@ export const WORDS = {
       day: "Hindi na po ako makapagpapadala ng mensahe ngayong araw. Pakisulatan na lang po siya nang direkta:",
       offline: "Hindi po ako makakonekta sa internet, kaya hindi pa naipapadala ang inyong mensahe. Pakisuri po ang inyong koneksyon, saka subukang muli.",
       other: "May nangyaring mali, at hindi pa naipapadala ang inyong mensahe. Pakisubukan pong muli, o sulatan siya nang direkta:",
+      human: "Hindi ko po matiyak na tao ang nagpapadala nito, kaya hindi pa naipapadala ang inyong mensahe. Pakisubukan pong muli, o sulatan siya nang direkta:",
     },
     buttons: {
       cv: "I-download ang CV",

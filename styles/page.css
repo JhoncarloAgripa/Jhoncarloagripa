@@ -666,6 +666,9 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 @keyframes ponder { from { clip-path: inset(0 66% 0 0); } to { clip-path: inset(0); } }
 
 .cloud-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+/* Turnstile's box (scripts/ezeekiel/human.js). It works out of sight, and shows only when it needs the visitor to tick it. */
+.human:not(.asking) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
+.human.asking { display: flex; justify-content: center; margin-top: 0.9rem; }
 .cloud-buttons:empty { display: none; }
 .speaking .cloud-buttons { visibility: hidden; }
 .cloud-buttons > * {

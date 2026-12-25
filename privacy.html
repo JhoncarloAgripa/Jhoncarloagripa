@@ -47,7 +47,7 @@
       </div>
       <div class="ledger">
         <h3>Preventing misuse</h3>
-        <p>Ezeekiel’s server counts how often each visitor asks, listens and writes, and how many codes go to each email address. With a newer (IPv6) internet address, all the addresses of one home or office count as one visitor. The server uses scrambled codes of these addresses that change every day, and doesn’t save the addresses themselves.</p>
+        <p>Ezeekiel’s server counts how often each visitor asks, listens and writes, and how many codes go to each email address. With a newer (IPv6) internet address, all the addresses of one home or office count as one visitor. The server uses scrambled codes of these addresses that change every day, and doesn’t save the addresses themselves. The first time you ask Ezeekiel something, Cloudflare Turnstile checks in the background that a person is asking, and shows a box to tick only when it can’t tell. For that it reads your internet address, your browser’s name and version and how it connects; Cloudflare also uses these to improve its bot checks, and says Turnstile sets no cookies. After that, the server lets the page ask for half an hour before it checks again.</p>
       </div>
       <div class="ledger">
         <h3>Your rights</h3>

@@ -6,6 +6,7 @@ import { Cloud } from "./cloud.js";
 import { Effects } from "./effects.js";
 import { anyEntrance, ENTRANCES } from "./entrances.js";
 import { Flight } from "./flight.js";
+import { Door, TURNSTILE_API } from "./human.js";
 import { stepLine } from "./lines.js";
 import { Loudspeaker } from "./loudspeaker.js";
 import { Sounds } from "./sounds.js";
@@ -23,7 +24,7 @@ const EDGE = 16; // room around the cloud and the field
 
 const root = document.documentElement;
 const layer = document.getElementById("ezeekiel");
-const { server, contact, lines, recorded } = JSON.parse(layer.dataset.setup); // written by tools/page.mjs
+const { server, turnstile, contact, lines, recorded } = JSON.parse(layer.dataset.setup); // written by tools/page.mjs
 const body = layer.querySelector(".body");
 const button = layer.querySelector(".body button");
 const form = layer.querySelector("form");
@@ -53,10 +54,13 @@ let comingIn = false;
 const detail = () => clamp(devicePixelRatio, 1.5, 2);
 const SCRIPT = new URL("robot.js", import.meta.url).href;
 const MODEL = new URL("../../assets/ezeekiel/ezeekiel.glb.gz", import.meta.url).href;
+// The page names only two scripts: the robot's, and Turnstile's once he first needs his server (human.js).
+const policy = globalThis.trustedTypes?.createPolicy("ezeekiel", { createScriptURL: (url) => ([SCRIPT, TURNSTILE_API].includes(url) ? url : "") });
+const door = new Door({ sitekey: turnstile, policy, place: layer.querySelector(".human") });
+const send = (url, options) => door.fetch(url, options);
 
 /** The moving Ezeekiel in a worker, where drawing him can't slow the page down. `changed` hears "awake" or "gone". */
 function robotInWorker(canvas, changed) {
-  const policy = globalThis.trustedTypes?.createPolicy("ezeekiel", { createScriptURL: (url) => (url === SCRIPT ? url : "") });
   const worker = new Worker(policy?.createScriptURL(SCRIPT) ?? SCRIPT, { type: "module" });
   worker.onmessage = ({ data }) => changed(data);
   worker.onerror = () => changed("gone");
@@ -133,7 +137,7 @@ const look = () => {
 const effects = new Effects(document.querySelectorAll(".sparks"), () => !calm.matches, () => ({ ...flight.at, size: size * near }));
 const speaker = new Loudspeaker(canBeHeard);
 const sounds = new Sounds(speaker);
-const voice = new Voice(server, (words) => robot.tell("say", words), speaker, { folder: new URL("../../assets/ezeekiel/voice/", import.meta.url), names: recorded });
+const voice = new Voice(server, (words) => robot.tell("say", words), speaker, { folder: new URL("../../assets/ezeekiel/voice/", import.meta.url), names: recorded }, send);
 
 const flight = new Flight(layer, ({ x, y }, speed) => {
   robot.tell("fly", speed.x, speed.y);
@@ -429,6 +433,7 @@ const talk = new Talk({
   lines,
   contact,
   server,
+  send,
   move: {
     feel,
     show: (moment) => MOMENTS[moment](),

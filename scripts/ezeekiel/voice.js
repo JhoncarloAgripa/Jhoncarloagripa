@@ -58,6 +58,7 @@ export function recordingOf(piece) {
 
 export class Voice {
   #server;
+  #send;
   #speaks;
   #speaker;
   #silent = true; // for all of what he is saying now, so he never begins in the middle of it
@@ -78,8 +79,9 @@ export class Voice {
   on = false;
 
   /** `speaks` hears every word as it is spoken. `recordings` are on the site: the folder, and the names in it. */
-  constructor(server, speaks, speaker, recordings = { folder: "", names: [] }) {
+  constructor(server, speaks, speaker, recordings = { folder: "", names: [] }, send = (url, options) => fetch(url, options)) {
     this.#server = server;
+    this.#send = send; // fetch, through the door that shows the server a person is asking (human.js)
     this.#speaks = speaks;
     this.#speaker = speaker;
     this.#folder = recordings.folder;
@@ -223,7 +225,7 @@ export class Voice {
   async #fetch(words, signal) {
     if (this.#missing) return null;
     try {
-      const response = await fetch(new URL("voice", this.#server), {
+      const response = await this.#send(new URL("voice", this.#server), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ words }),
@@ -231,7 +233,7 @@ export class Voice {
       });
       if (response.ok) return await this.#speaker.context.decodeAudioData(await response.arrayBuffer());
       const { reason } = await response.json().catch(() => ({}));
-      if (reason === "minute") this.#missing ||= "answer"; // too much at once: the next answer can have it again
+      if (reason === "minute" || reason === "human") this.#missing ||= "answer"; // the next answer can have it again
       else this.#missing = "visit"; // used up for today
     } catch {
       if (!signal.aborted) this.#missing ||= "answer"; // too slow, or offline for a moment
