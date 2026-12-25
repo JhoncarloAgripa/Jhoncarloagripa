@@ -8,7 +8,22 @@ const HUMAN = "X-Ezeekiel-Human"; // a token from Turnstile, which works once
 const PASS = "X-Ezeekiel-Pass";
 const ACTION = "ezeekiel"; // the server takes no token made for anything else
 
-const notShown = () => Object.assign(new Error("Turnstile could not check the visitor"), { reason: "human" });
+const TRIES = 3; // checks before it gives up; it waits RETRY_AFTER between the first and second, twice that next
+const RETRY_AFTER = 2000;
+// Errors that no new try can fix, from Cloudflare's list: a wrong or disabled site key, a domain the widget isn't for, or
+// the visitor's clock. Everything else (a failed or timed out check, a frame that didn't load) is worth another try.
+const FOR_GOOD = /^(1101\d\d|110200|200100|4000\d\d)$/;
+
+/** `again` says whether another try could work. */
+const notShown = (again = true, code = "") =>
+  Object.assign(new Error(`Turnstile could not check the visitor${code ? ` (${code})` : ""}`), { reason: "human", again, code });
+const pause = (time, signal) =>
+  new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
+    const done = () => { clearTimeout(timer); reject(signal.reason); };
+    const timer = setTimeout(() => { signal?.removeEventListener("abort", done); resolve(); }, time);
+    signal?.addEventListener("abort", done, { once: true });
+  });
 
 /** Says whether the server turned a request away because it couldn't tell that a person sent it. */
 const refusedAsRobot = async (response) =>
@@ -23,12 +38,14 @@ export class Door {
   #loading = null;
   #widget = null;
   #waiting = null;
+  #retryAfter;
 
   /** `place` is where Turnstile's box shows, if it has to; `policy` lets its script in (Trusted Types). */
-  constructor({ sitekey, policy, place }) {
+  constructor({ sitekey, policy, place, retryAfter = RETRY_AFTER }) {
     this.#sitekey = sitekey;
     this.#policy = policy;
     this.#place = place;
+    this.#retryAfter = retryAfter;
   }
 
   /** Like fetch, with the pass, or with a token from Turnstile to get one. A pass that ran out gets one more try. */
@@ -62,7 +79,20 @@ export class Door {
     return response;
   }
 
+  /** A token, after up to TRIES checks. Turnstile doesn't retry by itself, so a token never comes after the page gave up. */
   async #token(signal) {
+    for (let tried = 1; ; tried++) {
+      try {
+        return await this.#check(signal);
+      } catch (error) {
+        if (signal?.aborted || error.reason !== "human" || !error.again || tried === TRIES) throw error;
+        await pause(this.#retryAfter * tried, signal); // Stop ends the wait too
+      }
+    }
+  }
+
+  /** One check: loads Turnstile's script if it isn't there yet, and asks it for a token. */
+  async #check(signal) {
     const turnstile = await this.#load();
     signal?.throwIfAborted();
     const { promise, resolve, reject } = Promise.withResolvers();
@@ -78,14 +108,15 @@ export class Door {
           appearance: "interaction-only",
           theme: "light",
           size: matchMedia("(max-width: 24rem)").matches ? "compact" : "normal",
+          retry: "never", // #token tries again, with reset()
           "refresh-expired": "manual",
           callback: (token) => this.#waiting?.resolve(token),
-          "error-callback": () => {
-            this.#waiting?.reject(notShown());
+          "error-callback": (code) => {
+            this.#waiting?.reject(notShown(!FOR_GOOD.test(String(code)), String(code)));
             return true; // handled here
           },
-          "timeout-callback": () => this.#waiting?.reject(notShown()), // the box was shown, and nobody ticked it
-          "unsupported-callback": () => this.#waiting?.reject(notShown()),
+          "timeout-callback": () => this.#waiting?.reject(notShown(false, "timeout")), // the box was shown, and nobody ticked it
+          "unsupported-callback": () => this.#waiting?.reject(notShown(false, "unsupported")),
           "before-interactive-callback": () => this.#place.classList.add("asking"),
           "after-interactive-callback": () => this.#place.classList.remove("asking"),
         });
@@ -104,11 +135,11 @@ export class Door {
       const script = document.createElement("script");
       script.src = this.#policy?.createScriptURL(TURNSTILE_API) ?? TURNSTILE_API;
       script.async = true;
-      script.onload = () => (globalThis.turnstile ? resolve(globalThis.turnstile) : reject(notShown()));
+      script.onload = () => (globalThis.turnstile ? resolve(globalThis.turnstile) : reject(notShown(false, "no turnstile")));
       script.onerror = () => {
-        this.#loading = null; // another try can load it once the visitor is online again
+        this.#loading = null; // the next try loads it again: the connection may only have dropped for a moment
         script.remove();
-        reject(notShown());
+        reject(notShown(true, "not loaded"));
       };
       document.head.append(script);
     });
