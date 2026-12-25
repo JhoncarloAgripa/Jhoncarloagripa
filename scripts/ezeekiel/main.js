@@ -110,7 +110,7 @@ function wakeRobot() {
 function measureView() {
   const { width, height, offsetTop } = window.visualViewport ?? { width: innerWidth, height: innerHeight, offsetTop: 0 };
   view = { width: Math.min(width, root.clientWidth), height, top: offsetTop };
-  const closer = mode === "chat" && view.height > 600 ? 1.38 : 1; // in a chat his face should be easy to read
+  const closer = mode === "chat" && view.height > 700 ? 1.38 : 1; // in a chat his face should be easy to read, where his answer has room
   const fitting = Math.round(clamp(84 + view.width * 0.075, 112, 200) * (view.height < 460 ? 0.85 : 1) * closer);
   if (fitting === size) return;
   if (size && !calm.matches) body.animate({ scale: [size / fitting, 1] }, { duration: 700, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
@@ -146,6 +146,8 @@ const spots = new Spots(document.querySelector("main"), document.querySelector("
 const cloud = new Cloud(layer.querySelector(".cloud"), {
   status: layer.querySelector("[role=status]"),
   email: contact.email,
+  // The places the page links to: an address of one of them in his words becomes a link too.
+  places: new Set([location.hostname, ...Array.from(document.querySelectorAll("a[href^='https://']"), ({ hostname }) => hostname.replace(/^www\./, ""))]),
   calm: () => calm.matches,
   voice,
   spoke: (words) => voice.speaking || robot.tell("say", words), // while his voice speaks, it moves his mouth
@@ -170,11 +172,20 @@ const corner = () => ({ x: view.width - size * 0.3, y: view.top + view.height - 
 /** Beside whoever is reading: a free place near the edge. With less motion he stays there until something is in his way. */
 const restingPlace = (near = corner()) => spots.find({ view, size, near, luck: calm.matches ? 0 : undefined });
 
+/** What his greeting leaves in view: the name, which is the first thing a visitor should read. Its letters, not its box. */
+const nameInSight = () => {
+  const letters = document.createRange();
+  letters.selectNodeContents(document.querySelector("h1"));
+  const { left, right, top, bottom } = letters.getBoundingClientRect(); // a plain box: a DOMRect's sides don't spread
+  return { clear: { left, right, top, bottom } };
+};
+
 /** Speaking he needs more room: for the cloud above him and, in a chat, for the field below him. */
 function speakingPlace() {
   if (mode !== "chat") {
     const near = { x: view.width * 0.8, y: view.top + view.height * 0.6 };
-    return spots.find({ view, size, near, cloud: cloud.size, edge: 0, ...(mode === "tour" ? sightOf(showing) : {}) });
+    const keep = { tour: () => sightOf(showing), greeting: nameInSight }[mode]?.() ?? {};
+    return spots.find({ view, size, near, cloud: cloud.size, edge: 0, ...keep });
   }
   const width = form.offsetWidth || cloud.size.width;
   const middle = view.width < 700 ? view.width / 2 : view.width - Math.max(EDGE * 2, view.width * 0.03) - width / 2;

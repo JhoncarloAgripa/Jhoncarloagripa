@@ -8,6 +8,31 @@
 const MOST_TURNS = 13;
 const MOST_REPLY = 2_000;
 const MESSAGE_START = "I will gladly pass your message on to Jhoncarlo. May I have your name, please?";
+const STEPS = ["name", "email", "words"]; // what a message needs, in the order he asks for it
+
+// A visitor may write a whole message as a question: "I'm Ana, ana@example.com. Please tell him …". Then he asks only
+// for what is missing. "My name is" names somebody for sure; "I'm" only together with an email address, as "I'm
+// looking for …" is more common. A name is up to four words that begin with a capital.
+const NAMING = /\b(?:my name is|my name['’]s|ako si|name\s*:)\s+/giu;
+const NAMING_TOO = /\b(?:i am|i['’]m|this is)\s+/giu;
+const NAME = /^\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*){0,3}/u;
+const EMAIL = /[^\s<>"“”(),;:@]+@[^\s<>"“”(),;:@]+\.[a-z]{2,}/i;
+
+/** The name, email address and message in a visitor's words, as far as they are there. */
+export function detailsIn(text) {
+  const found = {};
+  const [email] = EMAIL.exec(text) ?? [];
+  if (email && email.length <= 254) found.email = email;
+  for (const naming of found.email ? [NAMING, NAMING_TOO] : [NAMING]) {
+    for (const { 0: lead, index } of text.matchAll(naming)) {
+      const [name] = NAME.exec(text.slice(index + lead.length)) ?? [];
+      if (name && name.length <= 100) found.name ??= name;
+    }
+  }
+  // Words written together with an address are the message, unless the address is nearly all there is.
+  if (found.email && text.length - found.email.length >= 20 && text.length <= 3000) found.words = text;
+  return found;
+}
 
 const PROBLEMS = {
   minute: "I am receiving many questions at once. Please wait a minute, then ask again.",
@@ -40,6 +65,8 @@ export class Talk {
   #step = "question";
   #draft = { id: "", name: "", email: "", words: "" };
   #complete = false; // whether the visitor has seen the whole message, so only what is wrong is asked for again
+  #given = new Set(); // the steps the visitor's own words have answered already (detailsIn)
+  #count; // how many characters are in the field, shown near the most it takes
   #started = false;
 
   constructor({ cloud, form, lines, contact, server, move }) {
@@ -58,8 +85,12 @@ export class Talk {
       this.#answering.abort(); // "Stop": also what he was saying
       this.#cloud.hush();
     });
+    this.#count = form.querySelector(".count");
     this.#area.addEventListener("input", () => this.#grow());
-    form.addEventListener("input", () => this.#answering || this.#move.show("typing"));
+    form.addEventListener("input", () => {
+      this.#counted();
+      if (!this.#answering) this.#move.show("typing");
+    });
   }
 
   /** The buttons that Claude can offer (ezeekiel/server/tools.js), and what each one does. */
@@ -77,11 +108,17 @@ export class Talk {
     return names.filter((name) => Object.hasOwn(this.#choices, name)).map((name) => this.#choices[name]());
   }
 
+  /** Small print for the first thing he says: that the chat is saved, and where to read more. */
+  #privacy() {
+    return [`${this.#lines.privacy} `, { text: "Privacy and terms", href: this.#contact.privacy }];
+  }
+
   /** Opens the conversation, or goes on where it was. `opening` is what he says first, if not the usual welcome. */
   open(opening = this.#lines.opening) {
     if (this.#started) return;
     this.#started = true;
     this.#cloud.say(opening, {
+      note: this.#privacy(),
       buttons: [...this.#lines.questions.map((question) => ({ label: question, act: () => this.#ask(question) })), ...this.#offer("message")],
     });
     this.#take("question");
@@ -134,8 +171,23 @@ export class Talk {
     field.inputMode = settings.inputMode ?? "text";
     this.#button.textContent = settings.button;
     this.#grow();
+    this.#counted();
     this.#move.changed();
     if (hadFocus) field.focus({ preventScroll: true });
+  }
+
+  /** Near the most a field takes, it shows how many characters are in it, so nothing is cut off without a word. */
+  #counted() {
+    const field = this.#area.hidden ? this.#field : this.#area;
+    const { length } = field.value;
+    const most = field.maxLength;
+    const near = most >= 100 && length >= most * 0.8;
+    if (near !== !this.#count.hidden) {
+      this.#count.hidden = !near;
+      this.#move.changed();
+    }
+    this.#count.textContent = `${length} / ${most}`;
+    this.#count.classList.toggle("full", length >= most);
   }
 
   #grow() {
@@ -190,13 +242,20 @@ export class Talk {
           this.#cloud.add("Very well. I have stopped that answer.");
           this.#move.feel("idle");
         }
-      } else if (said) {
-        this.#cloud.add(PROBLEMS.broken);
       } else {
-        const reason = navigator.onLine ? error.reason : "offline";
-        this.#cloud.add(PROBLEMS[Object.hasOwn(PROBLEMS, reason) ? reason : "other"]);
-        buttons = reason === "minute" ? [] : this.#offer("cv", "message");
-        this.#move.show({ minute: "unclear", day: "pity", offline: "pity" }[reason] ?? "sorry");
+        // The question waits in the field and behind "Try again", so nobody has to type it again.
+        const again = { label: "Try again", act: () => this.#ask(question) };
+        if (this.#step === "question" && !this.#field.value) this.#field.value = question;
+        if (said) {
+          this.#cloud.add(PROBLEMS.broken);
+          buttons = [again];
+        } else {
+          const reason = navigator.onLine ? error.reason : "offline";
+          this.#cloud.add(PROBLEMS[Object.hasOwn(PROBLEMS, reason) ? reason : "other"]);
+          buttons = reason === "day" ? this.#offer("cv", "message") : [again, ...(reason === "minute" ? [] : this.#offer("message"))];
+          this.#move.show({ minute: "unclear", day: "pity", offline: "pity" }[reason] ?? "sorry");
+        }
+        this.#counted();
       }
     }
     if (said || message) this.#turns.push(question, said.trim().slice(0, MOST_REPLY).toWellFormed() || MESSAGE_START);
@@ -206,22 +265,45 @@ export class Talk {
     if (this.#answering !== answer) return; // something else has begun meanwhile
     this.#answering = null;
     if (this.#step === "question") this.#button.textContent = this.#FIELDS.question.button;
-    if (message) return this.#startMessage();
+    if (message) return this.#startMessage(detailsIn(question));
     if (said) this.#move.feel(feeling, { lasts: 4 });
   }
 
   // ---------- A message for Jhoncarlo ----------
 
-  #startMessage() {
+  /** `found` is what the visitor wrote already (detailsIn): it is not asked for again, but shown before it is sent. */
+  async #startMessage(found = {}) {
     this.#answering?.abort();
     this.#answering = null;
     this.#draft.id ||= crypto.randomUUID();
-    this.#askFor("name", MESSAGE_START);
+    this.#given = new Set(STEPS.filter((step) => found[step]));
+    for (const step of this.#given) this.#draft[step] = found[step];
+    this.#complete = false;
+    if (this.#given.has("email")) { // an address that can't receive email is found out at once
+      this.#take("checking");
+      const { reason, instead } = await this.#tell("address", { email: found.email });
+      if (this.#step !== "checking") return; // the visitor has changed their mind meanwhile
+      if (reason === "address") return this.#refused(reason, instead);
+    }
+    this.#askNext(null, { note: this.#privacy() });
   }
 
-  #askFor(step, words, buttons = [{ label: "Cancel", act: () => this.#giveUp() }], { wrong = false } = {}) {
+  /** Asks for the next detail after `step` that the visitor hasn't given yet, or shows the whole message. */
+  #askNext(step, { note } = {}) {
+    const next = STEPS.slice(STEPS.indexOf(step) + 1).find((later) => !this.#given.has(later));
+    if (!next) return this.#check({ note });
+    const { name } = this.#draft;
+    const words = {
+      name: MESSAGE_START,
+      email: `${step === "name" || this.#given.has("name") ? `Thank you, ${name}. ` : ""}At which email address may Jhoncarlo reply to you?`,
+      words: "Thank you. What message would you like me to pass on to him?",
+    }[next];
+    this.#askFor(next, words, undefined, { note });
+  }
+
+  #askFor(step, words, buttons = [{ label: "Cancel", act: () => this.#giveUp() }], { wrong = false, note } = {}) {
     this.#move.feel("idle");
-    this.#cloud.say(words, { buttons });
+    this.#cloud.say(words, { buttons, note });
     this.#take(step);
     this.#invite();
     if (wrong) (this.#area.hidden ? this.#field : this.#area).setAttribute("aria-invalid", "true");
@@ -246,6 +328,7 @@ export class Talk {
     }
     const step = this.#step;
     this.#draft[step] = value;
+    this.#given.delete(step);
     if (step === "name") this.#complete = false; // from the beginning
     if (step === "email") { // an address that can't receive email is found out at once
       this.#take("checking");
@@ -254,22 +337,23 @@ export class Talk {
       if (reason === "address") return this.#refused(reason, instead);
       if (this.#complete) return this.#check();
     }
-    if (step === "name") this.#askFor("email", `Thank you, ${value}. At which email address may Jhoncarlo reply to you?`);
-    else if (step === "email") this.#askFor("words", "Thank you. What message would you like me to pass on to him?");
-    else this.#check();
+    this.#askNext(step);
   }
 
   /** Shows everything once more. Nothing is sent before the visitor presses "Send". */
-  #check() {
+  #check({ note } = {}) {
     const { name, email, words } = this.#draft;
     this.#complete = true;
     this.#take("check");
     this.#cloud.say("This is what I will send to Jhoncarlo. Is everything correct?", {
-      note: "I will email you a short code first, to confirm that the address is yours.",
+      note: ["I will email you a short code first, to confirm that the address is yours.", ...(note ? [" ", ...note] : [])],
       details: [["Name", name], ["Email", email], ["Message", words]],
       buttons: [
         { label: "Send", act: () => this.#sendCode() },
-        { label: "Make changes", act: () => this.#askFor("name", "Certainly. Let us go through it again. May I have your name?") },
+        { label: "Make changes", act: () => {
+          this.#given.clear(); // every step, with what was written in it
+          this.#askFor("name", "Certainly. Let us go through it again. May I have your name?");
+        } },
         { label: "Cancel", act: () => this.#giveUp() },
       ],
     });

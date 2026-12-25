@@ -21,7 +21,8 @@
     // light shines down the page from there.
     const menu = document.querySelector(".site-header nav");
     const placeLight = () => {
-      const link = menu.querySelector("[aria-current]");
+      // While one section takes over from another, two links can be marked for a moment.
+      const link = root.dataset.reading && menu.querySelector(`a[href="#${root.dataset.reading}"]`);
       if (!link) return;
       const { left, width } = link.getBoundingClientRect();
       root.style.setProperty("--reading-x", `${left + width / 2}px`);
