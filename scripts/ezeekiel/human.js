@@ -4,6 +4,7 @@
 // visitor who never asks him anything never loads it.
 
 export const TURNSTILE_API = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const TURNSTILE_SCRIPT = /^\/turnstile\/v0\/(g\/\w+\/)?api\.js$/; // its own script, on its own server, as it names it when it loads it again
 const HUMAN = "X-Ezeekiel-Human"; // a token from Turnstile, which works once
 const PASS = "X-Ezeekiel-Pass";
 const ACTION = "ezeekiel"; // the server takes no token made for anything else
@@ -24,6 +25,23 @@ const pause = (time, signal) =>
     const timer = setTimeout(() => { signal?.removeEventListener("abort", done); resolve(); }, time);
     signal?.addEventListener("abort", done, { once: true });
   });
+
+/**
+ * When the copy of Turnstile's script that a browser kept is out of date, Turnstile loads it again from Cloudflare
+ * by a plain address. The page lets in no script by a plain address (Trusted Types), so without this the check would
+ * never start. Only the policy named "default" sees such an address; this one lets in Turnstile's script and nothing else.
+ */
+export function letTurnstileReload(trustedTypes) {
+  const fromTurnstile = (url) => {
+    try {
+      const { origin, pathname } = new URL(url);
+      return origin === new URL(TURNSTILE_API).origin && TURNSTILE_SCRIPT.test(pathname);
+    } catch {
+      return false; // not a whole address
+    }
+  };
+  trustedTypes?.createPolicy("default", { createScriptURL: (url) => (fromTurnstile(url) ? url : null) });
+}
 
 /** Says whether the server turned a request away because it couldn't tell that a person sent it. */
 const refusedAsRobot = async (response) =>
@@ -135,12 +153,14 @@ export class Door {
       const script = document.createElement("script");
       script.src = this.#policy?.createScriptURL(TURNSTILE_API) ?? TURNSTILE_API;
       script.async = true;
-      script.onload = () => (globalThis.turnstile ? resolve(globalThis.turnstile) : reject(notShown(false, "no turnstile")));
-      script.onerror = () => {
-        this.#loading = null; // the next try loads it again: the connection may only have dropped for a moment
+      // the next try loads it again: the connection may only have dropped for a moment, or something else answered
+      const again = (code) => {
+        this.#loading = null;
         script.remove();
-        reject(notShown(true, "not loaded"));
+        reject(notShown(true, code));
       };
+      script.onload = () => (globalThis.turnstile ? resolve(globalThis.turnstile) : again("no turnstile"));
+      script.onerror = () => again("not loaded");
       document.head.append(script);
     });
     return this.#loading;
