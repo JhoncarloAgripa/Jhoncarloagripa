@@ -5,38 +5,6 @@ import { BODY, cloudBox } from "./spots.js";
 
 const WORD_EVERY = 55; // milliseconds
 const MOST_TURNS = 12; // earlier ones can be read again by scrolling up in the cloud
-const BUMP = 58; // pixels between the bumps of the cloud, more or less
-const EDGE = 13; // how far the bumps reach out
-
-/** The outline of a cloud around a box: a row of bumps along every side, each a little different. */
-function outline(width, height) {
-  const corner = Math.min(30, (height - 2 * EDGE) / 2);
-  const [left, top, right, bottom] = [EDGE, EDGE, width - EDGE, height - EDGE];
-  const along = (from, to) => {
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    const shares = Array.from({ length: Math.max(1, Math.round(length / BUMP)) }, (_, i) => [1, 1.35, 0.85, 1.15][i % 4]);
-    const whole = shares.reduce((sum, share) => sum + share);
-    let done = 0;
-    return shares.map((share) => {
-      done += share / whole;
-      return [from[0] + (to[0] - from[0]) * done, from[1] + (to[1] - from[1]) * done];
-    });
-  };
-  const sides = [
-    [[left + corner, top], [right - corner, top]],
-    [[right, top + corner], [right, bottom - corner]],
-    [[right - corner, bottom], [left + corner, bottom]],
-    [[left, bottom - corner], [left, top + corner]],
-  ];
-  const points = sides.flatMap(([from, to]) => [from, ...(Math.hypot(to[0] - from[0], to[1] - from[1]) > 1 ? along(from, to) : [])]);
-  let path = `M${points[0]}`;
-  for (let i = 1; i <= points.length; i++) {
-    const [a, b] = [points[i - 1], points[i % points.length]];
-    const radius = Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.6;
-    path += `A${radius} ${radius} 0 0 1 ${b}`;
-  }
-  return `${path}Z`;
-}
 
 // A web address, with or without https://, that no word or email address goes on before; or an email address.
 const ADDRESS = /[^\s<>"“”(),;:@]+@[^\s<>"“”(),;:@]+\.[a-z]{2,}|(?<![\w@./-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"“”]*)?/gi;
@@ -100,12 +68,6 @@ export class Cloud {
     this.#calm = calm;
     this.#voice = voice;
     this.#spoke = spoke;
-    new ResizeObserver(() => this.#draw()).observe(element);
-  }
-
-  #draw() {
-    const { offsetWidth: width, offsetHeight: height } = this.#element;
-    if (width > 2 * EDGE && height > 2 * EDGE) this.#element.querySelector("path").setAttribute("d", outline(width, height));
   }
 
   /** The cloud is as high as what he is saying now. What was said before waits above it. */

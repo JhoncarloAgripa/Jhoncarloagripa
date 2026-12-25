@@ -10,7 +10,7 @@ import { Door, TURNSTILE_API, letTurnstileReload } from "./human.js";
 import { stepLine } from "./lines.js";
 import { Loudspeaker } from "./loudspeaker.js";
 import { Sounds } from "./sounds.js";
-import { BODY, clamp, inSight, PUFFS, Spots } from "./spots.js";
+import { BODY, clamp, inSight, Spots, TAIL } from "./spots.js";
 import { Talk } from "./talk.js";
 import { Voice } from "./voice.js";
 import { calm } from "../motion.js";
@@ -118,7 +118,7 @@ function measureView() {
   const { width, height, offsetTop } = window.visualViewport ?? { width: innerWidth, height: innerHeight, offsetTop: 0 };
   view = { width: Math.min(width, root.clientWidth), height, top: offsetTop };
   const closer = mode === "chat" && view.height > 700 ? 1.38 : 1; // in a chat his face should be easy to read, where his answer has room
-  const fitting = Math.round(clamp(84 + view.width * 0.075, 112, 200) * (view.height < 460 ? 0.85 : 1) * closer);
+  const fitting = Math.round(clamp(84 + view.width * 0.075, 112, 200) * (view.height < 520 ? 0.85 : 1) * closer);
   if (fitting === size) return;
   if (size && !calm.matches) body.animate({ scale: [size / fitting, 1] }, { duration: 700, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
   size = fitting;
@@ -219,7 +219,7 @@ function sightOf(part) {
 
 /** Moves him to where there is room for what he is saying. */
 function arrange(options) {
-  const room = mode === "chat" ? speakingPlace().y - view.top - size * BODY.above - PUFFS - EDGE : view.height * 0.6;
+  const room = mode === "chat" ? speakingPlace().y - view.top - size * BODY.above - TAIL - EDGE : view.height * 0.6;
   layer.style.setProperty("--room", `${Math.round(room)}px`);
   const place = speakingPlace();
   cloud.hangAbove(place, size, view);

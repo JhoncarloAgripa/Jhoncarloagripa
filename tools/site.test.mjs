@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { coursesByDay, readContent, readRecordings } from "./content.mjs";
-import { cloudBox } from "../site/scripts/ezeekiel/spots.js";
+import * as spots from "../site/scripts/ezeekiel/spots.js";
 import { LEGAL_PAGE } from "./frame.mjs";
 import { renderLegalPage } from "./legal.mjs";
 import { MISSING_PAGE, renderMissingPage } from "./missing.mjs";
@@ -14,6 +14,7 @@ import { pagePolicy } from "./security.mjs";
 import { html, prose, slug } from "./text.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
+const { cloudBox } = spots;
 const content = readContent();
 const recorded = readRecordings();
 const page = renderPage(content, { recorded });
@@ -304,6 +305,23 @@ test("his cloud always stays on the screen", () => {
       assert.ok(box.left >= 0 && box.right <= width && box.bottom < 600, `${x} of ${width}`);
     }
   }
+});
+
+test("his cloud is a square box, with one small point down to his head", () => {
+  const cloud = /<div class="cloud">[\s\S]*?<div class="cloud-words"/.exec(page)?.[0] ?? "";
+  assert.ok(cloud, "the cloud is on the page");
+  assert.doesNotMatch(cloud, /<svg/, "no drawn outline");
+  assert.doesNotMatch(readFileSync(new URL("scripts/ezeekiel/cloud.js", SITE), "utf8"), /function outline|setAttribute\("d"/, "nothing draws bumps");
+  const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
+  const box = /\n\.cloud \{([^}]+)\}/.exec(css)?.[1] ?? "";
+  assert.match(box, /background: var\(--cloud\);/);
+  const corner = /border-radius: ([\d.]+)rem;/.exec(box);
+  assert.ok(corner && +corner[1] <= 0.75, `square, with corners rounded no more than 0.75rem: ${corner?.[1]}`);
+  assert.match(css, /\.cloud::before \{[^}]*rotate: 45deg;/, "the point");
+  assert.doesNotMatch(css, /\.cloud::after/, "no second puff");
+  const { TAIL } = spots;
+  assert.ok(TAIL > 0 && TAIL < 26, `the point needs less room above his head than the puffs did: ${TAIL}px`);
+  assert.match(css, new RegExp(`bottom: calc\\(var\\(--head, 3rem\\) \\+ ${TAIL}px\\);`), "the styles leave the same room as spots.js");
 });
 
 test("no key is in any file that gets published", () => {

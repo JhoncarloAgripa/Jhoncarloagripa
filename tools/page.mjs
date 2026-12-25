@@ -262,7 +262,6 @@ const assistant = ({ person, contact, ezeekiel: { server, turnstile, ...lines },
   <canvas class="sparks" aria-hidden="true"></canvas>
   <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, virtual assistant" data-setup="${JSON.stringify(setup)}" hidden>
     <div class="cloud">
-      <svg aria-hidden="true"><path /></svg>
       <button class="close" type="button" aria-label="Close"></button>
       <div class="cloud-words" role="group" aria-label="What Ezeekiel says" tabindex="0"></div>
       <div class="cloud-buttons"></div>

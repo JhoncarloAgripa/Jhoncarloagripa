@@ -590,38 +590,43 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 
 .cloud {
   position: absolute;
-  bottom: calc(var(--head, 3rem) + 26px); /* 26px: PUFFS in spots.js */
+  bottom: calc(var(--head, 3rem) + 14px); /* 14px: TAIL in spots.js, the room for the point */
   left: var(--shift, 0px);
   display: flex;
   flex-direction: column;
   width: max-content;
   max-width: min(27rem, 100vw - 1rem);
   max-height: var(--room, 60vh);
-  padding: 1.9rem 2.1rem;
+  padding: 1.35rem 1.5rem;
+  border-radius: 0.625rem;
+  background: var(--cloud);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.5);
   color: var(--cloud-ink);
   font-size: 1.125rem;
   line-height: 1.45;
   translate: -50% 0;
   scale: 0.86;
-  transform-origin: calc(50% - var(--shift, 0px)) calc(100% + 26px);
+  transform-origin: calc(50% - var(--shift, 0px)) calc(100% + 14px);
   opacity: 0;
   visibility: hidden;
   transition: scale 450ms var(--rise), opacity 200ms, visibility 200ms;
 }
 .cloud.open { scale: 1; opacity: 1; visibility: visible; }
-.cloud svg { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0.5rem 1.5rem rgb(0 0 0 / 0.5)); }
-.cloud path { fill: var(--cloud); }
-.cloud::before, .cloud::after { /* two puffs, on the way from his head */
+.cloud::before { /* the point, down to his head, under the switches that lie on the lower edge */
   content: "";
   position: absolute;
+  z-index: -1;
+  bottom: -0.45rem;
   left: calc(50% - var(--shift, 0px));
-  border-radius: 50%;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 0 0 0.15rem;
   background: var(--cloud);
+  translate: -50% 0;
+  rotate: 45deg;
 }
-.cloud::before { bottom: -0.55rem; width: 1.35rem; height: 1.05rem; translate: -20% 0; }
-.cloud::after { bottom: -1.3rem; width: 0.7rem; height: 0.6rem; translate: -70% 0; }
 
-.cloud-words { position: relative; flex: 0 1 auto; min-height: 1.6rem; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #7fb49e transparent; }
+.cloud-words { position: relative; flex: 0 1 auto; min-height: 1.6rem; padding-right: 0.6rem; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #7fb49e transparent; }
 .turn { padding-bottom: 0.1rem; }
 .turn + .turn { margin-top: 0.5rem; } /* so nothing of what he said before peeks in */
 .cloud :focus-visible { outline-color: #0b5a40; outline-offset: 3px; }
@@ -697,8 +702,8 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   font-size: 0.9375rem;
   cursor: pointer;
 }
-.cloud .senses svg { position: static; width: 1.25rem; height: 1.25rem; filter: none; }
-.cloud .senses path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.senses svg { width: 1.25rem; height: 1.25rem; }
+.senses path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .senses span::after { content: " off"; }
 .senses [aria-pressed="true"] { color: #0b4a35; font-weight: 600; }
 .senses [aria-pressed="true"] span::after { content: " on"; }
@@ -742,23 +747,34 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .ezeekiel .count.full { color: var(--ink); font-weight: 600; }
 
 @media (max-width: 43rem) {
-  .cloud { padding: 1.5rem 1.6rem; font-size: 1.0625rem; line-height: 1.4; }
+  .cloud { padding: 1.15rem 1.25rem; font-size: 1.0625rem; line-height: 1.4; }
   .turn dl { column-gap: 0.75rem; font-size: 1rem; }
 }
 @media (max-width: 43rem) and (max-height: 45rem) { /* leaves the name in the opening free, and his answer room above its buttons */
-  .cloud { padding: 1.1rem 1.45rem; font-size: 1rem; }
+  .cloud { padding: 0.95rem 1.1rem; font-size: 1rem; }
   .cloud-buttons { gap: 0.4rem; margin-top: 0.7rem; }
   .cloud-buttons > * { min-height: 2.5rem; padding: 0.25rem 0.9rem 0.35rem; font-size: 0.9375rem; }
   .senses button { min-height: 2.5rem; }
 }
 @media (max-width: 22rem) and (max-height: 40rem) { /* the smallest phones: a long answer and its buttons still fit */
-  .cloud { padding: 0.95rem 1.2rem; font-size: 0.9375rem; }
+  .cloud { padding: 0.8rem 0.95rem; font-size: 0.9375rem; }
   .cloud-buttons { gap: 0.35rem; margin-top: 0.6rem; }
   .cloud-buttons > * { padding-inline: 0.75rem; } /* two of them fit side by side */
   .senses { margin-top: 0.5rem; }
 }
+@media (min-width: 43.01rem) and (max-height: 40rem) { /* a short laptop screen, like 1024 by 600: a long answer and its buttons fit */
+  .cloud { padding: 1.1rem 1.3rem; font-size: 1.0625rem; line-height: 1.4; }
+}
+@media (max-width: 22rem) and (max-height: 32rem) { /* the smallest phone of all, 320 by 480: a long answer, its buttons and the switches fit */
+  .cloud { padding: 0.7rem 0.85rem; font-size: 0.875rem; line-height: 1.35; }
+  .asked { display: none; } /* the visitor has just asked it, and his answer needs the room */
+  .cloud-buttons { gap: 0.3rem; margin-top: 0.5rem; }
+  .cloud-buttons > * { min-height: 2.25rem; padding: 0.2rem 0.65rem 0.3rem; font-size: 0.875rem; }
+  .senses { margin-top: 0.3rem; margin-bottom: -0.45rem; }
+  .senses button { min-height: 2.25rem; font-size: 0.875rem; }
+}
 @media (max-height: 30rem) { /* a phone held sideways */
-  .cloud { max-width: min(42rem, 100vw - 1rem); padding: 1.1rem 1.5rem; font-size: 1rem; line-height: 1.35; }
+  .cloud { max-width: min(42rem, 100vw - 1rem); padding: 0.85rem 1.2rem; font-size: 1rem; line-height: 1.35; }
   .cloud-buttons { margin-top: 0.5rem; }
   .senses { margin-top: 0.25rem; }
   .ezeekiel textarea { max-height: 4.1rem; }
@@ -767,7 +783,7 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 /* On a phone or a short screen his greeting is a small cloud, so it finds room beside the name instead of over it
    (nameInSight in scripts/ezeekiel/main.js). Voice and sound can be switched on in the tour and the chat. */
 @media (max-width: 43rem), (max-height: 40rem) {
-  [data-mode="greeting"] .cloud { max-width: min(24rem, 100vw - 1rem); padding: 0.95rem 1.2rem 1.05rem; font-size: 0.9375rem; line-height: 1.35; }
+  [data-mode="greeting"] .cloud { max-width: min(24rem, 100vw - 1rem); padding: 0.8rem 1rem 0.9rem; font-size: 0.9375rem; line-height: 1.35; }
   [data-mode="greeting"] .cloud-buttons { margin-top: 0.6rem; }
   [data-mode="greeting"] .cloud-buttons > * { min-height: 2.5rem; font-size: 1rem; }
   [data-mode="greeting"] .senses { display: none; }
@@ -775,7 +791,7 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 /* A phone held sideways has room across, but little above the name: there his greeting is wide and low, two lines
    and a row of buttons, so it fits between the menu and the name. */
 @media (max-height: 30rem) and (min-width: 43.01rem) {
-  [data-mode="greeting"] .cloud { max-width: min(36rem, 100vw - 1rem); padding: 0.6rem 1.2rem 0.65rem; line-height: 1.3; }
+  [data-mode="greeting"] .cloud { max-width: min(36rem, 100vw - 1rem); padding: 0.55rem 1rem 0.6rem; line-height: 1.3; }
   [data-mode="greeting"] .cloud-buttons { margin-top: 0.4rem; }
 }
 @media (max-height: 23rem) and (min-width: 43.01rem) { [data-mode="greeting"] .cloud { padding-block: 0.5rem 0.55rem; line-height: 1.25; } }
@@ -793,7 +809,7 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 }
 @media (forced-colors: active) { /* Windows picks the colours, so the cloud and the cross need lines of their own */
   .cloud { border: 1px solid; background: Canvas; }
-  .cloud svg, .cloud::before, .cloud::after { display: none; }
+  .cloud::before { display: none; }
   .close { background: Canvas; }
   .close::before { content: "×"; color: CanvasText; font-size: 1.5rem; }
 }
