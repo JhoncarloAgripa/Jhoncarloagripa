@@ -1,6 +1,6 @@
 /* On paper the page becomes a plain CV on one sheet. tools/cv.mjs prints it to the PDF that visitors download. */
 
-@page { size: A4; margin: 12mm 17mm; }
+@page { size: A4; margin: 10mm 17mm; }
 
 :root {
   color-scheme: light;
@@ -11,18 +11,18 @@
 }
 
 html, body { background: none; }
-body { font-size: 9.6pt; line-height: 1.38; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-body::before, .site-header, .skip-link, .water, .standing::before, .shallows::after, .actions, .copy-status, .contact, .projects, .ezeekiel { display: none !important; }
+body { font-size: 9.6pt; line-height: 1.35; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+body::before, .site-header, .skip-link, .water, .standing::before, .shallows::after, .actions, .copy-status, .contact, .ezeekiel { display: none !important; }
 
 .shore, .standing { display: block; min-height: 0; max-height: none; }
 /* Placed boxes would come last in the PDF's text, and hiring software often reads a CV in that order. */
 .shore, .standing, .shallows, .courses li { position: static; }
 .courses .link::after { content: none; }
-.shore, .standing, .credentials, .skills, .about { padding: 0; }
+.shore, .standing, .credentials, .skills, .projects, .about { padding: 0; }
 main { display: flex; flex-direction: column; }
 
 /* The name, the sentence and how to reach me, with the portrait beside them */
-.opening { padding-right: 33mm; min-height: 33mm; }
+.opening { padding-right: 33mm; min-height: 32mm; } /* the portrait is 31.8 mm high */
 h1 { margin: 0; padding: 0; font-size: 25pt; font-weight: 560; letter-spacing: -0.015em; line-height: 1.1; }
 h1 span { display: inline; }
 .shallows { display: block; padding: 0; }
@@ -32,30 +32,31 @@ h1 span { display: inline; }
 
 /* About moves up, straight after the opening */
 .opening { order: 1; }
-.about { order: 2; display: block; margin-top: 5mm; }
+.about { order: 2; display: block; margin-top: 4mm; }
 .credentials { order: 3; }
 .skills { order: 4; }
+.projects { order: 5; }
 .statement { max-width: none; font-size: inherit; font-weight: inherit; letter-spacing: 0; line-height: inherit; }
 .background { display: block; max-width: none; }
 .facts { grid-template-columns: max-content 1fr max-content 1fr; gap: 0.6mm 5mm; margin-top: 2mm; }
 .portrait { position: absolute; top: 0; right: 0; width: 27mm; border-radius: 1.5mm; background: #e4eee9; -webkit-mask: none; mask: none; overflow: hidden; }
 .portrait img { -webkit-mask: none; mask: none; }
 
-h2 { margin: 5mm 0 0; padding-bottom: 1.5mm; font-size: 15pt; font-weight: 560; letter-spacing: 0; break-after: avoid; }
+h2 { margin: 3.5mm 0 0; padding-bottom: 1.4mm; font-size: 15pt; font-weight: 560; letter-spacing: 0; break-after: avoid; }
 h2 + .ledger { margin-top: 0; }
-.ledger { display: grid; grid-template-columns: 34mm 1fr; gap: 0 5mm; padding-block: 1.7mm; border-top: 0.25mm solid var(--line); }
-.ledger h3 { grid-column: 1; font-size: 9.6pt; line-height: 1.38; }
+.ledger { display: grid; grid-template-columns: 34mm 1fr; gap: 0 5mm; padding-block: 1.4mm; border-top: 0.25mm solid var(--line); }
+.ledger h3 { grid-column: 1; font-size: 9.6pt; line-height: inherit; }
 .ledger h3 + ul, .entries { grid-column: 2; }
-.entries { gap: 2.5mm; }
+.entries { gap: 1.6mm; }
 .entry { display: grid; grid-template-columns: 34mm 1fr; gap: 0 5mm; break-inside: avoid; }
-.when { grid-column: 1; line-height: 1.38; }
+.when { grid-column: 1; line-height: inherit; }
 .what { grid-column: 2; margin: 0; }
 .ledger h4 { margin: 0; font-size: 10.5pt; line-height: 1.35; }
 .detail { margin-top: 0; }
-.highlight { max-width: none; margin-block: 1.2mm; font-size: 9.6pt; line-height: 1.38; }
+.highlight { max-width: none; margin-block: 1.2mm; font-size: 9.6pt; line-height: inherit; }
 /* Short lists read as one sentence, and a line never ends inside an entry. */
 .duties, .main-skill ul, .other-skill ul { display: block; font-size: inherit; }
-.duties li, .main-skill li, .other-skill li { display: inline-block; padding: 0; text-indent: 0; font-size: 9.6pt; font-weight: 400; letter-spacing: 0; line-height: 1.38; }
+.duties li, .main-skill li, .other-skill li { display: inline-block; padding: 0; text-indent: 0; font-size: 9.6pt; font-weight: 400; letter-spacing: 0; line-height: 1.35; }
 .duties li:not(:last-child)::after, .main-skill li:not(:last-child)::after, .other-skill li:not(:last-child)::after { content: ","; }
 
 /* The courses of a day read as one sentence too, and each title is the link that proves it (tools/page.mjs). The ring
@@ -70,7 +71,17 @@ h2 + .ledger { margin-top: 0; }
 .courses img, .courses li:has(.paper-only) h4, .courses .link > span:not(.paper-only) { display: none; }
 .courses .link[href^="assets/"], .diploma { display: none; } /* pictures on the website, which the CV can't open */
 
-.main-skill, .other-skill { padding-block: 1.6mm; }
+.main-skill, .other-skill { padding-block: 1.3mm; }
+
+/* Each project is its name in the first column and, beside it, its line for paper with what it was built with
+   (tools/page.mjs). */
+.project-ledger .entries { grid-column: 1 / -1; }
+.project-ledger .entry { grid-template-columns: 34mm 1fr; } /* a sheet is as wide as a screen that shows twelve columns */
+.project-ledger .what { display: contents; }
+.project-ledger .when, .project-ledger .highlight, .project-ledger .detail, .project-links { display: none; }
+.project-ledger h3 { grid-column: 1; font-size: 9.6pt; font-weight: 600; letter-spacing: 0; line-height: inherit; }
+.project-ledger .paper-only { grid-column: 2; margin: 0; color: inherit; text-wrap: wrap; } /* full lines, not balanced like a list */
+.project-ledger .made-with { color: var(--ink-soft); }
 .main-skill h3 { padding: 0; }
 .link { text-decoration-color: var(--line); }
 

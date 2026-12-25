@@ -72,8 +72,9 @@ const SHAPE = {
     main: { name: text, items: listOf(text) },
     others: listOf({ name: text, items: listOf(text) }),
   },
-  // `madeWith` reads after "Built with". `assistant`: the project is Ezeekiel himself, so the page links to him.
-  projects: listOf({ name: text, year, about: text, madeWith: text, code: webAddress, assistant: optional(yes) }),
+  // `madeWith` reads after "Built with". `paper` is a shorter line for the CV, which has less room than the page and
+  // where "this page" would mean nothing. `assistant`: the project is Ezeekiel himself, so the page links to him.
+  projects: listOf({ name: text, year, about: text, madeWith: text, paper: text, code: webAddress, assistant: optional(yes) }),
   // The page with privacy and terms (tools/legal.mjs). "updated" is the day its words last changed.
   legal: {
     updated: day,

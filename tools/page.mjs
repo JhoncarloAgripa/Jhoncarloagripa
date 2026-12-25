@@ -185,17 +185,18 @@ const skills = ({ skills: { main, others } }) => html`
 // Each project has the year on the left and what it is on the right, like Experience. The one that is Ezeekiel himself
 // is shown only while he is on the page, and opens his chat (scripts/ezeekiel/main.js). His tour points at him and at
 // the rest (data-tour), so the entries have no addresses of their own: one would clash with his. While he talks about
-// a project, his cloud keeps off its words (data-tour-keep).
+// a project, his cloud keeps off its words (data-tour-keep). Paper has its own shorter line, with what it was built with.
 const projects = ({ projects: list, ezeekiel }) => html`
     <section class="projects" id="projects" aria-labelledby="projects-title">
       <h2 id="projects-title">Projects</h2>
       <div class="ledger project-ledger">
         <ul class="entries">
-          ${list.filter(({ assistant }) => !assistant || ezeekiel).map(({ name, year, about, madeWith, code, assistant }) => html`<li class="entry" data-tour="${assistant ? "assistant" : "others"}">
+          ${list.filter(({ assistant }) => !assistant || ezeekiel).map(({ name, year, about, madeWith, paper, code, assistant }) => html`<li class="entry" data-tour="${assistant ? "assistant" : "others"}">
             <p class="when">${time(year, `${year}`)}</p>
             <div class="what" data-tour-keep>
               <h3>${name}</h3>
               <p class="highlight">${prose(about)}</p>
+              <p class="paper-only">${prose(paper)} <span class="made-with">Built with ${madeWith}.</span></p>
               <p class="detail">Built with ${madeWith}.</p>
               <p class="project-links">
                 ${assistant && html`<a class="link ask" href="#ezeekiel">Meet him</a>`}
@@ -253,8 +254,8 @@ const contactSection = ({ person, contact, legal, ezeekiel }) => {
 };
 
 // The assistant who flies over the page. He stays hidden until scripts/ezeekiel/main.js brings him to life.
-const assistant = ({ person, contact, ezeekiel: { server, privacy, ...lines }, recorded }) => {
-  const setup = { server, contact: { email: contact.email, cv: cvFile(person) }, lines, recorded };
+const assistant = ({ person, contact, ezeekiel: { server, ...lines }, recorded }) => {
+  const setup = { server, contact: { email: contact.email, cv: cvFile(person), privacy: LEGAL_PAGE }, lines, recorded };
   return html`
   <canvas class="sparks behind" aria-hidden="true"></canvas>
   <canvas class="sparks" aria-hidden="true"></canvas>
@@ -265,11 +266,11 @@ const assistant = ({ person, contact, ezeekiel: { server, privacy, ...lines }, r
       <div class="cloud-words" role="group" aria-label="What Ezeekiel says" tabindex="0"></div>
       <div class="cloud-buttons"></div>
       <div class="senses">
-        <button type="button" data-sense="voice" aria-pressed="false" aria-label="Read answers aloud" title="Read answers aloud">
+        <button type="button" data-sense="voice" aria-pressed="false" aria-label="Voice" title="Read answers aloud">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5v3 M8 7.5v9 M12 4.5v15 M16 8.5v7 M20 10.5v3" /></svg>
           <span aria-hidden="true">Voice</span>
         </button>
-        <button type="button" data-sense="sounds" aria-pressed="false" aria-label="Sound effects" title="Sound effects">
+        <button type="button" data-sense="sounds" aria-pressed="false" aria-label="Sound" title="Sound effects">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11" /></svg>
           <span aria-hidden="true">Sound</span>
         </button>
@@ -283,6 +284,7 @@ const assistant = ({ person, contact, ezeekiel: { server, privacy, ...lines }, r
     <form>
       <input type="text" enterkeyhint="send" spellcheck="true">
       <textarea rows="2" hidden></textarea>
+      <p class="count" aria-hidden="true" hidden></p>
       <button class="button" type="submit">Ask</button>
     </form>
     <p class="visually-hidden" role="status"></p>

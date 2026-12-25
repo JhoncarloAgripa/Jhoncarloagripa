@@ -18,10 +18,11 @@ const header = (person, home) => html`
   </header>`;
 
 /**
- * A whole page. "home" is the way back to the portfolio, and stays empty on the portfolio itself. "reading" gives a page
- * without scripts the light that shines down from the menu.
+ * A whole page. "home" is the way back to the portfolio, and stays empty on the portfolio itself. "root" goes before the
+ * site's own files, for a page that can be shown at any depth. "reading" gives a page without scripts the light that
+ * shines down from the menu.
  */
-export const renderDocument = (person, { title, description, policy, home = "", reading, more }, body) =>
+export const renderDocument = (person, { title, description, policy, home = "", root = "", reading, more }, body) =>
   `${html`<!DOCTYPE html>
 <!-- Made by tools/build.mjs. To change the words, edit content/portfolio.json and build again. -->
 <html lang="en"${reading && html` data-reading="${reading}"`}>
@@ -33,12 +34,12 @@ export const renderDocument = (person, { title, description, policy, home = "", 
   <meta name="theme-color" content="#020806">
   <title>${title}</title>
   <meta name="description" content="${description}">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="preload" href="assets/fonts/commissioner.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/page.css">
-  <link rel="stylesheet" href="styles/print.css" media="print">
+  <link rel="icon" href="${root}assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="${root}assets/apple-touch-icon.png">
+  <link rel="preload" href="${root}assets/fonts/commissioner.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="${root}styles/base.css">
+  <link rel="stylesheet" href="${root}styles/page.css">
+  <link rel="stylesheet" href="${root}styles/print.css" media="print">
   ${more}
 </head>
 <body>

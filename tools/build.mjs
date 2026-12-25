@@ -6,6 +6,7 @@ import { findGaps, readContent, readRecordings } from "./content.mjs";
 import { printCv } from "./cv.mjs";
 import { LEGAL_PAGE } from "./frame.mjs";
 import { renderLegalPage } from "./legal.mjs";
+import { MISSING_PAGE, renderMissingPage } from "./missing.mjs";
 import { cvFile, renderPage } from "./page.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
@@ -19,6 +20,8 @@ try {
   console.log("Built site/index.html.");
   writeFileSync(new URL(LEGAL_PAGE, SITE), renderLegalPage(content));
   console.log(`Built site/${LEGAL_PAGE}.`);
+  writeFileSync(new URL(MISSING_PAGE, SITE), renderMissingPage(content));
+  console.log(`Built site/${MISSING_PAGE}.`);
 
   const problem = printCv(page, cv);
   console.log(problem ? `The CV was not updated: ${problem}` : `Built site/${cvFile(content.person)}.`);

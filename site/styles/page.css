@@ -271,7 +271,7 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .courses li:target h4 { color: var(--light); }
 
 .diploma { position: relative; width: min(20rem, 100%); margin-top: 1.25rem; }
-.diploma .link { display: inline-block; margin-top: 0.5rem; padding-block: 0.3rem; }
+.diploma .link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.25rem; }
 
 /* The courses on the screen: one row that scrolls sideways, which scripts/orbit.js stands up as a ring. On paper they
    stay in their groups by provider above (styles/print.css), so the screen hides those. */
@@ -353,7 +353,7 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .orbit-caption .when { font-size: 1rem; }
 .orbit-title { max-width: 26rem; font-size: clamp(1.1875rem, 1.6vw, 1.4375rem); font-weight: 540; line-height: 1.25; text-wrap: balance; }
 .orbit-title.is-here { color: var(--light); } /* the course the address names, while it is in front */
-.orbit-caption .link { margin-top: 0.2rem; padding-block: 0.35rem; font-size: 1.0625rem; }
+.orbit-caption .link { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1.0625rem; } /* as easy to tap as the other links */
 .orbit-controls { display: flex; align-items: center; justify-content: center; gap: 1.1rem; }
 .orbit-controls button {
   display: grid;
@@ -524,6 +524,11 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .legal .ledger p { max-width: 34rem; }
 @media (min-width: 43.01rem) { .legal .ledger p { grid-column: 4 / -1; } }
 .updated { padding-top: 1.75rem; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 1rem; }
+
+/* An address that leads nowhere (404.html): a heading of the size of the sections', and the way home. */
+.missing { display: grid; gap: 1.25rem; align-content: start; min-height: 70svh; padding-top: calc(var(--breath) + 3rem); }
+.missing h1 { margin: 0 0 0.75rem; font-size: clamp(2.75rem, 5.6vw, 5.5rem); font-weight: 440; letter-spacing: -0.02em; white-space: normal; }
+.missing p { max-width: 34rem; }
 
 /* Ezeekiel: he flies over the page (scripts/ezeekiel). Everything hangs from the middle of his body, which is the
    point that moves. His cloud is the only light surface on the site, so nobody takes it for part of the page.
@@ -729,14 +734,19 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .ezeekiel textarea { padding-block: 0.6rem; line-height: 1.4; scrollbar-width: thin; }
 .ezeekiel ::placeholder { color: var(--ink-soft); opacity: 1; }
 .ezeekiel .button { min-width: 5rem; min-height: 2.75rem; padding: 0.3rem 1.1rem 0.4rem; font-size: 1.0625rem; }
+/* Near the most a field takes, how many characters are in it (scripts/ezeekiel/talk.js) */
+.ezeekiel .count { align-self: center; color: var(--ink-soft); font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ezeekiel .count.full { color: var(--ink); font-weight: 600; }
 
 @media (max-width: 43rem) {
   .cloud { padding: 1.5rem 1.6rem; font-size: 1.0625rem; line-height: 1.4; }
   .turn dl { column-gap: 0.75rem; font-size: 1rem; }
 }
-@media (max-width: 43rem) and (max-height: 45rem) { /* leaves the name in the opening free */
+@media (max-width: 43rem) and (max-height: 45rem) { /* leaves the name in the opening free, and his answer room above its buttons */
   .cloud { padding: 1.1rem 1.45rem; font-size: 1rem; }
-  .cloud-buttons { margin-top: 0.7rem; }
+  .cloud-buttons { gap: 0.4rem; margin-top: 0.7rem; }
+  .cloud-buttons > * { min-height: 2.5rem; padding: 0.25rem 0.9rem 0.35rem; font-size: 0.9375rem; }
+  .senses button { min-height: 2.5rem; }
 }
 @media (max-height: 30rem) { /* a phone held sideways */
   .cloud { max-width: min(42rem, 100vw - 1rem); padding: 1.1rem 1.5rem; font-size: 1rem; line-height: 1.35; }
@@ -745,6 +755,14 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   .ezeekiel textarea { max-height: 4.1rem; }
 }
 @media (max-width: 43rem), (max-height: 30rem) { .cloud-words { padding-right: 0.9rem; } } /* the round Close button hangs over this corner */
+/* On a phone or a short screen his greeting is a small cloud, so it finds room beside the name instead of over it
+   (nameInSight in scripts/ezeekiel/main.js). Voice and sound can be switched on in the tour and the chat. */
+@media (max-width: 43rem), (max-height: 40rem) {
+  [data-mode="greeting"] .cloud { max-width: min(24rem, 100vw - 1rem); padding: 0.95rem 1.2rem 1.05rem; font-size: 0.9375rem; line-height: 1.35; }
+  [data-mode="greeting"] .cloud-buttons { margin-top: 0.6rem; }
+  [data-mode="greeting"] .cloud-buttons > * { min-height: 2.5rem; font-size: 1rem; }
+  [data-mode="greeting"] .senses { display: none; }
+}
 @media (scripting: none) { .ask { display: none !important; } } /* he needs scripts */
 
 /* Preferences

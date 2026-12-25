@@ -7,6 +7,7 @@ import { coursesByDay, readContent, readRecordings } from "./content.mjs";
 import { cloudBox } from "../site/scripts/ezeekiel/spots.js";
 import { LEGAL_PAGE } from "./frame.mjs";
 import { renderLegalPage } from "./legal.mjs";
+import { MISSING_PAGE, renderMissingPage } from "./missing.mjs";
 import { cvFile, renderPage } from "./page.mjs";
 import { pagePolicy } from "./security.mjs";
 import { html, prose, slug } from "./text.mjs";
@@ -18,6 +19,7 @@ const page = renderPage(content, { recorded });
 const SERVER = content.ezeekiel.server ?? "https://ezeekiel.example.com/";
 const pageWithEzeekiel = renderPage({ ...content, ezeekiel: { ...content.ezeekiel, server: SERVER } }, { recorded });
 const legalPage = renderLegalPage(content);
+const missingPage = renderMissingPage(content);
 
 const all = (pattern, text = pageWithEzeekiel) => [...text.matchAll(pattern)].map((match) => match[1]);
 /** The courses as paper lists them: by provider, newest day first. */
@@ -26,6 +28,7 @@ const inPapersOrder = (courses) => coursesByDay(courses).flatMap(({ days }) => d
 test("the published pages match the content; if not, run node tools/build.mjs", () => {
   assert.equal(readFileSync(new URL("index.html", SITE), "utf8"), page);
   assert.equal(readFileSync(new URL(LEGAL_PAGE, SITE), "utf8"), legalPage);
+  assert.equal(readFileSync(new URL(MISSING_PAGE, SITE), "utf8"), missingPage);
 });
 
 test("every fact in the content is on a page", () => {
@@ -151,6 +154,20 @@ test("every link in the menu has its own light on the water, also in the still p
   assert.equal(new Set(all(/--light-(\d+):/g, still)).size, links, "and where they stand on a phone");
 });
 
+test("the light shines under the link of the section being read, also while the link before it is still marked", () => {
+  const script = readFileSync(new URL("scripts/page.js", SITE), "utf8");
+  const placeLight = /const placeLight = \(\) => \{([\s\S]*?)\n    \};/.exec(script)?.[1];
+  assert.ok(placeLight, "placeLight is found");
+  assert.match(placeLight, /root\.dataset\.reading/);
+  assert.doesNotMatch(placeLight, /aria-current/, "two links can be marked for a moment, and the first is not always the one");
+});
+
+test("each of Ezeekiel's switches is called by the word on it", () => {
+  const switches = [...pageWithEzeekiel.matchAll(/data-sense="\w+"[^>]*\saria-label="([^"]+)"[^>]*>[\s\S]*?<span aria-hidden="true">([^<]+)<\/span>/g)];
+  assert.equal(switches.length, 2);
+  for (const [, name, word] of switches) assert.ok(name.toLowerCase().startsWith(word.toLowerCase()), `"${name}" for "${word}"`);
+});
+
 test("Ezeekiel's voice and sound effects start off, until the visitor switches them on", () => {
   assert.deepEqual(all(/data-sense="(\w+)" aria-pressed="false"/g), ["voice", "sounds"]);
 });
@@ -191,6 +208,14 @@ test("the ring turns with a script of the site's own", () => {
   assert.ok(page.includes(`<script type="module" src="scripts/orbit.js"></script>`));
 });
 
+test("the projects are on the CV too, each in its line for paper", () => {
+  const print = readFileSync(new URL("styles/print.css", SITE), "utf8");
+  const hidden = [...print.matchAll(/([^{}]+)\{[^}]*display: none/g)].flatMap(([, selectors]) => selectors.split(",").map((selector) => selector.trim()));
+  const whole = [".projects", ".project-ledger", ".project-ledger .entries", ".project-ledger .entry", ".project-ledger h3", ".project-ledger .paper-only"];
+  assert.deepEqual(hidden.filter((selector) => whole.includes(selector)), []);
+  for (const { paper } of content.projects) assert.ok(page.includes(`<p class="paper-only">${html`${prose(paper)}`}`), paper);
+});
+
 test("the CV fits on one sheet", () => {
   const pdf = readFileSync(new URL(cvFile(content.person), SITE), "latin1");
   assert.equal(all(/\/Type\s*(\/Page)\b/g, pdf).length, 1);
@@ -222,8 +247,8 @@ test("Ezeekiel is on the page only when his server has an address, and the page 
 
 test("Ezeekiel gets everything he needs in one piece", () => {
   const [setup] = all(/ data-setup="([^"]+)"/g).map((text) => JSON.parse(text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")));
-  const { server, privacy, ...lines } = { ...content.ezeekiel, server: SERVER };
-  assert.deepEqual(setup, { server, contact: { email: content.contact.email, cv: cvFile(content.person) }, lines, recorded });
+  const { server, ...lines } = { ...content.ezeekiel, server: SERVER };
+  assert.deepEqual(setup, { server, contact: { email: content.contact.email, cv: cvFile(content.person), privacy: LEGAL_PAGE }, lines, recorded });
   assert.ok(recorded.length, "and the recordings of his voice");
 });
 
@@ -231,6 +256,25 @@ test("visitors can read what happens to their chats, wherever they can chat", ()
   const line = `${html`${prose(content.ezeekiel.privacy)}`}`;
   assert.ok(pageWithEzeekiel.includes(line));
   assert.ok(!renderPage({ ...content, ezeekiel: undefined }).includes(line));
+});
+
+test("the chat tells visitors that it is saved, before they ask anything", () => {
+  const talk = readFileSync(new URL("scripts/ezeekiel/talk.js", SITE), "utf8");
+  assert.match(/open\(opening[^]*?\n  \}/.exec(talk)?.[0] ?? "", /note: this\.#privacy\(\)/);
+  assert.match(/#startMessage\(found[^]*?\n  \}/.exec(talk)?.[0] ?? "", /this\.#privacy\(\)/, "also when a visitor only leaves a message");
+});
+
+test("visitors learn their rights, where to complain, and how long Anthropic may keep a chat", () => {
+  const words = content.legal.privacy.map(({ words }) => words).join(" ");
+  for (const part of ["see, correct or delete", "object", "National Privacy Commission", "privacy.gov.ph", "up to 2 years"]) assert.ok(words.includes(part), part);
+});
+
+test("an address that leads nowhere shows the site's own page, which works from any depth and leads home", () => {
+  const root = new URL(content.siteUrl).pathname;
+  for (const link of all(/\s(?:href|src)="([^"]+)"/g, missingPage)) assert.ok(link.startsWith(root) || /^(https:|mailto:|#)/.test(link), link);
+  assert.ok(missingPage.includes(`href="${root}"`), "a link home");
+  assert.ok(missingPage.includes(`${html`${pagePolicy({})}`}`));
+  assert.ok(!/<script|<style|\sstyle=|\son[a-z]+=/.test(missingPage));
 });
 
 test("Ezeekiel's tour has a stop for every link in the menu, and nothing else", () => {
@@ -268,7 +312,7 @@ test("no key is in any file that gets published", () => {
 });
 
 test("only the files that belong to the site are in the folder that gets published", () => {
-  const expected = [".nojekyll", "assets", "index.html", LEGAL_PAGE, cvFile(content.person), "scripts", "styles"];
+  const expected = [".nojekyll", "assets", "index.html", LEGAL_PAGE, MISSING_PAGE, cvFile(content.person), "scripts", "styles"];
   assert.deepEqual(readdirSync(SITE).sort(), expected.sort());
 });
 

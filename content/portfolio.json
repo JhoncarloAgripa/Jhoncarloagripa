@@ -195,6 +195,7 @@
       "year": 2026,
       "about": "The virtual assistant on this page. He answers questions about my work using Claude, gives a spoken tour, and passes on messages after checking the sender’s email with a code.",
       "madeWith": "the Claude API, Cloudflare Workers and JavaScript",
+      "paper": "The AI assistant on my portfolio. He answers questions, gives a spoken tour and passes on messages.",
       "code": "https://github.com/JhoncarloAgripa/Jhoncarloagripa/tree/main/ezeekiel",
       "assistant": true
     },
@@ -203,12 +204,13 @@
       "year": 2026,
       "about": "One data file builds the page, the privacy page and the CV, so they can never disagree. The code is tested, and uses no frameworks.",
       "madeWith": "HTML, CSS, JavaScript and Node.js",
+      "paper": "My website, its privacy page and this CV, all built from one tested data file so they never disagree.",
       "code": "https://github.com/JhoncarloAgripa/Jhoncarloagripa"
     }
   ],
 
   "legal": {
-    "updated": "2026-12-24",
+    "updated": "2026-12-25",
     "privacy": [
       {
         "about": "This website",
@@ -216,7 +218,7 @@
       },
       {
         "about": "Chats with Ezeekiel",
-        "words": "Your chat is saved for 7 days after the last thing said, so I can read it, and then deleted. It’s stored at Cloudflare, where a backup can last up to 30 days more. Ezeekiel’s answers come from Claude, an AI made by Anthropic. Anthropic normally deletes its copy within 30 days, and its rules say that it doesn’t train its AI with these chats."
+        "words": "Your chat is saved for 7 days after the last thing said, so I can read it, and then deleted. It’s stored at Cloudflare, where a backup can last up to 30 days more. Ezeekiel’s answers come from Claude, an AI made by Anthropic. Anthropic normally deletes its copy within 30 days, but can keep a chat for up to 2 years if its automated safety checks flag it as breaking its rules. Anthropic’s rules say that it doesn’t train its AI with these chats."
       },
       {
         "about": "Messages to me",
@@ -227,8 +229,8 @@
         "words": "Ezeekiel’s server counts how often each visitor asks, listens and writes, and how many codes go to each email address. With a newer (IPv6) internet address, all the addresses of one home or office count as one visitor. The server uses scrambled codes of these addresses that change every day, and doesn’t save the addresses themselves."
       },
       {
-        "about": "Your choice",
-        "words": "Write to me if you want to see or delete what I have about you. Please don’t tell Ezeekiel anything private."
+        "about": "Your rights",
+        "words": "Write to me if you want to see, correct or delete what I have about you, or to object to how I use it. If my answer doesn’t settle it, you can complain to the National Privacy Commission at privacy.gov.ph. Please don’t tell Ezeekiel anything private."
       }
     ],
     "terms": [
@@ -263,7 +265,7 @@
     "greeting": "Good day, and welcome to Jhoncarlo Astillero Agripa’s portfolio. I am Ezeekiel, his virtual assistant. May I give you a short guided tour?",
     "declined": "Certainly. Please feel free to explore. If you have any questions, I am here to help.",
     "opening": "Welcome. How may I help you? I can answer questions about Jhoncarlo’s skills, experience and qualifications.",
-    "privacy": "Chats with Ezeekiel are saved for 7 days so I can read them, then deleted. He answers with AI and can be wrong.",
+    "privacy": "Chats with Ezeekiel are saved for 7 days so Jhoncarlo can read them, then deleted. He answers with AI and can be wrong.",
     "questions": ["What does Jhoncarlo do with AI?", "May I see his CV?"],
     "tour": {
       "start": "Thank you. Before we begin, may I ask what brings you here today? I will focus the tour on what matters most to you.",

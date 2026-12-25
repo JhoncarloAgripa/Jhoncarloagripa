@@ -38,12 +38,50 @@ function outline(width, height) {
   return `${path}Z`;
 }
 
+// A web address, with or without https://, that no word or email address goes on before; or an email address.
+const ADDRESS = /[^\s<>"“”(),;:@]+@[^\s<>"“”(),;:@]+\.[a-z]{2,}|(?<![\w@./-])(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s<>"“”]*)?/gi;
+
+/** Where an address in his words leads: his own email address, or a place the page itself links to. Others lead nowhere. */
+function hrefOf(address, { email, places }) {
+  if (address.includes("@")) return address.toLowerCase() === email.toLowerCase() ? `mailto:${email}` : null;
+  try {
+    const url = new URL(/^https?:\/\//i.test(address) ? address : `https://${address}`);
+    return places.has(url.hostname.replace(/^www\./, "")) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** His words as pieces: words, and { text, href } for an address that may be a link. */
+export function linksIn(text, known) {
+  const pieces = [];
+  let done = 0;
+  for (const { 0: found, index } of text.matchAll(ADDRESS)) {
+    const address = found.replace(/[.,;:!?)\]'’"”]+$/, ""); // the end of a sentence is not part of the address
+    const href = hrefOf(address, known);
+    if (!href) continue;
+    pieces.push(text.slice(done, index), { text: address, href });
+    done = index + address.length;
+  }
+  pieces.push(text.slice(done));
+  return pieces.filter((piece) => piece !== "");
+}
+
+/** A link from linksIn, or from a note. Places outside the page open beside it, so the chat stays where it is. */
+function linkFor({ text, href }) {
+  const link = document.createElement("a");
+  link.href = href;
+  link.textContent = text;
+  if (/^https?:/.test(href)) Object.assign(link, { target: "_blank", rel: "noopener noreferrer" });
+  return link;
+}
+
 export class Cloud {
   #element;
   #words;
   #buttons;
   #status;
-  #email;
+  #known; // his email address, and the places the page links to, which his words may link to too
   #calm;
   #voice;
   #spoke;
@@ -52,13 +90,13 @@ export class Cloud {
   #shown = null; // the buttons in the cloud
   #timer = 0;
 
-  /** `voice` reads his words aloud, and `spoke` hears every word as it appears. */
-  constructor(element, { status, email, calm, voice, spoke }) {
+  /** `voice` reads his words aloud, `spoke` hears every word as it appears, and `places` are where the page links to. */
+  constructor(element, { status, email, places, calm, voice, spoke }) {
     this.#element = element;
     this.#words = element.querySelector(".cloud-words");
     this.#buttons = element.querySelector(".cloud-buttons");
     this.#status = status;
-    this.#email = email;
+    this.#known = { email, places };
     this.#calm = calm;
     this.#voice = voice;
     this.#spoke = spoke;
@@ -105,8 +143,9 @@ export class Cloud {
   }
 
   /**
-   * Starts something new. `asked` is what the visitor said before it, `note` is small print, `details` a list of
-   * names and values, and `buttons` appear when he has finished: { label, act } or { label, href, download }.
+   * Starts something new. `asked` is what the visitor said before it, `note` is small print (words, or a list of words
+   * and { text, href }), `details` a list of names and values, and `buttons` appear when he has finished:
+   * { label, act } or { label, href, download }.
    */
   say(words, { asked, note, details, buttons = [] } = {}) {
     this.#finish();
@@ -126,7 +165,7 @@ export class Cloud {
     unspoken.className = "unspoken"; // takes its place already, so the cloud doesn't jump with every word
     said.append(spoken, unspoken);
     if (details) element.append(this.#list(details));
-    if (note) line("note", note);
+    if (note) line("note").append(...[note].flat().map((piece) => (typeof piece === "string" ? piece : linkFor(piece))));
 
     this.#turn = { element, said, spoken, unspoken, waiting: [], shown: 0, whole: false, buttons };
     this.#turn.done = new Promise((resolve) => { this.#turn.resolve = resolve; });
@@ -215,7 +254,7 @@ export class Cloud {
     turn.unspoken.textContent = "";
   }
 
-  /** Says at once whatever is still waiting, links the email address, and shows the buttons. */
+  /** Says at once whatever is still waiting, links the addresses in it, and shows the buttons. */
   #finish() {
     clearInterval(this.#timer);
     this.#timer = 0;
@@ -232,12 +271,8 @@ export class Cloud {
   }
 
   #link(paragraph) {
-    const [before, ...rest] = paragraph.textContent.split(this.#email);
-    if (!rest.length) return;
-    const link = document.createElement("a");
-    link.href = `mailto:${this.#email}`;
-    link.textContent = this.#email;
-    paragraph.replaceChildren(before, link, rest.join(this.#email));
+    const pieces = linksIn(paragraph.textContent, this.#known);
+    if (pieces.some((piece) => typeof piece !== "string")) paragraph.replaceChildren(...pieces.map((piece) => (typeof piece === "string" ? piece : linkFor(piece))));
   }
 
   #list(details) {
