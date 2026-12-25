@@ -4,7 +4,7 @@
 export const BODY = { side: 0.34, above: 0.27, below: 0.25 };
 /** How far his wing tips reach. That is further than his sides, because a wing tip over a word hides very little. */
 export const WINGS = 0.39;
-export const PUFFS = 26; // the room between his head and the cloud, where the little puffs are
+export const TAIL = 14; // the room between his head and the cloud, where its point is
 
 const AIR = { edge: 12, link: 24 }; // pixels he likes to keep between himself and the edge of the screen, or a link
 const STEP = 44; // pixels between two places he considers
@@ -32,7 +32,7 @@ const overlap = (a, b) =>
 export function cloudBox({ x, y }, size, cloud, view) {
   const nearest = cloud.width / 2 + (view.width < 700 ? 6 : 28);
   const middle = clamp(x, nearest, Math.max(nearest, view.width - nearest));
-  const bottom = y - size * BODY.above - PUFFS;
+  const bottom = y - size * BODY.above - TAIL;
   return { left: middle - cloud.width / 2, right: middle + cloud.width / 2, top: bottom - cloud.height, bottom };
 }
 
@@ -96,7 +96,7 @@ export class Spots {
 
     const side = size * BODY.side;
     const wings = size * WINGS + AIR.edge;
-    const room = cloud ? cloud.height + PUFFS : 0;
+    const room = cloud ? cloud.height + TAIL : 0;
     const lowest = Math.min(view.top + view.height - size * BODY.below - 8, within.bottom ?? Infinity);
     const highest = Math.min(lowest, Math.max(view.top + Math.max(top, 0) + room + size * BODY.above + 4, within.top ?? 0));
     // Where words leave him no room, part of him may leave the screen at the sides, but not while he speaks, nor so
