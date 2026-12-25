@@ -23,8 +23,9 @@
   <meta property="og:image" content="https://jhoncarloagripa.github.io/Jhoncarloagripa/assets/share.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <script src="scripts/page.js" defer></script>
-  <script src="scripts/water.js" defer></script>
-  <script src="scripts/air.js" defer></script>
+  <script type="module" src="scripts/motion.js"></script>
+  <script type="module" src="scripts/water.js"></script>
+  <script type="module" src="scripts/air.js"></script>
   <script type="module" src="scripts/name.js"></script>
   <script type="module" src="scripts/orbit.js"></script>
   <script type="module" src="scripts/ezeekiel/main.js"></script>
@@ -45,6 +46,10 @@
   <main id="main" tabindex="-1">
     <section class="shore opening" id="top">
       <canvas class="water" aria-hidden="true"></canvas>
+      <button class="motion" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13 M15.5 5.5v13" /></svg>
+        <span>Pause motion</span>
+      </button>
       <div class="standing">
         <h1 data-on-water><span>Jhoncarlo</span> <span>Astillero</span> <span>Agripa</span> </h1>
       </div>
@@ -60,6 +65,7 @@
       <p class="paper-only">
         <a href="mailto:jhoncarloastilleroagripa028@gmail.com">jhoncarloastilleroagripa028@gmail.com</a>
         <a href="https://github.com/JhoncarloAgripa">github.com/JhoncarloAgripa</a>
+        <a href="https://www.linkedin.com/in/jhoncarlo-agripa-7a9552450">linkedin.com/in/jhoncarlo-agripa-7a9552450</a>
       </p>
     </section>
     <section class="credentials" id="credentials" aria-labelledby="credentials-title">
@@ -433,6 +439,7 @@
         <p class="copy-status" role="status"></p>
         <div class="actions" data-tour="links">
           <a class="link" href="https://github.com/JhoncarloAgripa" rel="me">GitHub</a>
+          <a class="link" href="https://www.linkedin.com/in/jhoncarlo-agripa-7a9552450" rel="me">LinkedIn</a>
           <a class="link" href="Jhoncarlo-Astillero-Agripa-CV.pdf" download>Download CV</a>
           <button class="button" type="button" id="copy-email" hidden><span>Copy email</span><span aria-hidden="true">Email copied</span></button>
         </div>

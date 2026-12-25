@@ -40,7 +40,7 @@ export class Orbit {
   front = -1;
   frame = 0;
 
-  constructor(root) {
+  constructor(root, calm) {
     const ledger = root.closest(".orbit-ledger");
     this.root = root;
     this.list = root.querySelector(".orbit-list");
@@ -48,7 +48,7 @@ export class Orbit {
     this.n = this.items.length;
     this.caption = ledger.querySelector(".orbit-caption");
     this.controls = ledger.querySelector(".orbit-controls");
-    this.less = matchMedia("(prefers-reduced-motion: reduce)");
+    this.less = calm; // the visitor's wish for less motion (scripts/motion.js)
 
     // The stage holds the perspective and fades the sides, so the ring itself can show the focus (styles/page.css).
     this.stage = document.createElement("div");
@@ -263,4 +263,7 @@ export class Orbit {
   }
 }
 
-if (globalThis.document) for (const root of document.querySelectorAll(".orbit")) new Orbit(root);
+if (globalThis.document) { // on the page; the tests use only the arithmetic
+  const { calm } = await import("./motion.js");
+  for (const root of document.querySelectorAll(".orbit")) new Orbit(root, calm);
+}
