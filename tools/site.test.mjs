@@ -159,6 +159,23 @@ test("Ezeekiel keeps the ring's caption and arrows in view while he talks about 
   assert.equal(all(/<div class="orbit-(caption|controls)" data-tour-keep hidden>/g, page).join(), "caption,controls");
 });
 
+test("the tour stops the courses low enough for Ezeekiel's cloud above the ring, on screens with room for both", () => {
+  const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
+  // The media queries that give the courses their own scroll-margin-top, as [query, rem].
+  const rules = [...css.matchAll(/@media ([^{]+) \{\s*\.orbit-ledger \{ scroll-margin-top: ([\d.]+)rem; \}\s*\}/g)].map(([, query, rem]) => [query, Number(rem)]);
+  const rem = 16;
+  const holds = (query, [width, height]) => query.split(",").some((either) => [...either.matchAll(/\((min|max)-(width|height): ([\d.]+)rem\)/g)]
+    .every(([, end, side, value]) => { const size = side === "width" ? width : height; return end === "min" ? size >= value * rem : size <= value * rem; }));
+  const room = (screen) => rules.filter(([query]) => holds(query, screen)).reduce((most, [, margin]) => Math.max(most, margin), 0);
+  // Measured in a browser: on these the cloud stands over the ring and lands on the badge in front unless it stops lower.
+  for (const screen of [[320, 568], [375, 667], [390, 844], [412, 915], [800, 1000], [1024, 768], [1100, 800]])
+    assert.ok(room(screen) >= 10, `at ${screen.join("x")} the courses stop ${room(screen)}rem lower; the cloud needs about 10rem`);
+  // Too short for the cloud above and the badge below it (stopping lower would push the badge off the screen),
+  // or wide enough for the cloud to stand beside the ring.
+  for (const screen of [[667, 375], [844, 390], [1024, 600], [1200, 800], [1280, 900], [1920, 1080]])
+    assert.equal(room(screen), 0, `at ${screen.join("x")} the courses should stop where every other part does`);
+});
+
 test("the ring turns with a script of the site's own", () => {
   assert.ok(page.includes(`<script type="module" src="scripts/orbit.js"></script>`));
 });
