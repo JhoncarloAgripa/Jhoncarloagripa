@@ -13,7 +13,7 @@ import { Sounds } from "./sounds.js";
 import { BODY, clamp, inSight, PUFFS, Spots } from "./spots.js";
 import { Talk } from "./talk.js";
 import { Voice } from "./voice.js";
-import { askedForLess, calm } from "../motion.js";
+import { calm } from "../motion.js";
 
 const GREETING_STAYS = 16_000; // milliseconds, unless somebody is using it
 const PAUSE = [8_000, 15_000]; // between two things he does on his own
@@ -99,7 +99,7 @@ function wakeRobot() {
         show("awake");
       }, () => show("gone"));
     };
-    if (askedForLess.matches || navigator.connection?.saveData) return resolve(); // a pause only holds him still
+    if (calm.matches || navigator.connection?.saveData) return resolve();
     let woken = false;
     try {
       order = robotInWorker(canvas, (state) => {
@@ -671,7 +671,7 @@ function wakeUp() {
 addEventListener("scroll", follow, { passive: true });
 const moving = () => !document.hidden && !calm.matches;
 document.addEventListener("visibilitychange", () => robot.tell("run", moving()));
-calm.addEventListener("change", () => { // the visitor paused the page's motion, or let it go on
+calm.addEventListener("change", () => { // the device asks for less motion now, or no longer
   robot.tell("run", moving());
   if (!calm.matches) return scheduleNext();
   clearTimeout(nextTime);

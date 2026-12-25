@@ -338,26 +338,23 @@ test("a site address adds the tags that shared links need", () => {
   assert.ok(!offline.includes("og:image") && !offline.includes("canonical"));
 });
 
-test("a button at the top of the page pauses the motion that starts by itself, for as long as the tab is open", () => {
-  const opening = /<section class="shore opening"[\s\S]*?<\/section>/.exec(page)?.[0] ?? "";
-  const button = /<button class="motion" type="button" hidden>[\s\S]*?<span>([^<]+)<\/span>\s*<\/button>/.exec(opening);
-  assert.ok(button, "the button is in the opening, hidden until its script shows it");
-  assert.equal(button[1], "Pause motion");
-  assert.ok(opening.indexOf('class="motion"') < opening.indexOf("<h1"), "it comes before the name, near the top of the reading order");
+test("motion that starts by itself stops when the device asks for less motion, and the page needs no button for it", () => {
+  assert.doesNotMatch(page, /class="motion"|Pause motion/, "no pause button");
   assert.match(page, /<script type="module" src="scripts\/motion\.js"><\/script>/);
   const read = (file) => readFileSync(new URL(`scripts/${file}`, SITE), "utf8");
   const motion = read("motion.js");
-  assert.match(motion, /export const calm = \{/);
-  assert.match(motion, /sessionStorage/, "the choice lasts until the tab is closed");
+  assert.match(motion, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/, "the device decides (tools/motion.test.mjs)");
+  assert.doesNotMatch(motion, /sessionStorage|querySelector/, "nothing kept, nothing to click");
   for (const file of ["water.js", "air.js", "orbit.js", "ezeekiel/main.js"]) {
-    assert.match(read(file), /\{ [^}]*\bcalm\b[^}]*\} (?:from|= await import\() ?"(?:\.|\.\.)\/motion\.js"/, `${file} follows the button`);
-    assert.doesNotMatch(read(file), /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/, `${file} asks motion.js, not the device alone`);
+    assert.match(read(file), /\{ [^}]*\bcalm\b[^}]*\} (?:from|= await import\() ?"(?:\.|\.\.)\/motion\.js"/, `${file} asks motion.js`);
+    assert.doesNotMatch(read(file), /matchMedia\("\(prefers-reduced-motion: reduce\)"\)|askedForLess/, `${file} asks motion.js, and only that`);
   }
   for (const file of ["water.js", "air.js"]) assert.match(page, new RegExp(`<script type="module" src="scripts/${file.replace(".", "\\.")}"></script>`), `${file} is a module`);
   const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
-  assert.match(css, /\.still \*, \.still \*::before, \.still \*::after \{ transition: none !important; animation: none !important; \}/, "CSS motion stops too");
-  assert.match(readFileSync(new URL("styles/print.css", SITE), "utf8"), /\.motion\b[^{]*\{[^}]*display: none/, "not on paper");
-  assert.ok(content.legal.privacy[0].words.includes("paused the motion"), "the privacy page says the browser remembers it");
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \*, \*::before, \*::after \{ transition: none !important; animation: none !important; \} \}/, "CSS motion stops too");
+  assert.doesNotMatch(css, /\.still\b(?!-water)|\.motion\b/, "no styles left for the button");
+  assert.doesNotMatch(readFileSync(new URL("styles/print.css", SITE), "utf8"), /\.motion\b/);
+  assert.ok(!content.legal.privacy.some(({ words }) => /paused the motion/.test(words)), "the privacy page doesn't speak of a pause");
 });
 
 test("Turnstile is let in from Cloudflare only where Ezeekiel uses it, and the privacy page says what it does", () => {

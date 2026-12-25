@@ -37,10 +37,6 @@ const scripts = ({ ezeekiel }) => html`
 const opening = ({ person, contact, ezeekiel }) => html`
     <section class="shore opening" id="top">
       <canvas class="water" aria-hidden="true"></canvas>
-      <button class="motion" type="button" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13 M15.5 5.5v13" /></svg>
-        <span>Pause motion</span>
-      </button>
       <div class="standing">
         <h1 data-on-water>${person.name.split(" ").map((word) => html`<span>${word}</span> `)}</h1>
       </div>
