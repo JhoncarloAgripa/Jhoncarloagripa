@@ -21,9 +21,9 @@ export const wrap = (p, n) => p - n * Math.floor((p + n / 2) / n); // whole turn
 export const ringRadius = (width, n) => width / 2 / Math.tan(Math.PI / n) + width * 0.14;
 
 /** How wide the badge in front is, for a ring this wide: half of a phone, then 200 pixels, then a fifth of a wide
- *  screen up to 240. It grows with the room and never jumps, and from 288 pixels on it is never smaller than a badge
- *  in the list was. */
-export const badgeWidth = (stage) => Math.min(stage * 0.5, Math.max(stage * 0.19, 200), 240);
+ *  screen up to 240. On a ring narrower than 350 pixels (a phone narrower than 390) it shrinks only half as fast as the
+ *  ring, so the smallest phones still show it larger than a badge in the list was. It grows with the room and never jumps. */
+export const badgeWidth = (stage) => Math.min(Math.max(stage * 0.5, stage * 0.25 + 87.5), Math.max(stage * 0.19, 200), 240);
 
 /** The badge a released drag comes to rest on: a flick (badges per millisecond) carries on, at most three badges. */
 export const settle = (pos, velocity) => Math.round(pos + clamp(velocity * 240, -3, 3));
