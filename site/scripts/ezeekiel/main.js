@@ -9,7 +9,7 @@ import { Flight } from "./flight.js";
 import { stepLine } from "./lines.js";
 import { Loudspeaker } from "./loudspeaker.js";
 import { Sounds } from "./sounds.js";
-import { BODY, clamp, PUFFS, Spots } from "./spots.js";
+import { BODY, clamp, inSight, PUFFS, Spots } from "./spots.js";
 import { Talk } from "./talk.js";
 import { Voice } from "./voice.js";
 
@@ -182,6 +182,11 @@ function speakingPlace() {
   return { x: middle, y: view.top + view.height - EDGE - field - size * BODY.below };
 }
 
+/** What a part keeps in view (data-tour-keep), measured by what is in it, as a caption is narrower than the row it stands in. */
+const keptIn = (part) => [...part.querySelectorAll("[data-tour-keep]")]
+  .flatMap((kept) => [...kept.children].map((inside) => inside.getBoundingClientRect()))
+  .filter(({ width, height }) => width >= 2 && height >= 2);
+
 /**
  * What the cloud must not cover of the part he is telling about: its beginning and the things the part marks to stay
  * in view (data-tour-keep), like the badge in front of the ring of courses, its caption and its arrows.
@@ -189,10 +194,7 @@ function speakingPlace() {
 function sightOf(part) {
   if (!part) return {};
   const { left, right, top, bottom } = markOf(part).getBoundingClientRect();
-  // A kept thing is measured by what is in it, as a caption is narrower than the row it stands in.
-  const keep = [...part.querySelectorAll("[data-tour-keep]")]
-    .flatMap((kept) => [...kept.children].map((inside) => inside.getBoundingClientRect()))
-    .filter(({ width, height }) => width >= 2 && height >= 2);
+  const keep = keptIn(part);
   // Where nothing is marked, the beginning is the heading and a little of what follows it.
   return { clear: { left, right, top, bottom: keep.length ? bottom : top + view.height * 0.3 }, keep };
 }
@@ -324,7 +326,7 @@ async function present(id, index = 0) {
   const { steps, chat } = lines.tour.stops[id];
   const { at } = steps[index];
   const part = (at && section.querySelector(`[data-tour="${at}"]`)) || (index ? showing : section);
-  const arrived = part !== showing && !inSight(part) && bringUp(part);
+  const arrived = part !== showing && !partInSight(part) && bringUp(part);
   showing = part;
 
   const last = index === steps.length - 1;
@@ -483,10 +485,13 @@ let scrolledSince = 0; // since the greeting
 /** How far below the top of the screen the page puts a part it scrolls to: below the menu. */
 const roomAbove = (part) => (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(part).scrollMarginTop) || 0);
 
-/** A part that already begins in the upper half of the screen needs no scrolling: the visitor keeps what is above it. */
-const inSight = (part) => {
+/**
+ * A part that already begins in the upper half of the screen needs no scrolling, so the visitor keeps what is above it:
+ * unless what it keeps in view, like the badge in front of the ring of courses, would end below the screen.
+ */
+const partInSight = (part) => {
   const { top } = part.getBoundingClientRect();
-  return top >= roomAbove(part) - 2 && top < view.top + view.height * 0.5;
+  return inSight({ top, room: roomAbove(part), end: Math.max(top, ...keptIn(part).map(({ bottom }) => bottom)) }, view);
 };
 
 /**

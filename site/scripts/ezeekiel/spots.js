@@ -15,6 +15,16 @@ const WEIGHT = { words: 1, control: 3, beside: 0.5, shown: 12, kept: 200 };
 
 export const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
+/**
+ * Whether the tour can show a part where it stands: it begins below the menu and its own margin (`room`, what the page
+ * leaves above a part it scrolls to) in the upper half of the screen, and what it keeps in view ends on the screen
+ * (`end`), unless the part stands as high as the page would bring it already, where scrolling would show no more.
+ */
+export function inSight({ top, room, end = top }, view) {
+  if (top < room - 2 || top >= view.top + view.height * 0.5) return false;
+  return end <= view.top + view.height || top <= room + 2;
+}
+
 const overlap = (a, b) =>
   Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 

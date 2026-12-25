@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BODY, Spots, WINGS } from "../site/scripts/ezeekiel/spots.js";
+import { BODY, inSight, Spots, WINGS } from "../site/scripts/ezeekiel/spots.js";
 
 const SCREENS = [[320, 568, 112], [390, 760, 113], [768, 1024, 142], [820, 1180, 146], [1180, 820, 173], [1366, 768, 186], [1440, 900, 192]];
 
@@ -105,4 +105,28 @@ test("Without luck Ezeekiel stays where he is, until something is in his way", (
     const next = pageWith({ links: [link] }).find({ ...from, near: place });
     assert.ok(Math.abs(next.x - x) > 40 || Math.abs(next.y - y) > 20, `${width} wide: he stays on the link`);
   }
+});
+
+// On a screen 600 high, a part the tour would bring up to 192px below the top (the menu and its own margin).
+const short = { top: 0, height: 600 };
+
+test("the tour shows a part where it is when it begins in the upper half and what it keeps ends on the screen", () => {
+  assert.equal(inSight({ top: 270, room: 192, end: 560 }, short), true);
+  assert.equal(inSight({ top: 270, room: 192 }, short), true); // it keeps nothing in view: its beginning is enough
+});
+
+test("the tour brings a part up when what it keeps would end below the screen", () => {
+  // Measured at 1024x600: the courses at 270px put the bottom of the badge in front at 668px.
+  assert.equal(inSight({ top: 270, room: 192, end: 668 }, short), false);
+});
+
+test("the tour leaves a part where it is when it stands as high as it would bring it, though what it keeps runs past the screen", () => {
+  // On a phone the arrows under the ring of courses end below the screen even when the courses are brought up.
+  assert.equal(inSight({ top: 248, room: 248, end: 900 }, { top: 0, height: 844 }), true);
+  assert.equal(inSight({ top: 249.5, room: 248, end: 900 }, { top: 0, height: 844 }), true); // within 2px is there
+});
+
+test("the tour brings a part up when it begins under the menu or in the lower half of the screen", () => {
+  assert.equal(inSight({ top: 150, room: 192, end: 400 }, short), false);
+  assert.equal(inSight({ top: 300, room: 192, end: 400 }, short), false);
 });
