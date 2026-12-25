@@ -15,6 +15,7 @@ test("the real content has no problems", () => {
 
 const mistakes = [
   ["a missing field", (c) => delete c.person.lead, "person.lead is missing"],
+  ["a Turnstile key that isn't one", (c) => (c.ezeekiel.turnstile = "my secret"), "ezeekiel.turnstile must be the site key of a Turnstile widget, which starts with 0x"],
   ["an empty field", (c) => (c.person.name = "  "), "person.name needs some text"],
   ["a misspelled field", (c) => (c.person.nmae = "x"), "person.nmae is not a field the page knows; check the spelling"],
   ["a day that does not exist", (c) => (c.courses[0].completed = "2026-02-30"), 'courses[1].completed must be a date written as "2026-12-31"'],

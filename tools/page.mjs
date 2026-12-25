@@ -259,8 +259,8 @@ const contactSection = ({ person, contact, legal, ezeekiel }) => {
 };
 
 // The assistant who flies over the page. He stays hidden until scripts/ezeekiel/main.js brings him to life.
-const assistant = ({ person, contact, ezeekiel: { server, ...lines }, recorded }) => {
-  const setup = { server, contact: { email: contact.email, cv: cvFile(person), privacy: LEGAL_PAGE }, lines, recorded };
+const assistant = ({ person, contact, ezeekiel: { server, turnstile, ...lines }, recorded }) => {
+  const setup = { server, turnstile, contact: { email: contact.email, cv: cvFile(person), privacy: LEGAL_PAGE }, lines, recorded };
   return html`
   <canvas class="sparks behind" aria-hidden="true"></canvas>
   <canvas class="sparks" aria-hidden="true"></canvas>
@@ -270,6 +270,7 @@ const assistant = ({ person, contact, ezeekiel: { server, ...lines }, recorded }
       <button class="close" type="button" aria-label="Close"></button>
       <div class="cloud-words" role="group" aria-label="What Ezeekiel says" tabindex="0"></div>
       <div class="cloud-buttons"></div>
+      <div class="human"></div>
       <div class="senses">
         <button type="button" data-sense="voice" aria-pressed="false" aria-label="Voice" title="Read answers aloud">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5v3 M8 7.5v9 M12 4.5v15 M16 8.5v7 M20 10.5v3" /></svg>

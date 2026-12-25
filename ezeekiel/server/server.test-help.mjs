@@ -64,7 +64,7 @@ export function codes(now = Date.now) {
 /** Sends one request through the server. Reports the answer, who was asked what, and the database. */
 export async function send({
   path = "/", turns = ["Hi"], body = path === "/" ? { chat: CHAT, turns } : MESSAGE, origin = SITE, method = "POST",
-  claude, outside = {}, allowed = "yes", records = new Records(database()), env = {},
+  claude, outside = {}, allowed = "yes", records = new Records(database()), env = {}, headers: more = {}, now,
 } = {}) {
   const asked = []; // of Claude, the address book and the email helper: { host, url, headers, body }
   const visitors = [];
@@ -73,6 +73,7 @@ export async function send({
     SITE,
     ANTHROPIC_API_KEY: "claude-key",
     HELPER_URL: "https://script.google.com/macros/s/secret/exec",
+    HELPER_KEY: "helper-key",
     LIMITS: { idFromName: (name) => name, get: () => ({ allow: async (...who) => (visitors.push(who), typeof allowed === "function" ? allowed(...who) : allowed) }) },
     CODES: codes(),
     ...env,
@@ -80,14 +81,14 @@ export async function send({
   const text = typeof body === "string" ? body : JSON.stringify(body);
   const request = new Request(`https://ezeekiel.example.net${path}`, { method, ...(method === "POST" && { body: text }) });
   // Node leaves out some headers that a browser and Cloudflare always send.
-  const headers = new Headers({ ...(origin && { origin }), "cf-connecting-ip": "2001:db8:1:2:3:4:5:6", ...(method === "POST" && { "content-length": String(new TextEncoder().encode(text).length) }) });
+  const headers = new Headers({ ...(origin && { origin }), "cf-connecting-ip": "2001:db8:1:2:3:4:5:6", ...(method === "POST" && { "content-length": String(new TextEncoder().encode(text).length) }), ...more });
   const seen = new Proxy(request, { get: (target, key) => (key === "headers" ? headers : typeof target[key] === "function" ? target[key].bind(target) : target[key]) });
   const fetch = async (url, options = {}) => {
     const { host } = new URL(url);
     asked.push({ host, url: String(url), headers: new Headers(options.headers), body: options.body && JSON.parse(options.body) });
     return ((host === "api.anthropic.com" && claude) || outside[host] || OUTSIDE[host])(String(url));
   };
-  const response = await serve(seen, all, { records, later: (promise) => work.push(promise), fetch });
+  const response = await serve(seen, all, { records, later: (promise) => work.push(promise), fetch, ...(now && { now }) });
   return { response, asked, visitors, records, saved: async () => (await Promise.all(work), records.read(CHAT)) };
 }
 

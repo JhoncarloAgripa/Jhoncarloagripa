@@ -1,8 +1,9 @@
 // Ezeekiel's email helper. It runs at script.google.com in Jhoncarlo's own Google account and sends the emails from
 // there. It can send and nothing else: Google gives it no way to read the mailbox. Its web address is a secret that only
-// Ezeekiel's server knows (HELPER_URL). Even somebody who found it out could send no words of their own to strangers:
-// other people only ever get a code, in the fixed words below.
+// Ezeekiel's server knows (HELPER_URL), and it does nothing for an order without its key (HELPER_KEY), so even somebody
+// who found the address out could have nothing sent. Other people only ever get a code, in the fixed words below.
 
+const KEY = ""; // the setup writes it in as it copies this code (email/key.js); without one the helper sends nothing
 const JHONCARLO = "jhoncarloastilleroagripa028@gmail.com";
 const INBOX = JHONCARLO.replace("@", "+ezeekiel@"); // the same mailbox, with a mark that Gmail can sort by
 const SENDER = "Ezeekiel";
@@ -11,6 +12,8 @@ const SENDER = "Ezeekiel";
 function doPost(event) {
   try {
     const order = JSON.parse(event.postData.contents);
+    if (!isOurs(order.key)) throw new Error("wrong key");
+    if (order.kind === "check") return answer({ ready: true, left: MailApp.getRemainingDailyQuota() }); // and Google lets it send
     if (order.kind === "code") sendCode(order);
     else if (order.kind === "message") sendMessage(order);
     else throw new Error("unknown order");
@@ -20,9 +23,12 @@ function doPost(event) {
   }
 }
 
-/** The setup window asks whether the helper is ready. This also shows that it was allowed to send. */
-function doGet() {
-  return answer({ helper: "ezeekiel", left: MailApp.getRemainingDailyQuota() });
+/** Takes as long whatever is given, so the key can't be found out a letter at a time. */
+function isOurs(given) {
+  if (!KEY || typeof given !== "string" || given.length !== KEY.length) return false;
+  let differs = 0;
+  for (let i = 0; i < KEY.length; i++) differs |= KEY.charCodeAt(i) ^ given.charCodeAt(i);
+  return differs === 0;
 }
 
 function sendCode({ to, code }) {

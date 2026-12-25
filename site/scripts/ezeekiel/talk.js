@@ -45,6 +45,7 @@ export class Talk {
   #lines;
   #contact;
   #server;
+  #door;
   #move;
   #chat = crypto.randomUUID();
   #turns = []; // what was asked and answered, for Claude
@@ -63,7 +64,7 @@ export class Talk {
     return WORDS[this.#language];
   }
 
-  constructor({ cloud, form, lines, contact, server, move }) {
+  constructor({ cloud, form, lines, contact, server, send = (url, options) => fetch(url, options), move }) {
     this.#cloud = cloud;
     this.#form = form;
     this.#field = form.querySelector("input");
@@ -72,6 +73,7 @@ export class Talk {
     this.#lines = lines;
     this.#contact = contact;
     this.#server = server;
+    this.#door = send; // fetch, through the door that shows the server a person is asking (human.js)
     this.#move = move;
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -214,7 +216,7 @@ export class Talk {
     let message = false;
     let feeling = "idle"; // comes with the answer, and shows while he speaks
     try {
-      const response = await fetch(this.#server, {
+      const response = await this.#door(this.#server, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ chat: this.#chat, turns: [...this.#turns, question].slice(-MOST_TURNS) }),
@@ -248,7 +250,7 @@ export class Talk {
         } else {
           const reason = navigator.onLine ? error.reason : "offline";
           this.#cloud.add(problems[Object.hasOwn(problems, reason) && reason !== "broken" ? reason : "other"]);
-          buttons = reason === "day" ? this.#offer("cv", "message") : [again, ...(reason === "minute" ? [] : this.#offer("message"))];
+          buttons = reason === "day" ? this.#offer("cv", "message") : [again, ...(reason === "minute" ? [] : this.#offer(reason === "human" ? "cv" : "message"))]; // a message would need the server too
           this.#move.show({ minute: "unclear", day: "pity", offline: "pity" }[reason] ?? "sorry");
         }
         this.#counted();
@@ -432,7 +434,7 @@ export class Talk {
   /** Sends something to Ezeekiel's server. Answers what it said, or the reason why nothing came back. */
   async #tell(path, what) {
     try {
-      const response = await fetch(new URL(path, this.#server), {
+      const response = await this.#door(new URL(path, this.#server), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(what),
@@ -440,8 +442,8 @@ export class Talk {
         keepalive: true, // also when the visitor leaves right after sending
       });
       return response.status === 204 ? {} : await response.json();
-    } catch {
-      return { reason: navigator.onLine ? "other" : "offline" };
+    } catch (error) {
+      return { reason: !navigator.onLine ? "offline" : error.reason === "human" ? "human" : "other" };
     }
   }
 

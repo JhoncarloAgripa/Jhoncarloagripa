@@ -248,8 +248,8 @@ test("Ezeekiel is on the page only when his server has an address, and the page 
 
 test("Ezeekiel gets everything he needs in one piece", () => {
   const [setup] = all(/ data-setup="([^"]+)"/g).map((text) => JSON.parse(text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")));
-  const { server, ...lines } = { ...content.ezeekiel, server: SERVER };
-  assert.deepEqual(setup, { server, contact: { email: content.contact.email, cv: cvFile(content.person), privacy: LEGAL_PAGE }, lines, recorded });
+  const { server, turnstile, ...lines } = { ...content.ezeekiel, server: SERVER };
+  assert.deepEqual(setup, { server, turnstile, contact: { email: content.contact.email, cv: cvFile(content.person), privacy: LEGAL_PAGE }, lines, recorded });
   assert.ok(recorded.length, "and the recordings of his voice");
 });
 
@@ -358,4 +358,20 @@ test("a button at the top of the page pauses the motion that starts by itself, f
   assert.match(css, /\.still \*, \.still \*::before, \.still \*::after \{ transition: none !important; animation: none !important; \}/, "CSS motion stops too");
   assert.match(readFileSync(new URL("styles/print.css", SITE), "utf8"), /\.motion\b[^{]*\{[^}]*display: none/, "not on paper");
   assert.ok(content.legal.privacy[0].words.includes("paused the motion"), "the privacy page says the browser remembers it");
+});
+
+test("Turnstile is let in from Cloudflare only where Ezeekiel uses it, and the privacy page says what it does", () => {
+  const TURNSTILE = "https://challenges.cloudflare.com";
+  assert.ok(content.ezeekiel.turnstile, "the site key is in the content");
+  const policy = pagePolicy(content);
+  assert.match(policy, new RegExp(`script-src 'self' ${TURNSTILE}(;|$)`));
+  assert.match(policy, new RegExp(`frame-src ${TURNSTILE}(;|$)`));
+  for (const without of [{}, { ezeekiel: { ...content.ezeekiel, turnstile: undefined } }]) assert.doesNotMatch(pagePolicy(without), /challenges/);
+  const [setup] = all(/ data-setup="([^"]+)"/g).map((text) => JSON.parse(text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")));
+  assert.equal(setup.turnstile, content.ezeekiel.turnstile);
+  assert.ok(!("turnstile" in setup.lines), "it is not one of his lines");
+  const human = readFileSync(new URL("scripts/ezeekiel/human.js", SITE), "utf8");
+  assert.ok(human.includes(`"${TURNSTILE}/turnstile/v0/api.js?render=explicit"`), "loaded only when he first needs his server");
+  assert.ok(content.legal.privacy.some(({ words }) => words.includes("Cloudflare Turnstile")));
+  assert.ok(legalPage.includes("Cloudflare Turnstile"));
 });

@@ -227,7 +227,7 @@
       },
       {
         "about": "Preventing misuse",
-        "words": "Ezeekiel’s server counts how often each visitor asks, listens and writes, and how many codes go to each email address. With a newer (IPv6) internet address, all the addresses of one home or office count as one visitor. The server uses scrambled codes of these addresses that change every day, and doesn’t save the addresses themselves."
+        "words": "Ezeekiel’s server counts how often each visitor asks, listens and writes, and how many codes go to each email address. With a newer (IPv6) internet address, all the addresses of one home or office count as one visitor. The server uses scrambled codes of these addresses that change every day, and doesn’t save the addresses themselves. The first time you ask Ezeekiel something, Cloudflare Turnstile checks in the background that a person is asking, and shows a box to tick only when it can’t tell. For that it reads your internet address, your browser’s name and version and how it connects; Cloudflare also uses these to improve its bot checks, and says Turnstile sets no cookies. After that, the server lets the page ask for half an hour before it checks again."
       },
       {
         "about": "Your rights",
@@ -263,6 +263,7 @@
   },
   "ezeekiel": {
     "server": "https://ezeekiel.ezeekiel-brain.workers.dev/",
+    "turnstile": "0x4AAAAAAHA20PNaZzqLMJLz",
     "greeting": "Good day, and welcome to Jhoncarlo Astillero Agripa’s portfolio. I am Ezeekiel, his virtual assistant. May I give you a short guided tour?",
     "declined": "Certainly. Please feel free to explore. If you have any questions, I am here to help.",
     "opening": "Welcome. How may I help you? I can answer questions about Jhoncarlo’s skills, experience and qualifications.",

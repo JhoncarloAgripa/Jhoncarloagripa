@@ -66,7 +66,8 @@ test("the code goes to the visitor's address, and nothing is saved or passed on 
   const [order, ...more] = helperGot({ asked });
   assert.deepEqual([order.kind, order.to, more], ["code", MESSAGE.email, []]);
   assert.match(order.code, /^\d{6}$/);
-  assert.deepEqual(Object.keys(order).sort(), ["code", "kind", "to"], "a stranger's email never carries what somebody typed");
+  assert.deepEqual(Object.keys(order).sort(), ["code", "key", "kind", "to"], "a stranger's email never carries what somebody typed");
+  assert.equal(order.key, "helper-key", "the helper does nothing without its key");
   assert.equal(await saved(), null);
 });
 
@@ -74,7 +75,7 @@ test("with the right code the message is saved and emailed to Jhoncarlo, once", 
   const { sendWith } = await visitor();
   const first = await sendWith();
   assert.deepEqual(await first.response.json(), { saved: true, emailed: true });
-  assert.deepEqual(helperGot(first), [{ kind: "message", name: MESSAGE.name, email: MESSAGE.email, words: MESSAGE.words }]);
+  assert.deepEqual(helperGot(first), [{ kind: "message", name: MESSAGE.name, email: MESSAGE.email, words: MESSAGE.words, key: "helper-key" }]);
   const [kept] = (await first.saved()).said;
   assert.deepEqual([kept.name, kept.email, kept.words, kept.emailed], [MESSAGE.name, MESSAGE.email, MESSAGE.words, 1]);
 

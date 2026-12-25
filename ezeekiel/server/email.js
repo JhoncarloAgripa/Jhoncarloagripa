@@ -1,5 +1,6 @@
-// Sends emails through the helper in Jhoncarlo's own Google account (email/helper.js). The helper's address is a secret
-// of the server (HELPER_URL), because whoever knows it can have emails sent. So it never appears in an error either.
+// Sends emails through the helper in Jhoncarlo's own Google account (email/helper.js). The helper's address (HELPER_URL)
+// and its key (HELPER_KEY) are secrets of the server: the helper sends nothing for an order without the key. Neither
+// appears in an error.
 
 /** Has one email sent: { kind: "code", to, code } or { kind: "message", name, email, words }. Says whether it went out. */
 export async function sendEmail(order, { env, fetch }) {
@@ -8,7 +9,8 @@ export async function sendEmail(order, { env, fetch }) {
     return false;
   }
   try {
-    const response = await fetch(env.HELPER_URL, { method: "POST", body: JSON.stringify(order), signal: AbortSignal.timeout(20_000) });
+    const body = JSON.stringify({ ...order, key: env.HELPER_KEY });
+    const response = await fetch(env.HELPER_URL, { method: "POST", body, signal: AbortSignal.timeout(20_000) });
     const { sent, reason } = await response.json();
     if (!sent) console.error("No email was sent. The email helper says:", String(reason).slice(0, 200));
     return sent === true;

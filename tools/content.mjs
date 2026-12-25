@@ -20,6 +20,9 @@ const webAddress = (value) =>
 const badgePicture = (value) =>
   /^[\w-]+\.webp$/.test(value) && existsSync(new URL(value, BADGES)) ? "" : "must be the name of a .webp picture in site/assets/badges";
 
+const turnstileKey = (value) =>
+  /^0x[\w-]{20,}$/.test(value) ? "" : "must be the site key of a Turnstile widget, which starts with 0x";
+
 const optional = (rule) => ({ optional: rule });
 const listOf = (item) => ({ listOf: item });
 
@@ -83,6 +86,7 @@ const SHAPE = {
   },
   ezeekiel: optional({
     server: optional(webAddress), // where ezeekiel/server is online; without it Ezeekiel is not on the page
+    turnstile: optional(turnstileKey), // the site key of the Turnstile widget his server checks (ezeekiel/server/human.js)
     greeting: text,
     declined: text,
     opening: text,
