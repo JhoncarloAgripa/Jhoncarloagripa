@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { linksIn } from "../site/scripts/ezeekiel/cloud.js";
+import { readContent } from "./content.mjs";
 import { detailsIn } from "../site/scripts/ezeekiel/talk.js";
+import { WORDS, languageOf } from "../site/scripts/ezeekiel/words.js";
 
 const EMAIL = "jhon@example.com";
 const PLACES = new Set(["github.com", "jhoncarloagripa.github.io"]);
@@ -39,4 +41,27 @@ test("a question finds no details where it has none, nor a name in a sentence ab
   }
   assert.deepEqual(detailsIn("ana@example.com"), { email: "ana@example.com" }, "an address alone is not a message");
   assert.deepEqual(detailsIn(`My name is ${"A".repeat(120)}`), {}, "longer than the field for a name");
+});
+
+test("a question written in Filipino or Taglish is Filipino; one in English is English; a word or two leaves it as it was", () => {
+  for (const question of ["May karanasan ba siya sa customer service? Magkano ang bayad niya?", "Ano ang mga kasanayan niya?",
+    "Ano yung skills niya sa Python?", "Pwede ba siyang magtrabaho remotely?", "Kumusta?", "Salamat po"]) assert.equal(languageOf(question), "fil", question);
+  for (const question of ["May I have his CV?", "What is his hourly rate?", "Does he know React and SQL?", "Is he available at the moment?",
+    "Hi, I'm Ana Reyes, ana.reyes@example.com. Please tell him I would like to hire him."]) assert.equal(languageOf(question), "en", question);
+  for (const question of ["Hi", "CV", "OK thanks po", "Jhoncarlo?"]) assert.equal(languageOf(question), null, question);
+});
+
+test("every fixed word he says in English, he can say in Filipino, in the same shape", () => {
+  const shape = (words) => Object.fromEntries(Object.entries(words).map(([key, value]) => [key, typeof value === "object" ? shape(value) : typeof value]));
+  assert.deepEqual(shape(WORDS.fil), shape(WORDS.en));
+  const texts = (words) => Object.values(words).flatMap((value) => (typeof value === "object" ? texts(value) : [typeof value === "function" ? value("X", "Y") : value]));
+  const [english, filipino] = [texts(WORDS.en), texts(WORDS.fil)];
+  for (const [index, text] of filipino.entries()) {
+    assert.ok(text.trim(), `empty: ${english[index]}`);
+    if (!["Email", "X", "Y"].includes(text.trim())) assert.notEqual(text, english[index], `not translated: ${text}`);
+  }
+});
+
+test("his English privacy note is the one in the content, word for word", () => {
+  assert.equal(WORDS.en.privacy, readContent().ezeekiel.privacy);
 });

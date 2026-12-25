@@ -1,4 +1,6 @@
 // Fine dust in the reading light: it shines while it drifts through the beam that follows the reader. Decoration only.
+import { calm } from "./motion.js";
+
 (() => {
   "use strict";
 
@@ -7,7 +9,6 @@
   const root = document.documentElement;
   const canvas = document.querySelector(".air");
   const pen = canvas.getContext("2d");
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const dust = Array.from({ length: COUNT }, () => ({ x: Math.random() * 2 - 1, y: Math.random(), size: 0.7 + Math.random() ** 3 * 2.2, speed: 0.006 + Math.random() * 0.014, turn: Math.random() * 6 }));
 
   let frame = 0;

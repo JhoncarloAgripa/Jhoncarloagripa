@@ -1,6 +1,8 @@
 // The night sea behind the opening and Contact. Each menu link has its own light on the water: it rises when
 // the link is pointed at, focused or being read. It is decoration only. Without it, styles/page.css shows a
 // still picture of the same scene.
+import { calm } from "./motion.js";
+
 (() => {
   "use strict";
 
@@ -244,7 +246,6 @@
   const canvas = document.querySelector(".water");
   const shores = Array.from(document.querySelectorAll(".shore"));
   const links = Array.from(document.querySelectorAll(".site-header nav a"));
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const gl = canvas.getContext("webgl", { antialias: false, depth: false, powerPreference: "low-power" });
   if (!gl) {
     root.classList.add("still-water");

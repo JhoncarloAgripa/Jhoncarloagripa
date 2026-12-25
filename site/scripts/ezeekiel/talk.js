@@ -3,11 +3,12 @@
 // sees a visitor's name or email address. The server sends a code to that address, and passes the message on only when
 // the visitor knows the code.
 
+import { WORDS, languageOf } from "./words.js";
+
 // What the server accepts (ezeekiel/server/chat.js): the new question and the six exchanges before it, and so many
 // characters of an earlier answer.
 const MOST_TURNS = 13;
 const MOST_REPLY = 2_000;
-const MESSAGE_START = "I will gladly pass your message on to Jhoncarlo. May I have your name, please?";
 const STEPS = ["name", "email", "words"]; // what a message needs, in the order he asks for it
 
 // A visitor may write a whole message as a question: "I'm Ana, ana@example.com. Please tell him …". Then he asks only
@@ -34,20 +35,6 @@ export function detailsIn(text) {
   return found;
 }
 
-const PROBLEMS = {
-  minute: "I am receiving many questions at once. Please wait a minute, then ask again.",
-  day: "I have answered all the questions I can for today. You may still leave Jhoncarlo a message.",
-  offline: "I am unable to connect to the internet. Please check your connection, then ask again.",
-  other: "I am unable to answer at the moment. Please try again shortly, or leave Jhoncarlo a message.",
-  broken: " … My apologies, my answer was interrupted. Could you please ask again?",
-};
-const NOT_SENT = {
-  minute: "There were many requests at once. Please wait a minute, then press “Try again”.",
-  day: "I am unable to pass on any more messages today. Please write to him directly:",
-  offline: "I am unable to connect to the internet, so your message has not been sent yet. Please check your connection, then try again.",
-  other: "Something went wrong, and your message has not been sent yet. Please try again, or write to him directly:",
-};
-
 /** `move` is what the talk needs from the rest of the page: feel(mood), show(moment), guide(section) and changed(). */
 export class Talk {
   #cloud;
@@ -66,8 +53,15 @@ export class Talk {
   #draft = { id: "", name: "", email: "", words: "" };
   #complete = false; // whether the visitor has seen the whole message, so only what is wrong is asked for again
   #given = new Set(); // the steps the visitor's own words have answered already (detailsIn)
+  #written = false; // whether the visitor has given anything for the message, so Cancel asks before it is thrown away
+  #resume = null; // shows the step of the message again, after "No, go back"
   #count; // how many characters are in the field, shown near the most it takes
   #started = false;
+  #language = "en"; // of the visitor's last question, for the words around his answers (words.js)
+
+  get #words() {
+    return WORDS[this.#language];
+  }
 
   constructor({ cloud, form, lines, contact, server, move }) {
     this.#cloud = cloud;
@@ -95,22 +89,22 @@ export class Talk {
 
   /** The buttons that Claude can offer (ezeekiel/server/tools.js), and what each one does. */
   #choices = {
-    cv: () => ({ label: "Download CV", href: this.#contact.cv, download: this.#contact.cv, act: () => this.#cloud.say("Your download has started. Is there anything else you would like to know?", { buttons: this.#offer("summary", "message") }) }),
-    credentials: () => ({ label: "View qualifications", act: () => this.#move.guide("credentials") }),
-    skills: () => ({ label: "See all skills", act: () => this.#move.guide("skills") }),
-    projects: () => ({ label: "See his projects", act: () => this.#move.guide("projects") }),
-    about: () => ({ label: "Meet Jhoncarlo", act: () => this.#move.guide("about") }),
-    summary: () => ({ label: "Quick summary", act: () => this.#ask("Give me a quick summary of his qualifications.") }),
-    message: () => ({ label: "Leave a message", act: () => this.#startMessage() }),
+    cv: () => ({ href: this.#contact.cv, download: this.#contact.cv, act: () => this.#cloud.say(this.#words.downloadStarted, { buttons: this.#offer("summary", "message") }) }),
+    credentials: () => ({ act: () => this.#move.guide("credentials") }),
+    skills: () => ({ act: () => this.#move.guide("skills") }),
+    projects: () => ({ act: () => this.#move.guide("projects") }),
+    about: () => ({ act: () => this.#move.guide("about") }),
+    summary: () => ({ act: () => this.#ask(this.#words.summaryQuestion) }),
+    message: () => ({ act: () => this.#startMessage() }),
   };
 
   #offer(...names) {
-    return names.filter((name) => Object.hasOwn(this.#choices, name)).map((name) => this.#choices[name]());
+    return names.filter((name) => Object.hasOwn(this.#choices, name)).map((name) => ({ label: this.#words.buttons[name], ...this.#choices[name]() }));
   }
 
   /** Small print for the first thing he says: that the chat is saved, and where to read more. */
   #privacy() {
-    return [`${this.#lines.privacy} `, { text: "Privacy and terms", href: this.#contact.privacy }];
+    return [`${this.#words.privacy} `, { text: this.#words.privacyLink, href: this.#contact.privacy }];
   }
 
   /** Opens the conversation, or goes on where it was. `opening` is what he says first, if not the usual welcome. */
@@ -143,18 +137,18 @@ export class Talk {
 
   // ---------- The field ----------
 
-  #FIELDS = {
-    question: { label: "Your question for Ezeekiel", hint: "Ask me anything", button: "Ask", most: 500 },
-    name: { label: "Your name", hint: "Your name", button: "Next", most: 100, autocomplete: "name" },
-    email: { label: "Your email address", hint: "name@example.com", button: "Next", most: 254, autocomplete: "email", inputMode: "email" },
-    words: { label: "Your message", hint: "Your message", button: "Next", most: 3000 },
-    code: { label: "The 6-digit code from your email", hint: "6-digit code", button: "Send", most: 12, autocomplete: "one-time-code", inputMode: "numeric" },
+  #FIELDS = { // and the words for each, in words.js
+    question: { most: 500 },
+    name: { most: 100, autocomplete: "name" },
+    email: { most: 254, autocomplete: "email", inputMode: "email" },
+    words: { most: 3000 },
+    code: { most: 12, autocomplete: "one-time-code", inputMode: "numeric" },
   };
 
   /** Turns the field into the one for this step. While the message is being checked there is none. */
   #take(step) {
     this.#step = step;
-    const settings = this.#FIELDS[step];
+    const settings = Object.hasOwn(this.#FIELDS, step) && { ...this.#FIELDS[step], ...this.#words.fields[step] };
     this.#form.hidden = !settings;
     if (!settings) return this.#move.changed();
     const field = step === "words" ? this.#area : this.#field;
@@ -206,11 +200,12 @@ export class Talk {
   // ---------- Questions ----------
 
   async #ask(question) {
+    this.#language = languageOf(question) ?? this.#language;
     this.#take("question");
     if (matchMedia("(pointer: coarse)").matches) this.#field.blur(); // puts the keyboard away, so the answer has room
     const answer = new AbortController();
     this.#answering = answer;
-    this.#button.textContent = "Stop";
+    this.#button.textContent = this.#words.stop;
     this.#move.feel("thinking");
     const spoken = this.#cloud.say("", { asked: question });
 
@@ -239,32 +234,33 @@ export class Talk {
     } catch (error) {
       if (answer.signal.aborted) {
         if (!said && this.#answering === answer) { // "Stop" before he had said anything
-          this.#cloud.add("Very well. I have stopped that answer.");
+          this.#cloud.add(this.#words.stopped);
           this.#move.feel("idle");
         }
       } else {
         // The question waits in the field and behind "Try again", so nobody has to type it again.
-        const again = { label: "Try again", act: () => this.#ask(question) };
+        const again = { label: this.#words.buttons.again, act: () => this.#ask(question) };
+        const { problems } = this.#words;
         if (this.#step === "question" && !this.#field.value) this.#field.value = question;
         if (said) {
-          this.#cloud.add(PROBLEMS.broken);
+          this.#cloud.add(problems.broken);
           buttons = [again];
         } else {
           const reason = navigator.onLine ? error.reason : "offline";
-          this.#cloud.add(PROBLEMS[Object.hasOwn(PROBLEMS, reason) ? reason : "other"]);
+          this.#cloud.add(problems[Object.hasOwn(problems, reason) && reason !== "broken" ? reason : "other"]);
           buttons = reason === "day" ? this.#offer("cv", "message") : [again, ...(reason === "minute" ? [] : this.#offer("message"))];
           this.#move.show({ minute: "unclear", day: "pity", offline: "pity" }[reason] ?? "sorry");
         }
         this.#counted();
       }
     }
-    if (said || message) this.#turns.push(question, said.trim().slice(0, MOST_REPLY).toWellFormed() || MESSAGE_START);
+    if (said || message) this.#turns.push(question, said.trim().slice(0, MOST_REPLY).toWellFormed() || this.#words.messageStart);
     if (this.#answering !== answer) return; // he has gone on to something else, which has the cloud now
     this.#cloud.finish(message ? [] : buttons);
     await spoken; // his voice can be some sentences behind, and "Stop" is there until he has finished
     if (this.#answering !== answer) return; // something else has begun meanwhile
     this.#answering = null;
-    if (this.#step === "question") this.#button.textContent = this.#FIELDS.question.button;
+    if (this.#step === "question") this.#button.textContent = this.#words.fields.question.button;
     if (message) return this.#startMessage(detailsIn(question));
     if (said) this.#move.feel(feeling, { lasts: 4 });
   }
@@ -278,6 +274,7 @@ export class Talk {
     this.#draft.id ||= crypto.randomUUID();
     this.#given = new Set(STEPS.filter((step) => found[step]));
     for (const step of this.#given) this.#draft[step] = found[step];
+    this.#written = this.#given.size > 0;
     this.#complete = false;
     if (this.#given.has("email")) { // an address that can't receive email is found out at once
       this.#take("checking");
@@ -294,19 +291,24 @@ export class Talk {
     if (!next) return this.#check({ note });
     const { name } = this.#draft;
     const words = {
-      name: MESSAGE_START,
-      email: `${step === "name" || this.#given.has("name") ? `Thank you, ${name}. ` : ""}At which email address may Jhoncarlo reply to you?`,
-      words: "Thank you. What message would you like me to pass on to him?",
+      name: this.#words.messageStart,
+      email: this.#words.askEmail(step === "name" || this.#given.has("name") ? name : ""),
+      words: this.#words.askWords,
     }[next];
     this.#askFor(next, words, undefined, { note });
   }
 
-  #askFor(step, words, buttons = [{ label: "Cancel", act: () => this.#giveUp() }], { wrong = false, note } = {}) {
+  #askFor(step, words, buttons = [this.#cancel()], { wrong = false, note } = {}) {
+    this.#resume = () => this.#askFor(step, words, buttons, { wrong, note });
     this.#move.feel("idle");
     this.#cloud.say(words, { buttons, note });
     this.#take(step);
     this.#invite();
     if (wrong) (this.#area.hidden ? this.#field : this.#area).setAttribute("aria-invalid", "true");
+  }
+
+  #cancel() {
+    return { label: this.#words.buttons.cancel, act: () => this.#giveUp() };
   }
 
   /** The next word can be typed at once, unless the visitor has gone elsewhere or a keyboard would cover the screen. */
@@ -321,13 +323,15 @@ export class Talk {
       return code.length === 6 ? this.#send(code) : this.#refused("code");
     }
     if (this.#step === "email" && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(value)) {
-      this.#askFor("email", "That does not appear to be a valid email address. Could you please check it?", undefined, { wrong: true });
+      this.#askFor("email", this.#words.badEmail, undefined, { wrong: true });
       this.#move.show("unclear");
       this.#field.value = value;
       return;
     }
     const step = this.#step;
+    if (step === "words") this.#language = languageOf(value) ?? this.#language; // the steps after it in the message's language
     this.#draft[step] = value;
+    this.#written = true;
     this.#given.delete(step);
     if (step === "name") this.#complete = false; // from the beginning
     if (step === "email") { // an address that can't receive email is found out at once
@@ -343,18 +347,20 @@ export class Talk {
   /** Shows everything once more. Nothing is sent before the visitor presses "Send". */
   #check({ note } = {}) {
     const { name, email, words } = this.#draft;
+    const said = this.#words;
+    this.#resume = () => this.#check({ note });
     this.#complete = true;
     this.#take("check");
-    this.#cloud.say("This is what I will send to Jhoncarlo. Is everything correct?", {
-      note: ["I will email you a short code first, to confirm that the address is yours.", ...(note ? [" ", ...note] : [])],
-      details: [["Name", name], ["Email", email], ["Message", words]],
+    this.#cloud.say(said.check, {
+      note: [said.codeFirst, ...(note ? [" ", ...note] : [])],
+      details: [[said.details.name, name], [said.details.email, email], [said.details.words, words]],
       buttons: [
-        { label: "Send", act: () => this.#sendCode() },
-        { label: "Make changes", act: () => {
+        { label: said.buttons.send, act: () => this.#sendCode() },
+        { label: said.buttons.change, act: () => {
           this.#given.clear(); // every step, with what was written in it
-          this.#askFor("name", "Certainly. Let us go through it again. May I have your name?");
+          this.#askFor("name", this.#words.startOver);
         } },
-        { label: "Cancel", act: () => this.#giveUp() },
+        this.#cancel(),
       ],
     });
   }
@@ -367,17 +373,18 @@ export class Talk {
     const { email } = this.#draft;
     const { sent, reason, instead } = await this.#tell("code", { ...this.#draft, chat: this.#chat });
     if (sent) {
-      this.#askFor("code", `One last step. I have emailed a 6-digit code to ${email} to confirm that the address is yours. Please enter it here.`, this.#codeButtons());
+      this.#askFor("code", this.#words.codeSent(email), this.#codeButtons());
       return this.#move.show("code");
     }
     this.#refused(reason, instead);
   }
 
   #codeButtons() {
+    const { buttons } = this.#words;
     return [
-      { label: "Send a new code", act: () => this.#sendCode() },
-      { label: "Change my address", act: () => this.#askFor("email", "Certainly. What is the correct email address?") },
-      { label: "Cancel", act: () => this.#giveUp() },
+      { label: buttons.newCode, act: () => this.#sendCode() },
+      { label: buttons.changeAddress, act: () => this.#askFor("email", this.#words.correctAddress) },
+      this.#cancel(),
     ];
   }
 
@@ -390,10 +397,9 @@ export class Talk {
     const { saved, emailed, reason } = await this.#tell("message", { ...this.#draft, code, chat: this.#chat });
     if (!saved) return this.#refused(reason, undefined, () => this.#send(code)); // the code still works, so no new one
     this.#draft = { id: "", name, email, words: "" };
+    this.#written = false;
     this.#move.show("sent");
-    this.#cloud.add(emailed
-      ? `Thank you. Your message has been sent to Jhoncarlo, and he will reply to you at ${email}. Is there anything else I can help you with?`
-      : `Your message has been saved, so Jhoncarlo can read it. However, the email to him could not be sent. If it is urgent, please also write to him directly: ${this.#contact.email}`);
+    this.#cloud.add(emailed ? this.#words.sent(email) : this.#words.savedOnly(this.#contact.email));
     this.#cloud.finish(this.#offer("cv", "skills"));
     this.#take("question");
     this.#invite();
@@ -403,20 +409,24 @@ export class Talk {
   #refused(reason, instead, again = () => this.#sendCode()) {
     const moment = ["address", "code", "old"].includes(reason) ? "unclear" : ["day", "offline", "rude"].includes(reason) ? "pity" : "sorry";
     queueMicrotask(() => this.#move.show(moment)); // after the question that follows
+    const said = this.#words;
     if (reason === "address") return this.#addressAgain(instead);
-    if (reason === "rude") return this.#askFor("words", "I am unable to pass that on, because part of it is not suitable for work. Could you please rephrase it?", undefined, { wrong: true });
-    if (reason === "code") return this.#askFor("code", "That is not the code I sent. Could you please check it again?", this.#codeButtons(), { wrong: true });
-    if (reason === "old") return this.#askFor("code", "That code is no longer valid. Shall I send you a new one?", this.#codeButtons());
-    const why = Object.hasOwn(NOT_SENT, reason) ? NOT_SENT[reason] : NOT_SENT.other;
-    this.#cloud.add(`${why}${why.endsWith(":") ? ` ${this.#contact.email}` : ""}`);
-    this.#cloud.finish([{ label: "Try again", act: again }, { label: "Cancel", act: () => this.#giveUp() }]);
+    if (reason === "rude") return this.#askFor("words", said.rude, undefined, { wrong: true });
+    if (reason === "code") return this.#askFor("code", said.wrongCode, this.#codeButtons(), { wrong: true });
+    if (reason === "old") return this.#askFor("code", said.oldCode, this.#codeButtons());
+    const why = Object.hasOwn(said.notSent, reason) ? said.notSent[reason] : said.notSent.other;
+    const words = `${why}${why.endsWith(":") ? ` ${this.#contact.email}` : ""}`;
+    const buttons = [{ label: said.buttons.again, act: again }, this.#cancel()];
+    this.#resume = () => this.#cloud.say(words, { buttons });
+    this.#cloud.add(words);
+    this.#cloud.finish(buttons);
   }
 
   #addressAgain(instead) {
     const { email } = this.#draft;
     const right = instead && `${email.split("@")[0]}@${instead}`;
-    this.#askFor("email", right ? `It appears that “${email.split("@")[1]}” cannot receive email. Did you mean ${right}?` : `It appears that “${email.split("@")[1]}” cannot receive email. Could you please check the address?`,
-      [...(right ? [{ label: `Yes, ${right}`, act: () => this.#nextStep(right) }] : []), { label: "Cancel", act: () => this.#giveUp() }], { wrong: true });
+    this.#askFor("email", this.#words.noMail(email.split("@")[1], right),
+      [...(right ? [{ label: this.#words.buttons.yesAddress(right), act: () => this.#nextStep(right) }] : []), this.#cancel()], { wrong: true });
   }
 
   /** Sends something to Ezeekiel's server. Answers what it said, or the reason why nothing came back. */
@@ -435,9 +445,39 @@ export class Talk {
     }
   }
 
-  /** What was typed stays, in case the visitor changes their mind. */
+  /** Cancel. A message the visitor has begun is thrown away only when they say so; "No, go back" brings it back as it was. */
   #giveUp() {
-    this.#cloud.say("Understood. Nothing has been sent. How else may I help you?", { buttons: this.#offer("cv", "skills", "message") });
+    const field = this.#area.hidden ? this.#field : this.#area;
+    const typed = this.#form.hidden ? "" : field.value;
+    if (!this.#written && !typed.trim()) return this.#stopMessage(this.#words.cancelled);
+    const resume = this.#resume;
+    this.#take("discard"); // no field while he asks
+    this.#move.feel("idle");
+    this.#cloud.say(this.#words.discard, {
+      buttons: [
+        { label: this.#words.buttons.discard, act: () => {
+          this.#draft = { id: "", name: "", email: "", words: "" };
+          this.#given.clear();
+          this.#complete = false;
+          this.#stopMessage(this.#words.discarded);
+        } },
+        { label: this.#words.buttons.keep, act: () => {
+          resume?.();
+          const back = this.#area.hidden ? this.#field : this.#area;
+          if (typed && !this.#form.hidden) {
+            back.value = typed;
+            this.#counted();
+            this.#grow();
+          }
+        } },
+      ],
+    });
+  }
+
+  #stopMessage(words) {
+    this.#written = false;
+    this.#resume = null;
+    this.#cloud.say(words, { buttons: this.#offer("cv", "skills", "message") });
     this.#take("question");
   }
 }

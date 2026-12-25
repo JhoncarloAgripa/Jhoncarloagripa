@@ -12,6 +12,7 @@ import { Sounds } from "./sounds.js";
 import { BODY, clamp, inSight, PUFFS, Spots } from "./spots.js";
 import { Talk } from "./talk.js";
 import { Voice } from "./voice.js";
+import { askedForLess, calm } from "../motion.js";
 
 const GREETING_STAYS = 16_000; // milliseconds, unless somebody is using it
 const PAUSE = [8_000, 15_000]; // between two things he does on his own
@@ -27,7 +28,6 @@ const body = layer.querySelector(".body");
 const button = layer.querySelector(".body button");
 const form = layer.querySelector("form");
 const closer = layer.querySelector(".close");
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const wait = (time) => new Promise((resolve) => { setTimeout(resolve, time); });
 
 let mode = "away"; // then "greeting", "free", "tour" or "chat"
@@ -82,6 +82,7 @@ function wakeRobot() {
     const show = (state) => {
       body.classList.toggle("alive", state === "awake");
       order("resize", size, detail()); // a chat may have opened while he woke up, and there he is larger
+      if (state === "awake") order("run", !document.hidden && !calm.matches);
       resolve();
     };
     const onPage = () => {
@@ -92,7 +93,7 @@ function wakeRobot() {
         show("awake");
       }, () => show("gone"));
     };
-    if (calm.matches || navigator.connection?.saveData) return resolve();
+    if (askedForLess.matches || navigator.connection?.saveData) return resolve(); // a pause only holds him still
     let woken = false;
     try {
       order = robotInWorker(canvas, (state) => {
@@ -661,7 +662,15 @@ function wakeUp() {
 // ---------- Starting ----------
 
 addEventListener("scroll", follow, { passive: true });
-document.addEventListener("visibilitychange", () => robot.tell("run", !document.hidden));
+const moving = () => !document.hidden && !calm.matches;
+document.addEventListener("visibilitychange", () => robot.tell("run", moving()));
+calm.addEventListener("change", () => { // the visitor paused the page's motion, or let it go on
+  robot.tell("run", moving());
+  if (!calm.matches) return scheduleNext();
+  clearTimeout(nextTime);
+  const { x, y } = flight.goal;
+  if (Math.hypot(x - flight.at.x, y - flight.at.y) > 1) flight.put({ x, y }); // a flight on its way ends where it was going
+});
 addEventListener("pointermove", ({ pointerType, clientX, clientY }) => {
   wakeUp();
   if (pointerType !== "mouse") return;

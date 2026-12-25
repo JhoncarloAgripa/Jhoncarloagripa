@@ -27,8 +27,9 @@ const sharing = ({ person, siteUrl }) => html`
 
 const scripts = ({ ezeekiel }) => html`
   <script src="scripts/page.js" defer></script>
-  <script src="scripts/water.js" defer></script>
-  <script src="scripts/air.js" defer></script>
+  <script type="module" src="scripts/motion.js"></script>
+  <script type="module" src="scripts/water.js"></script>
+  <script type="module" src="scripts/air.js"></script>
   <script type="module" src="scripts/name.js"></script>
   <script type="module" src="scripts/orbit.js"></script>
   ${ezeekiel && html`<script type="module" src="scripts/ezeekiel/main.js"></script>`}`;
@@ -36,6 +37,10 @@ const scripts = ({ ezeekiel }) => html`
 const opening = ({ person, contact, ezeekiel }) => html`
     <section class="shore opening" id="top">
       <canvas class="water" aria-hidden="true"></canvas>
+      <button class="motion" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13 M15.5 5.5v13" /></svg>
+        <span>Pause motion</span>
+      </button>
       <div class="standing">
         <h1 data-on-water>${person.name.split(" ").map((word) => html`<span>${word}</span> `)}</h1>
       </div>
@@ -50,7 +55,7 @@ const opening = ({ person, contact, ezeekiel }) => html`
       </div>
       <p class="paper-only">
         <a href="mailto:${contact.email}">${contact.email}</a>
-        ${contact.profiles.map(({ url }) => html`<a href="${url}">${url.replace("https://", "")}</a>
+        ${contact.profiles.map(({ url }) => html`<a href="${url}">${url.replace(/^https:\/\/(?:www\.)?/, "")}</a>
         `)}
       </p>
     </section>`;

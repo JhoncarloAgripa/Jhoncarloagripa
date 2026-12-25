@@ -157,6 +157,33 @@ body::before { position: fixed; z-index: -2; height: 100vh; }
 }
 .opening .water { height: 122%; } /* the light sinks past the edge, into the next section */
 
+/* The pause for what moves by itself (scripts/motion.js), just under the menu at the top of the page. */
+.motion {
+  position: absolute;
+  z-index: 1;
+  top: calc(2.75rem + 2 * clamp(0.5rem, 1.2vw, 1.25rem));
+  right: calc(var(--gutter) - 0.75rem); /* its words end under the last link of the menu */
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem 0 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(2 8 6 / 0.5);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.motion svg { width: 1.25rem; height: 1.25rem; }
+.motion path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .motion:hover { background: rgb(2 8 6 / 0.8); } }
+@media (max-width: 22rem) { /* beside the first name there is room only for the picture */
+  .motion { justify-content: center; width: 2.75rem; padding: 0; }
+  .motion span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
 /* A still picture of the same scene, for browsers without scripts or WebGL. */
 .still-water .standing::before, .still-water .shallows::after { content: ""; }
 @media (scripting: none) { .standing::before, .shallows::after { content: ""; } }
@@ -748,6 +775,12 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   .cloud-buttons > * { min-height: 2.5rem; padding: 0.25rem 0.9rem 0.35rem; font-size: 0.9375rem; }
   .senses button { min-height: 2.5rem; }
 }
+@media (max-width: 22rem) and (max-height: 40rem) { /* the smallest phones: a long answer and its buttons still fit */
+  .cloud { padding: 0.95rem 1.2rem; font-size: 0.9375rem; }
+  .cloud-buttons { gap: 0.35rem; margin-top: 0.6rem; }
+  .cloud-buttons > * { padding-inline: 0.75rem; } /* two of them fit side by side */
+  .senses { margin-top: 0.5rem; }
+}
 @media (max-height: 30rem) { /* a phone held sideways */
   .cloud { max-width: min(42rem, 100vw - 1rem); padding: 1.1rem 1.5rem; font-size: 1rem; line-height: 1.35; }
   .cloud-buttons { margin-top: 0.5rem; }
@@ -763,12 +796,21 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   [data-mode="greeting"] .cloud-buttons > * { min-height: 2.5rem; font-size: 1rem; }
   [data-mode="greeting"] .senses { display: none; }
 }
+/* A phone held sideways has room across, but little above the name: there his greeting is wide and low, two lines
+   and a row of buttons, so it fits between the menu and the name. */
+@media (max-height: 30rem) and (min-width: 43.01rem) {
+  [data-mode="greeting"] .cloud { max-width: min(36rem, 100vw - 1rem); padding: 0.6rem 1.2rem 0.65rem; line-height: 1.3; }
+  [data-mode="greeting"] .cloud-buttons { margin-top: 0.4rem; }
+}
+@media (max-height: 23rem) and (min-width: 43.01rem) { [data-mode="greeting"] .cloud { padding-block: 0.5rem 0.55rem; line-height: 1.25; } }
 @media (scripting: none) { .ask { display: none !important; } } /* he needs scripts */
 
 /* Preferences
    ---------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+.still { scroll-behavior: auto; } /* the visitor paused the motion */
+.still *, .still *::before, .still *::after { transition: none !important; animation: none !important; }
 
 /* High contrast: no lights behind the words, and no soft greys. */
 @media (prefers-contrast: more), (forced-colors: active) {

@@ -1,13 +1,14 @@
 // Builds the site from its content. Run it after every change to content/portfolio.json:
 //   node tools/build.mjs
 
-import { writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { findGaps, readContent, readRecordings } from "./content.mjs";
 import { printCv } from "./cv.mjs";
 import { LEGAL_PAGE } from "./frame.mjs";
 import { renderLegalPage } from "./legal.mjs";
 import { MISSING_PAGE, renderMissingPage } from "./missing.mjs";
 import { cvFile, renderPage } from "./page.mjs";
+import { PICTURE, notesIn, withoutNotes } from "./pictures.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
 
@@ -15,6 +16,17 @@ try {
   const content = readContent();
   const page = new URL("index.html", SITE);
   const cv = new URL(cvFile(content.person), SITE);
+
+  // A picture added to the site keeps none of its hidden notes (tools/pictures.mjs).
+  for (const file of readdirSync(SITE, { recursive: true, withFileTypes: true })) {
+    if (!file.isFile() || !PICTURE.test(file.name)) continue;
+    const path = `${file.parentPath}/${file.name}`;
+    const bytes = readFileSync(path);
+    const notes = notesIn(bytes);
+    if (!notes.length) continue;
+    writeFileSync(path, withoutNotes(bytes));
+    console.log(`Took the hidden notes (${notes.join(", ")}) out of ${path.slice(path.indexOf("site")).replaceAll("\\", "/")}.`);
+  }
 
   writeFileSync(page, renderPage(content, { recorded: readRecordings() }));
   console.log("Built site/index.html.");

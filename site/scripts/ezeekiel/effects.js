@@ -350,6 +350,7 @@ export class Effects {
   }
 
   #step = (now) => {
+    if (!this.#allowed()) return this.#stop(); // the visitor paused the motion: what is already in the air goes at once
     const seconds = Math.min(Math.max(now - this.#last, 0) / 1000, 0.05);
     this.#last = now;
     this.#fit();
@@ -381,6 +382,17 @@ export class Effects {
       this.#fit();
     }
   };
+
+  #stop() {
+    const shapes = this.#shapes;
+    this.#sparks = [];
+    this.#shapes = [];
+    this.#path = [];
+    this.#thinking = 0;
+    this.#frame = 0;
+    this.#fit();
+    for (const { ended } of shapes) ended(); // whoever waits for one goes on
+  }
 
   #move(seconds) {
     const [behind, front] = this.#pens;

@@ -12,7 +12,7 @@
 
 html, body { background: none; }
 body { font-size: 9.6pt; line-height: 1.35; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-body::before, .site-header, .skip-link, .water, .standing::before, .shallows::after, .actions, .copy-status, .contact, .ezeekiel { display: none !important; }
+body::before, .site-header, .skip-link, .water, .standing::before, .shallows::after, .actions, .copy-status, .contact, .ezeekiel, .motion { display: none !important; }
 
 .shore, .standing { display: block; min-height: 0; max-height: none; }
 /* Placed boxes would come last in the PDF's text, and hiring software often reads a CV in that order. */
@@ -29,6 +29,8 @@ h1 span { display: inline; }
 .lead { max-width: none; margin-top: 1.5mm; font-size: 11.5pt; }
 .paper-only { display: block; margin-top: 2.5mm; color: var(--ink-soft); }
 .paper-only a { display: table; color: inherit; text-decoration: none; }
+.opening .paper-only a + a { display: inline; } /* the email on its line, and his profiles together under it */
+.opening .paper-only a + a + a { margin-left: 5mm; }
 
 /* About moves up, straight after the opening */
 .opening { order: 1; }

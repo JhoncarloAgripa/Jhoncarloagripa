@@ -9,6 +9,7 @@ import { LEGAL_PAGE } from "./frame.mjs";
 import { renderLegalPage } from "./legal.mjs";
 import { MISSING_PAGE, renderMissingPage } from "./missing.mjs";
 import { cvFile, renderPage } from "./page.mjs";
+import { PICTURE, notesIn } from "./pictures.mjs";
 import { pagePolicy } from "./security.mjs";
 import { html, prose, slug } from "./text.mjs";
 
@@ -311,6 +312,19 @@ test("no key is in any file that gets published", () => {
   }
 });
 
+test("no picture on the site carries hidden notes: the build takes them out", () => {
+  const pictures = readdirSync(SITE, { recursive: true, withFileTypes: true }).filter((file) => file.isFile() && PICTURE.test(file.name));
+  assert.ok(pictures.length > 15);
+  for (const file of pictures) assert.deepEqual(notesIn(readFileSync(`${file.parentPath}/${file.name}`)), [], file.name);
+});
+
+test("his LinkedIn stands beside his GitHub, on the page and on paper", () => {
+  const linkedIn = content.contact.profiles.find(({ name }) => name === "LinkedIn");
+  assert.match(linkedIn?.url ?? "", /^https:\/\/www\.linkedin\.com\/in\/[\w-]+$/);
+  assert.equal(all(/<a[^>]* href="(https:\/\/www\.linkedin\.com\/[^"]+)"/g, page).length, 2, "the contact links and the CV's heading");
+  assert.ok(page.includes(`>${linkedIn.url.replace("https://www.", "")}</a>`), "paper shows the short address");
+});
+
 test("only the files that belong to the site are in the folder that gets published", () => {
   const expected = [".nojekyll", "assets", "index.html", LEGAL_PAGE, MISSING_PAGE, cvFile(content.person), "scripts", "styles"];
   assert.deepEqual(readdirSync(SITE).sort(), expected.sort());
@@ -322,4 +336,26 @@ test("a site address adds the tags that shared links need", () => {
   assert.ok(online.includes(`<meta property="og:image" content="https://example.com/assets/share.jpg">`));
   assert.ok(online.includes(`<link rel="canonical" href="https://example.com/">`));
   assert.ok(!offline.includes("og:image") && !offline.includes("canonical"));
+});
+
+test("a button at the top of the page pauses the motion that starts by itself, for as long as the tab is open", () => {
+  const opening = /<section class="shore opening"[\s\S]*?<\/section>/.exec(page)?.[0] ?? "";
+  const button = /<button class="motion" type="button" hidden>[\s\S]*?<span>([^<]+)<\/span>\s*<\/button>/.exec(opening);
+  assert.ok(button, "the button is in the opening, hidden until its script shows it");
+  assert.equal(button[1], "Pause motion");
+  assert.ok(opening.indexOf('class="motion"') < opening.indexOf("<h1"), "it comes before the name, near the top of the reading order");
+  assert.match(page, /<script type="module" src="scripts\/motion\.js"><\/script>/);
+  const read = (file) => readFileSync(new URL(`scripts/${file}`, SITE), "utf8");
+  const motion = read("motion.js");
+  assert.match(motion, /export const calm = \{/);
+  assert.match(motion, /sessionStorage/, "the choice lasts until the tab is closed");
+  for (const file of ["water.js", "air.js", "orbit.js", "ezeekiel/main.js"]) {
+    assert.match(read(file), /\{ [^}]*\bcalm\b[^}]*\} (?:from|= await import\() ?"(?:\.|\.\.)\/motion\.js"/, `${file} follows the button`);
+    assert.doesNotMatch(read(file), /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/, `${file} asks motion.js, not the device alone`);
+  }
+  for (const file of ["water.js", "air.js"]) assert.match(page, new RegExp(`<script type="module" src="scripts/${file.replace(".", "\\.")}"></script>`), `${file} is a module`);
+  const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
+  assert.match(css, /\.still \*, \.still \*::before, \.still \*::after \{ transition: none !important; animation: none !important; \}/, "CSS motion stops too");
+  assert.match(readFileSync(new URL("styles/print.css", SITE), "utf8"), /\.motion\b[^{]*\{[^}]*display: none/, "not on paper");
+  assert.ok(content.legal.privacy[0].words.includes("paused the motion"), "the privacy page says the browser remembers it");
 });

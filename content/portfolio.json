@@ -18,7 +18,8 @@
     "note": "About freelance, tech or admin work.",
     "email": "jhoncarloastilleroagripa028@gmail.com",
     "profiles": [
-      { "name": "GitHub", "url": "https://github.com/JhoncarloAgripa" }
+      { "name": "GitHub", "url": "https://github.com/JhoncarloAgripa" },
+      { "name": "LinkedIn", "url": "https://www.linkedin.com/in/jhoncarlo-agripa-7a9552450" }
     ]
   },
 
@@ -214,7 +215,7 @@
     "privacy": [
       {
         "about": "This website",
-        "words": "There are no cookies, no ads and no tracking. Until you close the tab, your browser remembers that Ezeekiel has greeted you, how he flew in, and whether you switched his voice or sounds on. Both are off at first, and the switches are in his cloud. While his voice is on, Cloudflare or your own browser turns his words into speech. GitHub hosts the page and logs visitors’ internet addresses for security."
+        "words": "There are no cookies, no ads and no tracking. Until you close the tab, your browser remembers that Ezeekiel has greeted you, how he flew in, whether you paused the motion, and whether you switched his voice or sounds on. Both are off at first, and the switches are in his cloud. While his voice is on, Cloudflare or your own browser turns his words into speech. GitHub hosts the page and logs visitors’ internet addresses for security."
       },
       {
         "about": "Chats with Ezeekiel",
