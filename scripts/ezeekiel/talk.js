@@ -35,9 +35,9 @@ export function detailsIn(text) {
   return found;
 }
 
-/** `move` is what the talk needs from the rest of the page: feel(mood), show(moment), guide(section) and changed(). */
+/** `leaving` hears when the visitor follows a link to a part of the page. */
 export class Talk {
-  #cloud;
+  #panel;
   #form;
   #field; // the line for a question, a name or an address
   #area; // the larger field for a message
@@ -46,10 +46,10 @@ export class Talk {
   #contact;
   #server;
   #door;
-  #move;
+  #leaving;
   #chat = crypto.randomUUID();
   #turns = []; // what was asked and answered, for Claude
-  #answering = null; // stops the answer that is coming in, or that he is still saying
+  #answering = null; // stops the answer that is coming in
   #step = "question";
   #draft = { id: "", name: "", email: "", words: "" };
   #complete = false; // whether the visitor has seen the whole message, so only what is wrong is asked for again
@@ -64,8 +64,8 @@ export class Talk {
     return WORDS[this.#language];
   }
 
-  constructor({ cloud, form, lines, contact, server, send = (url, options) => fetch(url, options), move }) {
-    this.#cloud = cloud;
+  constructor({ panel, form, lines, contact, server, send = (url, options) => fetch(url, options), leaving = () => {} }) {
+    this.#panel = panel;
     this.#form = form;
     this.#field = form.querySelector("input");
     this.#area = form.querySelector("textarea");
@@ -74,28 +74,24 @@ export class Talk {
     this.#contact = contact;
     this.#server = server;
     this.#door = send; // fetch, through the door that shows the server a person is asking (human.js)
-    this.#move = move;
+    this.#leaving = leaving;
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       if (!this.#answering) return this.#submit();
-      this.#answering.abort(); // "Stop": also what he was saying
-      this.#cloud.hush();
+      this.#answering.abort(); // "Stop"
     });
     this.#count = form.querySelector(".count");
     this.#area.addEventListener("input", () => this.#grow());
-    form.addEventListener("input", () => {
-      this.#counted();
-      if (!this.#answering) this.#move.show("typing");
-    });
+    form.addEventListener("input", () => this.#counted());
   }
 
   /** The buttons that Claude can offer (ezeekiel/server/tools.js), and what each one does. */
   #choices = {
-    cv: () => ({ href: this.#contact.cv, download: this.#contact.cv, act: () => this.#cloud.say(this.#words.downloadStarted, { buttons: this.#offer("summary", "message") }) }),
-    credentials: () => ({ act: () => this.#move.guide("credentials") }),
-    skills: () => ({ act: () => this.#move.guide("skills") }),
-    projects: () => ({ act: () => this.#move.guide("projects") }),
-    about: () => ({ act: () => this.#move.guide("about") }),
+    cv: () => ({ href: this.#contact.cv, download: this.#contact.cv, act: () => this.#panel.say(this.#words.downloadStarted, { buttons: this.#offer("summary", "message") }) }),
+    credentials: () => ({ href: "#credentials", act: this.#leaving }),
+    skills: () => ({ href: "#skills", act: this.#leaving }),
+    projects: () => ({ href: "#projects", act: this.#leaving }),
+    about: () => ({ href: "#about", act: this.#leaving }),
     summary: () => ({ act: () => this.#ask(this.#words.summaryQuestion) }),
     message: () => ({ act: () => this.#startMessage() }),
   };
@@ -109,28 +105,15 @@ export class Talk {
     return [`${this.#words.privacy} `, { text: this.#words.privacyLink, href: this.#contact.privacy }];
   }
 
-  /** Opens the conversation, or goes on where it was. `opening` is what he says first, if not the usual welcome. */
-  open(opening = this.#lines.opening) {
+  /** Opens the conversation, or goes on where it was. */
+  open() {
     if (this.#started) return;
     this.#started = true;
-    this.#cloud.say(opening, {
+    this.#panel.say(this.#lines.opening, {
       note: this.#privacy(),
       buttons: [...this.#lines.questions.map((question) => ({ label: question, act: () => this.#ask(question) })), ...this.#offer("message")],
     });
     this.#take("question");
-  }
-
-  /** Opens the conversation with a message for Jhoncarlo. */
-  write() {
-    this.#started = true;
-    this.#startMessage();
-  }
-
-  /** The tour needs the cloud, so the conversation opens anew afterwards. */
-  leave() {
-    this.#answering?.abort();
-    this.#answering = null;
-    if (this.#step === "question") this.#started = false;
   }
 
   focus() {
@@ -152,7 +135,7 @@ export class Talk {
     this.#step = step;
     const settings = Object.hasOwn(this.#FIELDS, step) && { ...this.#FIELDS[step], ...this.#words.fields[step] };
     this.#form.hidden = !settings;
-    if (!settings) return this.#move.changed();
+    if (!settings) return;
     const field = step === "words" ? this.#area : this.#field;
     const other = step === "words" ? this.#field : this.#area;
     const hadFocus = this.#form.contains(document.activeElement);
@@ -168,7 +151,6 @@ export class Talk {
     this.#button.textContent = settings.button;
     this.#grow();
     this.#counted();
-    this.#move.changed();
     if (hadFocus) field.focus({ preventScroll: true });
   }
 
@@ -178,10 +160,7 @@ export class Talk {
     const { length } = field.value;
     const most = field.maxLength;
     const near = most >= 100 && length >= most * 0.8;
-    if (near !== !this.#count.hidden) {
-      this.#count.hidden = !near;
-      this.#move.changed();
-    }
+    this.#count.hidden = !near;
     this.#count.textContent = `${length} / ${most}`;
     this.#count.classList.toggle("full", length >= most);
   }
@@ -189,7 +168,6 @@ export class Talk {
   #grow() {
     this.#area.style.height = "auto";
     this.#area.style.height = `${this.#area.scrollHeight + 2}px`;
-    this.#move.changed();
   }
 
   #submit() {
@@ -208,13 +186,11 @@ export class Talk {
     const answer = new AbortController();
     this.#answering = answer;
     this.#button.textContent = this.#words.stop;
-    this.#move.feel("thinking");
-    const spoken = this.#cloud.say("", { asked: question });
+    this.#panel.say("", { asked: question });
 
     let said = "";
     let buttons = [];
     let message = false;
-    let feeling = "idle"; // comes with the answer, and shows while he speaks
     try {
       const response = await this.#door(this.#server, {
         method: "POST",
@@ -224,47 +200,38 @@ export class Talk {
       });
       if (!response.ok) throw Object.assign(new Error("refused"), await response.json().catch(() => ({})));
       for await (const piece of piecesOf(response.body)) {
-        if (piece.feel) feeling = piece.feel;
         if (piece.say) {
-          if (!said) this.#move.feel(feeling);
           said += piece.say;
-          this.#cloud.add(piece.say);
+          this.#panel.add(piece.say);
         }
         if (Array.isArray(piece.offer)) buttons = this.#offer(...piece.offer);
         if (piece.start === "message") message = true;
       }
     } catch (error) {
       if (answer.signal.aborted) {
-        if (!said && this.#answering === answer) { // "Stop" before he had said anything
-          this.#cloud.add(this.#words.stopped);
-          this.#move.feel("idle");
-        }
+        if (!said && this.#answering === answer) this.#panel.add(this.#words.stopped); // "Stop" before he had said anything
       } else {
         // The question waits in the field and behind "Try again", so nobody has to type it again.
         const again = { label: this.#words.buttons.again, act: () => this.#ask(question) };
         const { problems } = this.#words;
         if (this.#step === "question" && !this.#field.value) this.#field.value = question;
         if (said) {
-          this.#cloud.add(problems.broken);
+          this.#panel.add(problems.broken);
           buttons = [again];
         } else {
           const reason = navigator.onLine ? error.reason : "offline";
-          this.#cloud.add(problems[Object.hasOwn(problems, reason) && reason !== "broken" ? reason : "other"]);
+          this.#panel.add(problems[Object.hasOwn(problems, reason) && reason !== "broken" ? reason : "other"]);
           buttons = reason === "day" ? this.#offer("cv", "message") : [again, ...(reason === "minute" ? [] : this.#offer(reason === "human" ? "cv" : "message"))]; // a message would need the server too
-          this.#move.show({ minute: "unclear", day: "pity", offline: "pity" }[reason] ?? "sorry");
         }
         this.#counted();
       }
     }
     if (said || message) this.#turns.push(question, said.trim().slice(0, MOST_REPLY).toWellFormed() || this.#words.messageStart);
-    if (this.#answering !== answer) return; // he has gone on to something else, which has the cloud now
-    this.#cloud.finish(message ? [] : buttons);
-    await spoken; // his voice can be some sentences behind, and "Stop" is there until he has finished
-    if (this.#answering !== answer) return; // something else has begun meanwhile
+    if (this.#answering !== answer) return; // he has gone on to something else, which has the window now
+    this.#panel.finish(message ? [] : buttons);
     this.#answering = null;
     if (this.#step === "question") this.#button.textContent = this.#words.fields.question.button;
-    if (message) return this.#startMessage(detailsIn(question));
-    if (said) this.#move.feel(feeling, { lasts: 4 });
+    if (message) this.#startMessage(detailsIn(question));
   }
 
   // ---------- A message for Jhoncarlo ----------
@@ -302,8 +269,7 @@ export class Talk {
 
   #askFor(step, words, buttons = [this.#cancel()], { wrong = false, note } = {}) {
     this.#resume = () => this.#askFor(step, words, buttons, { wrong, note });
-    this.#move.feel("idle");
-    this.#cloud.say(words, { buttons, note });
+    this.#panel.say(words, { buttons, note });
     this.#take(step);
     this.#invite();
     if (wrong) (this.#area.hidden ? this.#field : this.#area).setAttribute("aria-invalid", "true");
@@ -326,7 +292,6 @@ export class Talk {
     }
     if (this.#step === "email" && !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(value)) {
       this.#askFor("email", this.#words.badEmail, undefined, { wrong: true });
-      this.#move.show("unclear");
       this.#field.value = value;
       return;
     }
@@ -353,7 +318,7 @@ export class Talk {
     this.#resume = () => this.#check({ note });
     this.#complete = true;
     this.#take("check");
-    this.#cloud.say(said.check, {
+    this.#panel.say(said.check, {
       note: [said.codeFirst, ...(note ? [" ", ...note] : [])],
       details: [[said.details.name, name], [said.details.email, email], [said.details.words, words]],
       buttons: [
@@ -370,14 +335,10 @@ export class Talk {
   /** Has a 6-digit code sent to the address, so nobody can write in somebody else's name. */
   async #sendCode() {
     this.#take("sending");
-    this.#move.feel("thinking");
-    this.#cloud.say("");
+    this.#panel.say("");
     const { email } = this.#draft;
     const { sent, reason, instead } = await this.#tell("code", { ...this.#draft, chat: this.#chat });
-    if (sent) {
-      this.#askFor("code", this.#words.codeSent(email), this.#codeButtons());
-      return this.#move.show("code");
-    }
+    if (sent) return this.#askFor("code", this.#words.codeSent(email), this.#codeButtons());
     this.#refused(reason, instead);
   }
 
@@ -393,24 +354,20 @@ export class Talk {
   /** The message goes out together with the code. The server passes it on only when the code is right. */
   async #send(code) {
     this.#take("sending");
-    this.#move.feel("thinking");
-    this.#cloud.say("");
+    this.#panel.say("");
     const { name, email } = this.#draft;
     const { saved, emailed, reason } = await this.#tell("message", { ...this.#draft, code, chat: this.#chat });
     if (!saved) return this.#refused(reason, undefined, () => this.#send(code)); // the code still works, so no new one
     this.#draft = { id: "", name, email, words: "" };
     this.#written = false;
-    this.#move.show("sent");
-    this.#cloud.add(emailed ? this.#words.sent(email) : this.#words.savedOnly(this.#contact.email));
-    this.#cloud.finish(this.#offer("cv", "skills"));
+    this.#panel.add(emailed ? this.#words.sent(email) : this.#words.savedOnly(this.#contact.email));
+    this.#panel.finish(this.#offer("cv", "skills"));
     this.#take("question");
     this.#invite();
   }
 
   /** Says why a message was not sent, and goes back to the step where it can be put right. `again` repeats the step that failed. */
   #refused(reason, instead, again = () => this.#sendCode()) {
-    const moment = ["address", "code", "old"].includes(reason) ? "unclear" : ["day", "offline", "rude"].includes(reason) ? "pity" : "sorry";
-    queueMicrotask(() => this.#move.show(moment)); // after the question that follows
     const said = this.#words;
     if (reason === "address") return this.#addressAgain(instead);
     if (reason === "rude") return this.#askFor("words", said.rude, undefined, { wrong: true });
@@ -419,9 +376,9 @@ export class Talk {
     const why = Object.hasOwn(said.notSent, reason) ? said.notSent[reason] : said.notSent.other;
     const words = `${why}${why.endsWith(":") ? ` ${this.#contact.email}` : ""}`;
     const buttons = [{ label: said.buttons.again, act: again }, this.#cancel()];
-    this.#resume = () => this.#cloud.say(words, { buttons });
-    this.#cloud.add(words);
-    this.#cloud.finish(buttons);
+    this.#resume = () => this.#panel.say(words, { buttons });
+    this.#panel.add(words);
+    this.#panel.finish(buttons);
   }
 
   #addressAgain(instead) {
@@ -454,8 +411,7 @@ export class Talk {
     if (!this.#written && !typed.trim()) return this.#stopMessage(this.#words.cancelled);
     const resume = this.#resume;
     this.#take("discard"); // no field while he asks
-    this.#move.feel("idle");
-    this.#cloud.say(this.#words.discard, {
+    this.#panel.say(this.#words.discard, {
       buttons: [
         { label: this.#words.buttons.discard, act: () => {
           this.#draft = { id: "", name: "", email: "", words: "" };
@@ -479,7 +435,7 @@ export class Talk {
   #stopMessage(words) {
     this.#written = false;
     this.#resume = null;
-    this.#cloud.say(words, { buttons: this.#offer("cv", "skills", "message") });
+    this.#panel.say(words, { buttons: this.#offer("cv", "skills", "message") });
     this.#take("question");
   }
 }

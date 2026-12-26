@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;self&#39; https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src &#39;self&#39;; font-src &#39;self&#39;; img-src &#39;self&#39;; connect-src &#39;self&#39; https://ezeekiel.ezeekiel-brain.workers.dev; worker-src &#39;self&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;; require-trusted-types-for &#39;script&#39;; trusted-types ezeekiel default">
+  <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; script-src &#39;self&#39; https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src &#39;self&#39;; font-src &#39;self&#39;; img-src &#39;self&#39;; connect-src https://ezeekiel.ezeekiel-brain.workers.dev; base-uri &#39;none&#39;; form-action &#39;none&#39;; require-trusted-types-for &#39;script&#39;; trusted-types ezeekiel default">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#020806">
@@ -69,7 +69,7 @@
     </section>
     <section class="credentials" id="credentials" aria-labelledby="credentials-title">
       <h2 id="credentials-title">Credentials</h2>
-      <div class="ledger" data-tour="experience">
+      <div class="ledger">
         <h3>Experience</h3>
         <ul class="entries">
           <li class="entry" id="internship-at-tesda-iberica">
@@ -78,7 +78,7 @@
               <h4>Internship at TESDA Iberica</h4>
               <p class="detail">Labo, Camarines Norte</p>
               <p class="highlight">I helped clients with their questions and directed them to the right officer, so each issue would be properly dealt with.</p>
-              <ul class="duties" data-tour="duties">
+              <ul class="duties">
                 <li>Data entry</li>
                 <li>Admin support</li>
                 <li>Filing and document review</li>
@@ -88,7 +88,7 @@
           </li>
         </ul>
       </div>
-      <div class="ledger orbit-ledger" data-tour="courses">
+      <div class="ledger orbit-ledger">
         <h3>Courses</h3>
         <div class="orbit">
           <ul class="orbit-list">
@@ -190,8 +190,8 @@
             </li>
           </ul>
         </div>
-        <div class="orbit-caption" data-tour-keep hidden><p class="when"></p><p class="orbit-title"></p><a class="link"></a></div>
-        <div class="orbit-controls" data-tour-keep hidden>
+        <div class="orbit-caption" hidden><p class="when"></p><p class="orbit-title"></p><a class="link"></a></div>
+        <div class="orbit-controls" hidden>
           <button class="orbit-prev" type="button" aria-label="Previous course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
           <span class="orbit-count"></span>
           <span class="orbit-progress"><i></i></span>
@@ -323,7 +323,7 @@
           </li>
         </ul>
       </div>
-      <div class="ledger" data-tour="education">
+      <div class="ledger">
         <h3>Education</h3>
         <ul class="entries">
           <li class="entry" id="bachelor-of-science-in-computer-science">
@@ -349,7 +349,7 @@
     </section>
     <section class="skills" id="skills" aria-labelledby="skills-title">
       <h2 id="skills-title">Skills</h2>
-      <div class="ledger main-skill" data-tour="main">
+      <div class="ledger main-skill">
         <h3>AI and automation</h3>
         <ul>
           <li>Agentic AI development</li>
@@ -359,14 +359,14 @@
           <li>Claude</li>
         </ul>
       </div>
-      <div class="ledger other-skill" data-tour="others">
+      <div class="ledger other-skill">
         <h3>Backend</h3>
         <ul>
           <li>Python</li>
           <li>Backend and API integration</li>
         </ul>
       </div>
-      <div class="ledger other-skill" data-tour="others">
+      <div class="ledger other-skill">
         <h3>Office and admin</h3>
         <ul>
           <li>Microsoft Office</li>
@@ -374,7 +374,7 @@
           <li>Filing and document review</li>
         </ul>
       </div>
-      <div class="ledger other-skill" data-tour="others">
+      <div class="ledger other-skill">
         <h3>Design and video</h3>
         <ul>
           <li>Adobe</li>
@@ -387,22 +387,22 @@
       <h2 id="projects-title">Projects</h2>
       <div class="ledger project-ledger">
         <ul class="entries">
-          <li class="entry" data-tour="assistant">
+          <li class="entry">
             <p class="when"><time datetime="2026">2026</time></p>
-            <div class="what" data-tour-keep>
+            <div class="what">
               <h3>Ezeekiel</h3>
-              <p class="highlight">The virtual assistant on this page. He answers questions about my work using Claude, gives a spoken tour, and passes on messages after checking the sender’s email with a code.</p>
-              <p class="paper-only">The AI assistant on my portfolio. He answers questions, gives a spoken tour and passes on messages. <span class="made-with">Built with the Claude API, Cloudflare Workers and JavaScript.</span></p>
+              <p class="highlight">The virtual assistant on this page. He answers questions about my work using Claude, and passes on messages after checking the sender’s email with a code.</p>
+              <p class="paper-only">The AI assistant on my portfolio. He answers questions about my work and passes on messages. <span class="made-with">Built with the Claude API, Cloudflare Workers and JavaScript.</span></p>
               <p class="detail">Built with the Claude API, Cloudflare Workers and JavaScript.</p>
               <p class="project-links">
-                <a class="link ask" href="#ezeekiel">Meet him</a>
+                <a class="link ask" href="#ezeekiel">Chat with him</a>
                 <a class="link" href="https://github.com/JhoncarloAgripa/Jhoncarloagripa/tree/main/ezeekiel" aria-label="See the code: Ezeekiel">See the code</a>
               </p>
             </div>
           </li>
-          <li class="entry" data-tour="others">
+          <li class="entry">
             <p class="when"><time datetime="2026">2026</time></p>
-            <div class="what" data-tour-keep>
+            <div class="what">
               <h3>This portfolio</h3>
               <p class="highlight">One data file builds the page, the privacy page and the CV, so they can never disagree. The code is tested, and uses no frameworks.</p>
               <p class="paper-only">My website, its privacy page and this CV, all built from one tested data file so they never disagree. <span class="made-with">Built with HTML, CSS, JavaScript and Node.js.</span></p>
@@ -417,9 +417,9 @@
     </section>
     <section class="about" id="about" aria-labelledby="about-title">
       <h2 class="visually-hidden" id="about-title">About</h2>
-      <p class="statement" data-tour="statement">I’m a motivated, detail-oriented individual with a real interest in technology and a desire to keep learning.</p>
-      <div class="portrait" data-tour="portrait"><img src="assets/portrait.webp" width="800" height="943" alt="Jhoncarlo Astillero Agripa in a black suit and tie" loading="lazy" decoding="async"></div>
-      <div class="background" data-tour="background">
+      <p class="statement">I’m a motivated, detail-oriented individual with a real interest in technology and a desire to keep learning.</p>
+      <div class="portrait"><img src="assets/portrait.webp" width="800" height="943" alt="Jhoncarlo Astillero Agripa in a black suit and tie" loading="lazy" decoding="async"></div>
+      <div class="background">
         <p>I’m open to freelance work, tech work and admin work where I can use my skills, my ability to adapt and my work ethic to the full.</p>
         <dl class="facts">
           <dt>Based in</dt><dd>Daet, Camarines Norte, Philippines</dd>
@@ -429,14 +429,14 @@
       </div>
     </section>
     <section class="shore contact" id="contact" aria-labelledby="contact-title">
-      <div class="standing" data-tour="email">
+      <div class="standing">
         <h2 id="contact-title">Write to me</h2>
         <p>About freelance, tech or admin work.</p>
         <a class="email" id="email" href="mailto:jhoncarloastilleroagripa028@gmail.com" data-on-water>jhoncarloastilleroagripa028<wbr>@gmail.com</a>
       </div>
       <div class="shallows">
         <p class="copy-status" role="status"></p>
-        <div class="actions" data-tour="links">
+        <div class="actions">
           <a class="link" href="https://github.com/JhoncarloAgripa" rel="me">GitHub</a>
           <a class="link" href="https://www.linkedin.com/in/jhoncarlo-agripa-7a9552450" rel="me">LinkedIn</a>
           <a class="link" href="Jhoncarlo-Astillero-Agripa-CV.pdf" download>Download CV</a>
@@ -453,36 +453,25 @@
       </div>
     </section>
   </main>
-  <canvas class="sparks behind" aria-hidden="true"></canvas>
-  <canvas class="sparks" aria-hidden="true"></canvas>
-  <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, virtual assistant" data-setup="{&quot;server&quot;:&quot;https://ezeekiel.ezeekiel-brain.workers.dev/&quot;,&quot;turnstile&quot;:&quot;0x4AAAAAAHA20PNaZzqLMJLz&quot;,&quot;contact&quot;:{&quot;email&quot;:&quot;jhoncarloastilleroagripa028@gmail.com&quot;,&quot;cv&quot;:&quot;Jhoncarlo-Astillero-Agripa-CV.pdf&quot;,&quot;privacy&quot;:&quot;privacy.html&quot;},&quot;lines&quot;:{&quot;greeting&quot;:&quot;Good day, and welcome to Jhoncarlo Astillero Agripa’s portfolio. I am Ezeekiel, his virtual assistant. May I give you a short guided tour?&quot;,&quot;declined&quot;:&quot;Certainly. Please feel free to explore. If you have any questions, I am here to help.&quot;,&quot;opening&quot;:&quot;Welcome. How may I help you? I can answer questions about Jhoncarlo’s skills, experience and qualifications.&quot;,&quot;privacy&quot;:&quot;Chats with Ezeekiel are saved for 7 days so Jhoncarlo can read them, then deleted. He answers with AI and can be wrong.&quot;,&quot;questions&quot;:[&quot;What does Jhoncarlo do with AI?&quot;,&quot;May I see his CV?&quot;],&quot;tour&quot;:{&quot;start&quot;:&quot;Thank you. Before we begin, may I ask what brings you here today? I will focus the tour on what matters most to you.&quot;,&quot;interests&quot;:[{&quot;label&quot;:&quot;Hiring for tech work&quot;,&quot;reply&quot;:&quot;Understood. I will begin with his skills in AI and automation, then the projects he has built and the training behind them.&quot;,&quot;order&quot;:[&quot;skills&quot;,&quot;projects&quot;,&quot;credentials&quot;,&quot;about&quot;,&quot;contact&quot;]},{&quot;label&quot;:&quot;Hiring for admin work&quot;,&quot;reply&quot;:&quot;Understood. I will begin with his internship, where he handled administrative work, then his office skills.&quot;,&quot;order&quot;:[&quot;credentials&quot;,&quot;skills&quot;,&quot;about&quot;,&quot;projects&quot;,&quot;contact&quot;]},{&quot;label&quot;:&quot;A freelance project&quot;,&quot;reply&quot;:&quot;Very well. I will show you what he can do, who he is, and how to discuss your project with him.&quot;,&quot;order&quot;:[&quot;skills&quot;,&quot;projects&quot;,&quot;about&quot;,&quot;credentials&quot;,&quot;contact&quot;]},{&quot;label&quot;:&quot;Just looking around&quot;,&quot;reply&quot;:&quot;Very well. I will guide you through the page from top to bottom.&quot;,&quot;order&quot;:[&quot;credentials&quot;,&quot;skills&quot;,&quot;projects&quot;,&quot;about&quot;,&quot;contact&quot;]}],&quot;stops&quot;:{&quot;credentials&quot;:{&quot;steps&quot;:[{&quot;at&quot;:&quot;experience&quot;,&quot;say&quot;:&quot;Let us begin with his professional experience. From June to August 2026, Jhoncarlo completed an internship at TESDA Iberica in Labo, where he assisted clients and directed each one to the right officer.&quot;},{&quot;at&quot;:&quot;duties&quot;,&quot;say&quot;:&quot;His duties included data entry, filing and document review, administrative support, and basic recording of financial data. This gave him hands-on experience with accurate, everyday office work.&quot;},{&quot;at&quot;:&quot;courses&quot;,&quot;say&quot;:&quot;In December 2026 he also completed sixteen courses in artificial intelligence: thirteen from Claude Academy, one from Hugging Face and two from Simplilearn. Each certificate can be verified with the link below it.&quot;},{&quot;at&quot;:&quot;education&quot;,&quot;say&quot;:&quot;He is studying for a Bachelor of Science in Computer Science at Mabini Colleges, from 2026 to 2027. He also holds a senior high school diploma from the same school.&quot;}],&quot;ask&quot;:&quot;Would you like a closer look at any of these qualifications, or shall we continue?&quot;,&quot;chat&quot;:&quot;Certainly. What would you like to know about his qualifications?&quot;},&quot;skills&quot;:{&quot;steps&quot;:[{&quot;at&quot;:&quot;main&quot;,&quot;say&quot;:&quot;His main field is artificial intelligence and automation: building AI agents and chatbots, connecting AI to everyday tools, and writing effective prompts, with a focus on Claude.&quot;},{&quot;at&quot;:&quot;others&quot;,&quot;say&quot;:&quot;He supports this with Python and API integration, office skills such as Microsoft Office and data entry, and design and video work with Adobe, Canva and DaVinci Resolve.&quot;}],&quot;ask&quot;:&quot;Is there a particular skill you would like me to explain in more detail?&quot;,&quot;chat&quot;:&quot;Certainly. Which of his skills would you like me to explain?&quot;},&quot;projects&quot;:{&quot;steps&quot;:[{&quot;at&quot;:&quot;assistant&quot;,&quot;say&quot;:&quot;These are the projects Jhoncarlo has built himself. The first is me: I answer questions about his work using Claude, give this spoken tour, and pass on messages once the sender has confirmed their email address with a code.&quot;},{&quot;at&quot;:&quot;others&quot;,&quot;say&quot;:&quot;The second is this website. One data file builds the page, the privacy page and his CV, so they always agree, and its code is tested. You can read the code of both projects on GitHub.&quot;}],&quot;ask&quot;:&quot;Would you like to know more about how either project works, or shall we continue?&quot;,&quot;chat&quot;:&quot;Certainly. What would you like to know about his projects?&quot;},&quot;about&quot;:{&quot;steps&quot;:[{&quot;at&quot;:&quot;statement&quot;,&quot;say&quot;:&quot;Allow me to introduce Jhoncarlo. He describes himself as motivated and detail-oriented, with a genuine interest in technology and a desire to keep learning.&quot;},{&quot;at&quot;:&quot;background&quot;,&quot;say&quot;:&quot;He is based in Daet, Camarines Norte, in the Philippines, and works in English and Filipino. He is open to freelance, technical and administrative work, where he can apply his skills and adaptability.&quot;}],&quot;ask&quot;:&quot;Is there anything you would like to know about his background, or shall we continue?&quot;,&quot;chat&quot;:&quot;Certainly. What would you like to know about Jhoncarlo?&quot;},&quot;contact&quot;:{&quot;steps&quot;:[{&quot;at&quot;:&quot;email&quot;,&quot;say&quot;:&quot;If you would like to work with Jhoncarlo, you may email him directly at the address shown here, or view his work on GitHub.&quot;},{&quot;say&quot;:&quot;Alternatively, I can take your message now and pass it on to him. I will confirm your email address with a short code first.&quot;}],&quot;chat&quot;:&quot;Certainly. What would you like to know about working with Jhoncarlo?&quot;}},&quot;end&quot;:&quot;Thank you for your time. If you have any questions about Jhoncarlo’s work, simply click or tap on me, and I will be glad to help.&quot;}},&quot;recorded&quot;:[&quot;01545c345c2cdc&quot;,&quot;01d3e1708a70e8&quot;,&quot;03599f8f0cbf3c&quot;,&quot;040d37a8c836ca&quot;,&quot;046a1f32801e76&quot;,&quot;09d7dddcfae51f&quot;,&quot;0c1d7234ad2d44&quot;,&quot;0dc8d66041f0d5&quot;,&quot;0e00407f615ed3&quot;,&quot;0ed2b2403b472a&quot;,&quot;0ef3cd55525577&quot;,&quot;0f0bfb4dbd0414&quot;,&quot;117e65a4311025&quot;,&quot;11aba4c96b638e&quot;,&quot;14b44cb2abe624&quot;,&quot;165523aa338eb1&quot;,&quot;1739718293fa11&quot;,&quot;17ba1a1213f15b&quot;,&quot;17e0cdd3cdd821&quot;,&quot;1858f8eda8783c&quot;,&quot;1adb96f9d20317&quot;,&quot;1b59d19b47d886&quot;,&quot;1be3efe4657298&quot;,&quot;1cce11a77dafb2&quot;,&quot;1f3be98552cf36&quot;,&quot;1fd02a4a43441d&quot;]}" hidden>
-    <div class="cloud">
-      <button class="close" type="button" aria-label="Close"></button>
-      <div class="cloud-words" role="group" aria-label="What Ezeekiel says" tabindex="0"></div>
-      <div class="cloud-buttons"></div>
+  <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, AI assistant" data-setup="{&quot;server&quot;:&quot;https://ezeekiel.ezeekiel-brain.workers.dev/&quot;,&quot;turnstile&quot;:&quot;0x4AAAAAAHA20PNaZzqLMJLz&quot;,&quot;contact&quot;:{&quot;email&quot;:&quot;jhoncarloastilleroagripa028@gmail.com&quot;,&quot;cv&quot;:&quot;Jhoncarlo-Astillero-Agripa-CV.pdf&quot;,&quot;privacy&quot;:&quot;privacy.html&quot;},&quot;lines&quot;:{&quot;opening&quot;:&quot;Welcome. I am Ezeekiel, Jhoncarlo’s AI assistant. I can answer questions about his skills, experience and qualifications, or pass a message on to him. How may I help you?&quot;,&quot;privacy&quot;:&quot;Chats with Ezeekiel are saved for 7 days so Jhoncarlo can read them, then deleted. He answers with AI and can be wrong.&quot;,&quot;questions&quot;:[&quot;What does Jhoncarlo do with AI?&quot;,&quot;May I see his CV?&quot;]}}" hidden>
+    <div class="panel" id="chat" role="dialog" aria-label="Chat with Ezeekiel" tabindex="-1" hidden>
+      <header class="panel-head">
+        <p><strong>Ezeekiel</strong> AI assistant</p>
+        <button class="close" type="button" aria-label="Close the chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      </header>
+      <div class="panel-words" role="group" aria-label="What Ezeekiel says" tabindex="0"></div>
+      <div class="panel-buttons"></div>
       <div class="human"></div>
-      <div class="senses">
-        <button type="button" data-sense="voice" aria-pressed="false" aria-label="Voice" title="Read answers aloud">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5v3 M8 7.5v9 M12 4.5v15 M16 8.5v7 M20 10.5v3" /></svg>
-          <span aria-hidden="true">Voice</span>
-        </button>
-        <button type="button" data-sense="sounds" aria-pressed="false" aria-label="Sound" title="Sound effects">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11" /></svg>
-          <span aria-hidden="true">Sound</span>
-        </button>
-      </div>
+      <form>
+        <input type="text" enterkeyhint="send" spellcheck="true">
+        <textarea rows="2" hidden></textarea>
+        <p class="count" aria-hidden="true" hidden></p>
+        <button class="button" type="submit">Ask</button>
+      </form>
     </div>
-    <div class="body">
-      <img src="assets/ezeekiel/ezeekiel.webp" width="480" height="480" alt="" decoding="async">
-      <canvas aria-hidden="true"></canvas>
-      <button type="button" aria-label="Talk to Ezeekiel" aria-expanded="false"></button>
-    </div>
-    <form>
-      <input type="text" enterkeyhint="send" spellcheck="true">
-      <textarea rows="2" hidden></textarea>
-      <p class="count" aria-hidden="true" hidden></p>
-      <button class="button" type="submit">Ask</button>
-    </form>
+    <button class="launcher" type="button" aria-label="Chat with Ezeekiel" aria-expanded="false" aria-controls="chat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4h13A2.5 2.5 0 0 1 21 6.5v8a2.5 2.5 0 0 1-2.5 2.5H18v4l-4.5-4h-8A2.5 2.5 0 0 1 3 14.5v-8A2.5 2.5 0 0 1 5.5 4Z" /></svg>
+    </button>
     <p class="visually-hidden" role="status"></p>
   </aside>
 </body>
