@@ -377,6 +377,11 @@ test("motion that starts by itself stops when the device asks for less motion, a
   assert.ok(!content.legal.privacy.some(({ words }) => /paused the motion/.test(words)), "the privacy page doesn't speak of a pause");
 });
 
+test("under water the menu's shade takes the water's colour, so it leaves no dark band", () => {
+  const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
+  assert.match(css, /\.site-header::before \{[^}]*background: var\(--water-top, var\(--night\)\)/);
+});
+
 test("a block of text that waits to rise is hidden only by the script, never on paper, and never the courses ring", () => {
   const rise = readFileSync(new URL("scripts/rise.js", SITE), "utf8");
   assert.doesNotMatch(page, /data-rise/, "the built page hides nothing");

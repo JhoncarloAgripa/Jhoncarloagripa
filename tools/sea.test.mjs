@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { RUSH_MOST, contrast, depthAt, rushFrom, waterColours } from "../site/scripts/sea.js";
+import { RUSH_MOST, contrast, depthAt, lessToDraw, rushFrom, waterColours } from "../site/scripts/sea.js";
 
 const marks = { under: 500, deepest: 3000, up: 4000 };
 const INK_SOFT = [0xa6, 0xca, 0xb8];
@@ -50,4 +50,8 @@ test("bubbles rush up while the page goes down, and only as fast as one can foll
   assert.equal(rushFrom(1e6, 800), RUSH_MOST);
   assert.equal(rushFrom(-1e6, 800), -RUSH_MOST);
   assert.equal(rushFrom(800, 0), 0);
+});
+
+test("a device that falls behind draws half as many bubbles, twice, before it draws none", () => {
+  assert.deepEqual([lessToDraw(1), lessToDraw(0.5), lessToDraw(0.25)], [0.5, 0.25, 0]);
 });
