@@ -89,8 +89,6 @@ export class Talk {
   #choices = {
     cv: () => ({ href: this.#contact.cv, download: this.#contact.cv, act: () => this.#panel.say(this.#words.downloadStarted, { buttons: this.#offer("summary", "message") }) }),
     credentials: () => ({ href: "#credentials", act: this.#leaving }),
-    skills: () => ({ href: "#skills", act: this.#leaving }),
-    projects: () => ({ href: "#projects", act: this.#leaving }),
     about: () => ({ href: "#about", act: this.#leaving }),
     summary: () => ({ act: () => this.#ask(this.#words.summaryQuestion) }),
     message: () => ({ act: () => this.#startMessage() }),
@@ -100,7 +98,7 @@ export class Talk {
     return names.filter((name) => Object.hasOwn(this.#choices, name)).map((name) => ({ label: this.#words.buttons[name], ...this.#choices[name]() }));
   }
 
-  /** Small print for the first thing he says: that the chat is saved, and where to read more. */
+  /** Small print for the first step of a message: that the chat is saved, and where to read more. */
   #privacy() {
     return [`${this.#words.privacy} `, { text: this.#words.privacyLink, href: this.#contact.privacy }];
   }
@@ -110,7 +108,6 @@ export class Talk {
     if (this.#started) return;
     this.#started = true;
     this.#panel.say(this.#lines.opening, {
-      note: this.#privacy(),
       buttons: [...this.#lines.questions.map((question) => ({ label: question, act: () => this.#ask(question) })), ...this.#offer("message")],
     });
     this.#take("question");
@@ -361,7 +358,7 @@ export class Talk {
     this.#draft = { id: "", name, email, words: "" };
     this.#written = false;
     this.#panel.add(emailed ? this.#words.sent(email) : this.#words.savedOnly(this.#contact.email));
-    this.#panel.finish(this.#offer("cv", "skills"));
+    this.#panel.finish(this.#offer("cv"));
     this.#take("question");
     this.#invite();
   }
@@ -435,7 +432,7 @@ export class Talk {
   #stopMessage(words) {
     this.#written = false;
     this.#resume = null;
-    this.#panel.say(words, { buttons: this.#offer("cv", "skills", "message") });
+    this.#panel.say(words, { buttons: this.#offer("cv", "message") });
     this.#take("question");
   }
 }

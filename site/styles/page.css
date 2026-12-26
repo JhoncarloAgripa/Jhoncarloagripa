@@ -73,31 +73,8 @@ body::before { position: fixed; z-index: -2; height: 100vh; }
 }
 .site-header nav { display: flex; gap: clamp(1.5rem, 7.6vw, 9rem); margin-left: auto; }
 
-.site-name { font-weight: 560; white-space: nowrap; transition: opacity 300ms, visibility 300ms; }
-.name-in-view .site-name { visibility: hidden; opacity: 0; }
-
-/* The name flies from the water into the menu (scripts/name.js), which says on the page where it is: standing, flying or
-   landed. Every letter is a stack of thin sheets, so it is solid from all sides. */
-[data-name] .site-name { visibility: hidden; opacity: 0; transition: none; }
-[data-name="landed"] .site-name { visibility: visible; opacity: 1; }
-@media screen {
-  ::highlight(name-gone) { color: transparent; }
-  .name-lifted h1 { opacity: 0; } /* for browsers that can't hide letters one by one */
-}
-.name-flight {
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  overflow: hidden;
-  color: var(--ink);
-  line-height: 1;
-  perspective: 100rem;
-  perspective-origin: 50% 30%;
-  pointer-events: none;
-  user-select: none;
-}
-.name-flight span { position: absolute; top: 0; left: 0; transform-style: preserve-3d; }
-.name-flight i { position: absolute; font-style: normal; transform: translate(-50%, -50%) translateZ(var(--z)); }
+.site-name { font-weight: 560; white-space: nowrap; }
+.name-in-view .site-name { visibility: hidden; }
 
 /* A short light hangs from the link of the section being read. */
 .site-header nav a { position: relative; justify-content: center; min-width: 2.75rem; }
@@ -567,7 +544,7 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 }
 .launcher:focus-visible { border-radius: 50%; }
 .launcher:active { background: var(--light-pressed); }
-.launcher svg { width: 1.5rem; height: 1.5rem; fill: currentColor; }
+.launcher svg { width: 1.875rem; height: 1.875rem; fill: currentColor; } /* the profile is cut out of the bubble */
 @media (hover: hover) { .launcher:hover { background: var(--light-near); } }
 
 /* --room is the height that can be seen and --below what a phone's keyboard covers (scripts/ezeekiel/main.js). */
@@ -592,19 +569,24 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .panel-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.65rem;
   padding: 0.35rem 0.5rem 0.35rem 1.25rem;
   border-bottom: 1px solid #b4d8c6;
 }
 .panel-head p { color: var(--panel-soft); font-size: 0.9375rem; }
 .panel-head strong { margin-right: 0.35rem; color: var(--panel-ink); font-size: 1.125rem; font-weight: 600; }
-.close { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.close { margin-left: auto; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .close svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
 .panel-words { position: relative; flex: 1 1 0; min-height: 0; padding: 1rem 1.25rem; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #7fb49e transparent; }
 .panel .panel-words:focus-visible { outline-offset: -3px; }
 .turn + .turn { margin-top: 1.25rem; }
 .panel a:not(.panel-buttons a) { color: inherit; text-underline-offset: 0.2em; overflow-wrap: anywhere; }
+/* His profile: in the heading, and beside everything he says */
+.avatar { flex: none; width: 2rem; height: 2rem; overflow: hidden; border-radius: 50%; background: var(--panel-deep); }
+.avatar svg { display: block; width: 100%; height: 100%; fill: var(--panel); }
+.answer { display: flex; gap: 0.65rem; }
+.answer > div { flex: 1; min-width: 0; padding-top: 0.2rem; } /* the first line is level with his profile */
 .said { white-space: pre-line; }
 .asked { width: fit-content; max-width: 88%; margin: 0 0 0.75rem auto; padding: 0.45rem 0.9rem 0.55rem; border-radius: 0.625rem; background: #c3e6d4; overflow-wrap: anywhere; }
 .note { margin-top: 0.6rem; color: var(--panel-soft); font-size: 0.9375rem; line-height: 1.4; }
@@ -703,4 +685,4 @@ h2 + .ledger { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
   :root { --ink-soft: var(--ink); --line: var(--link-line); }
   .water, .standing::before, .shallows::after { display: none; }
 }
-@media (forced-colors: active) { .panel { border: 1px solid; background: Canvas; } } /* Windows picks the colours, so the window needs an edge */
+@media (forced-colors: active) { .avatar { border: 1px solid; } .avatar svg { fill: CanvasText; } .panel { border: 1px solid; background: Canvas; } } /* Windows picks the colours, so the window needs an edge */

@@ -57,6 +57,13 @@ test("the page knows every button Claude can offer", async () => {
   assert.deepEqual(TOOLS[0].input_schema.properties.buttons.items.enum, Object.keys(BUTTONS));
 });
 
+test("he offers no buttons to the skills or the projects, and knows what to do with feedback", () => {
+  assert.deepEqual(Object.keys(BUTTONS), ["cv", "credentials", "about", "summary", "message"]);
+  const words = instructions(content, "");
+  assert.doesNotMatch(words, /button projects|"skills" after/);
+  assert.match(words, /gives feedback/);
+});
+
 test("the page never sends more than the server accepts", async () => {
   const { readFileSync } = await import("node:fs");
   const page = readFileSync(new URL("../../site/scripts/ezeekiel/talk.js", import.meta.url), "utf8");

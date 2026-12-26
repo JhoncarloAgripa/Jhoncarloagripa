@@ -264,7 +264,7 @@
   "ezeekiel": {
     "server": "https://ezeekiel.ezeekiel-brain.workers.dev/",
     "turnstile": "0x4AAAAAAHA20PNaZzqLMJLz",
-    "opening": "Welcome. I am Ezeekiel, Jhoncarlo’s AI assistant. I can answer questions about his skills, experience and qualifications, or pass a message on to him. How may I help you?",
+    "opening": "Ask me anything, or give me your feedback.",
     "privacy": "Chats with Ezeekiel are saved for 7 days so Jhoncarlo can read them, then deleted. He answers with AI and can be wrong.",
     "questions": ["What does Jhoncarlo do with AI?", "May I see his CV?"]
   }

@@ -129,12 +129,12 @@ test("the projects come after the skills they show, in the page and in the menu"
   assert.deepEqual(all(/<a href="#([^"]+)"/g), ["credentials", "skills", "projects", "about", "contact"]);
 });
 
-test("the name flies into the menu only where the menu has room for it", () => {
+test("the name stands still: in the opening, in the menu and in the water", () => {
+  assert.ok(!existsSync(new URL("scripts/name.js", SITE)) && !page.includes("scripts/name.js"));
   const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
-  const hidden = /@media \(max-width: ([\d.]+)rem\) \{\s*\.site-header \.site-name \{ display: none; \}/.exec(css)?.[1];
-  const flies = /min-width: ([\d.]+)rem\) and \(min-height/.exec(readFileSync(new URL("scripts/name.js", SITE), "utf8"))?.[1];
-  assert.ok(hidden && flies, "both are found");
-  assert.equal(Number(flies), Number(hidden) + 0.01);
+  assert.doesNotMatch(css, /name-flight|name-lifted|data-name/);
+  for (const [, rule] of css.matchAll(/\.site-name \{([^}]*)\}/g)) assert.doesNotMatch(rule, /transition|animation/);
+  assert.doesNotMatch(readFileSync(new URL("scripts/water.js", SITE), "utf8"), /name-lift|"ripple"/);
 });
 
 test("every link in the menu has its own light on the water, also in the still picture", () => {
@@ -208,10 +208,17 @@ test("visitors can read what happens to their chats, wherever they can chat", ()
   assert.ok(!renderPage({ ...content, ezeekiel: undefined }).includes(line));
 });
 
-test("the chat tells visitors that it is saved, before they ask anything", () => {
+test("the chat begins with one short line, and says that it is saved before a visitor gives a name or address", () => {
+  assert.equal(content.ezeekiel.opening, "Ask me anything, or give me your feedback.");
   const talk = readFileSync(new URL("scripts/ezeekiel/talk.js", SITE), "utf8");
-  assert.match(/\n  open\(\)[^]*?\n  \}/.exec(talk)?.[0] ?? "", /note: this\.#privacy\(\)/);
-  assert.match(/#startMessage\(found[^]*?\n  \}/.exec(talk)?.[0] ?? "", /this\.#privacy\(\)/, "also when a visitor only leaves a message");
+  const part = (pattern) => pattern.exec(talk)?.[0] ?? assert.fail(`${pattern}`);
+  assert.doesNotMatch(part(/\n  open\(\)[^]*?\n  \}/), /note/);
+  assert.match(part(/#startMessage\(found[^]*?\n  \}/), /this\.#privacy\(\)/);
+});
+
+test("Ezeekiel's profile stands in the window's heading, and beside everything he says", () => {
+  assert.match(pageWithEzeekiel, /<header class="panel-head">\s*<span class="avatar" aria-hidden="true"><svg/);
+  assert.match(readFileSync(new URL("scripts/ezeekiel/panel.js", SITE), "utf8"), /\.avatar"\)\.cloneNode\(true\)/);
 });
 
 test("visitors learn their rights, where to complain, and how long Anthropic may keep a chat", () => {
@@ -230,7 +237,7 @@ test("an address that leads nowhere shows the site's own page, which works from 
 test("Ezeekiel is a round button with a speech bubble that stands still, and opens the chat", () => {
   const [launcher] = all(/(<button class="launcher"[\s\S]*?<\/button>)/g);
   assert.match(launcher, /type="button" aria-label="Chat with Ezeekiel" aria-expanded="false" aria-controls="chat"/);
-  assert.equal(all(/(<path )/g, launcher).length, 1, "one bubble, and nothing else");
+  assert.equal(all(/(<path )/g, launcher).length, 1, "one bubble, with the profile in it");
   assert.match(pageWithEzeekiel, /<div class="panel" id="chat" [^>]*hidden>/, "closed until somebody opens it");
   const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
   const rules = [...css.matchAll(/([^{}]*\.launcher[^{}]*)\{([^}]*)\}/g)];

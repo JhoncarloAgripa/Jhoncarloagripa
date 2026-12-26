@@ -32,7 +32,6 @@ const scripts = ({ ezeekiel }) => html`
   <script type="module" src="scripts/air.js"></script>
   <script type="module" src="scripts/sea.js"></script>
   <script type="module" src="scripts/rise.js"></script>
-  <script type="module" src="scripts/name.js"></script>
   <script type="module" src="scripts/orbit.js"></script>
   ${ezeekiel && html`<script type="module" src="scripts/ezeekiel/main.js"></script>`}`;
 
@@ -262,6 +261,7 @@ const assistant = ({ person, contact, ezeekiel: { server, turnstile, ...lines } 
   <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, AI assistant" data-setup="${JSON.stringify(setup)}" hidden>
     <div class="panel" id="chat" role="dialog" aria-label="Chat with Ezeekiel" tabindex="-1" hidden>
       <header class="panel-head">
+        <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15.7 9a3.7 3.7 0 1 1-7.4 0 3.7 3.7 0 0 1 7.4 0ZM4.8 21c0-4.4 3.2-6.8 7.2-6.8s7.2 2.4 7.2 6.8Z" /></svg></span>
         <p><strong>Ezeekiel</strong> AI assistant</p>
         <button class="close" type="button" aria-label="Close the chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
       </header>
@@ -276,7 +276,7 @@ const assistant = ({ person, contact, ezeekiel: { server, turnstile, ...lines } 
       </form>
     </div>
     <button class="launcher" type="button" aria-label="Chat with Ezeekiel" aria-expanded="false" aria-controls="chat">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4h13A2.5 2.5 0 0 1 21 6.5v8a2.5 2.5 0 0 1-2.5 2.5H18v4l-4.5-4h-8A2.5 2.5 0 0 1 3 14.5v-8A2.5 2.5 0 0 1 5.5 4Z" /></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4h13A2.5 2.5 0 0 1 21 6.5v8a2.5 2.5 0 0 1-2.5 2.5H18v4l-4.5-4h-8A2.5 2.5 0 0 1 3 14.5v-8A2.5 2.5 0 0 1 5.5 4ZM14.1 8.3a2.1 2.1 0 1 0-4.2 0 2.1 2.1 0 0 0 4.2 0ZM7.9 14.6h8.2c0-2.3-1.8-3.5-4.1-3.5s-4.1 1.2-4.1 3.5Z" /></svg>
     </button>
     <p class="visually-hidden" role="status"></p>
   </aside>`;
