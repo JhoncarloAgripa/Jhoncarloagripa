@@ -363,11 +363,13 @@ test("motion that starts by itself stops when the device asks for less motion, a
   const motion = read("motion.js");
   assert.match(motion, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/, "the device decides (tools/motion.test.mjs)");
   assert.doesNotMatch(motion, /sessionStorage|querySelector/, "nothing kept, nothing to click");
-  for (const file of ["water.js", "air.js", "orbit.js", "ezeekiel/main.js"]) {
+  for (const file of ["water.js", "air.js", "sea.js", "orbit.js", "ezeekiel/main.js"]) {
     assert.match(read(file), /\{ [^}]*\bcalm\b[^}]*\} (?:from|= await import\() ?"(?:\.|\.\.)\/motion\.js"/, `${file} asks motion.js`);
     assert.doesNotMatch(read(file), /matchMedia\("\(prefers-reduced-motion: reduce\)"\)|askedForLess/, `${file} asks motion.js, and only that`);
   }
-  for (const file of ["water.js", "air.js"]) assert.match(page, new RegExp(`<script type="module" src="scripts/${file.replace(".", "\\.")}"></script>`), `${file} is a module`);
+  for (const file of ["water.js", "air.js", "sea.js"]) assert.match(page, new RegExp(`<script type="module" src="scripts/${file.replace(".", "\\.")}"></script>`), `${file} is a module`);
+  assert.match(page, /<canvas class="sea" aria-hidden="true"><\/canvas>/);
+  assert.match(readFileSync(new URL("styles/print.css", SITE), "utf8"), /\.sea\b[^}]*display: none/, "no water on paper");
   const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \*, \*::before, \*::after \{ transition: none !important; animation: none !important; \} \}/, "CSS motion stops too");
   assert.doesNotMatch(css, /\.still\b(?!-water)|\.motion\b/, "no styles left for the button");
