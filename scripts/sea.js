@@ -26,6 +26,14 @@ export function waterColours(depth) {
   return { top: colour(SHALLOW.top), bottom: colour(SHALLOW.bottom) };
 }
 
+const LINE = { night: [28, 70, 54], shallow: [47, 110, 87] }; // the dividers, on the night and in the lightest water
+
+/** The colour of the dividers at the given depth: lighter where the water is, so they stay as clear as on the night. */
+export function lineColour(depth) {
+  const light = clamp((waterColours(depth).top[1] - NIGHT[1]) / (SHALLOW.top[1] - NIGHT[1]), 0, 1);
+  return mix(LINE.night, LINE.shallow, light).map(Math.round);
+}
+
 /** How much faster the bubbles rise, in screens a second, while the page scrolls at the given speed. */
 export function rushFrom(pixelsPerSecond, screenHeight) {
   if (!screenHeight) return 0;
@@ -107,6 +115,7 @@ if (globalThis.document) { // on the page; the tests use only the arithmetic
       root.style.setProperty("--water-top", `rgb(${top.join(" ")})`);
       root.style.setProperty("--water-bottom", `rgb(${bottom.join(" ")})`);
       root.style.setProperty("--depth", depth.toFixed(3));
+      root.style.setProperty("--water-line", `rgb(${lineColour(depth).join(" ")})`);
       shown = depth;
     }
     runOrRest();

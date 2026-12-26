@@ -12,7 +12,7 @@
 
   /* Night water, and the light on it */
   --night: #020806;
-  --line: #1c4636;
+  --line: var(--water-line, #1c4636); /* lighter in the lighter water (scripts/sea.js) */
   --link-line: #6fae93;
   --ink: #e9f7f0;
   --ink-soft: #a6cab8;
