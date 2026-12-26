@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Office</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Agent Office</h1>
+  <div class="views" role="group" aria-label="View">
+    <button id="viewOffice" aria-pressed="true">Office</button><button id="viewCanvas" aria-pressed="false">Canvas</button>
+  </div>
+  <span class="grow"></span>
+  <button id="add">Add videos</button><input id="files" type="file" accept="video/*,.mkv" multiple hidden>
+  <button id="practice">Practice run</button>
+  <button id="run" class="go">Run everything</button>
+</header>
+<p id="lost" role="alert" hidden>The office is closed. Start it again with <b>start.bat</b>, <b>start.command</b> or <b>npm start</b>. This page reconnects by itself.</p>
+<main>
+  <section id="stage" aria-label="The office">
+    <div id="office"><canvas id="floor" aria-label="Pixel office with nine robots. Use the team buttons below to open a bot."></canvas><div id="labels" aria-hidden="true"></div>
+      <div class="moods"><button data-go="break">Break</button><button data-go="meeting">Meeting</button><button data-go="home">Back to desks</button></div>
+      <div class="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="fit">Fit</button></div>
+    </div>
+    <div id="canvas" hidden><div id="board"><svg id="links" aria-hidden="true"></svg></div><button id="tidy">Tidy up</button></div>
+    <aside id="panel" hidden aria-label="Bot details"></aside>
+    <div id="drop" hidden>Drop your videos to hand them to Loader Bot</div>
+  </section>
+  <aside id="side">
+    <h2>Videos</h2><div id="videos"></div>
+    <h2>Bot log</h2><div id="log" role="log"></div>
+  </aside>
+</main>
+<footer>
+  <div id="manager"><canvas width="18" height="22"></canvas><div><b>Bot Manager</b><span id="order"></span></div></div>
+  <div id="team" aria-label="Team"></div>
+</footer>
+<script src="art.js"></script><script src="office.js"></script><script src="app.js"></script>
+</body>
+</html>
