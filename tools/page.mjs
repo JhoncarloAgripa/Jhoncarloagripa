@@ -31,6 +31,7 @@ const scripts = ({ ezeekiel }) => html`
   <script type="module" src="scripts/water.js"></script>
   <script type="module" src="scripts/air.js"></script>
   <script type="module" src="scripts/sea.js"></script>
+  <script type="module" src="scripts/rise.js"></script>
   <script type="module" src="scripts/name.js"></script>
   <script type="module" src="scripts/orbit.js"></script>
   ${ezeekiel && html`<script type="module" src="scripts/ezeekiel/main.js"></script>`}`;

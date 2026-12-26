@@ -92,3 +92,4 @@ h2 + .ledger { margin-top: 0; }
 .legal .ledger { break-inside: avoid; }
 .legal .ledger p { grid-column: 2; max-width: none; }
 .updated { padding-top: 2.5mm; font-size: inherit; }
+[data-rise] { opacity: 1 !important; filter: none !important; translate: none !important; } /* a block that waited to rise */

@@ -198,6 +198,10 @@ h1 {
 }
 main > section { scroll-margin-top: -5.5rem; } /* a section already starts with room for the menu */
 
+/* A block of text that rises into focus the first time it is reached (scripts/rise.js). */
+[data-rise] { transition: opacity 900ms, filter 900ms, translate 900ms var(--rise); }
+[data-rise="below"] { opacity: 0; filter: blur(6px); translate: 0 0.75rem; }
+
 /* What lies just below the waterline. */
 .shallows {
   position: relative;

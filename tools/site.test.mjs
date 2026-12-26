@@ -363,11 +363,11 @@ test("motion that starts by itself stops when the device asks for less motion, a
   const motion = read("motion.js");
   assert.match(motion, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/, "the device decides (tools/motion.test.mjs)");
   assert.doesNotMatch(motion, /sessionStorage|querySelector/, "nothing kept, nothing to click");
-  for (const file of ["water.js", "air.js", "sea.js", "orbit.js", "ezeekiel/main.js"]) {
+  for (const file of ["water.js", "air.js", "sea.js", "rise.js", "orbit.js", "ezeekiel/main.js"]) {
     assert.match(read(file), /\{ [^}]*\bcalm\b[^}]*\} (?:from|= await import\() ?"(?:\.|\.\.)\/motion\.js"/, `${file} asks motion.js`);
     assert.doesNotMatch(read(file), /matchMedia\("\(prefers-reduced-motion: reduce\)"\)|askedForLess/, `${file} asks motion.js, and only that`);
   }
-  for (const file of ["water.js", "air.js", "sea.js"]) assert.match(page, new RegExp(`<script type="module" src="scripts/${file.replace(".", "\\.")}"></script>`), `${file} is a module`);
+  for (const file of ["water.js", "air.js", "sea.js", "rise.js"]) assert.match(page, new RegExp(`<script type="module" src="scripts/${file.replace(".", "\\.")}"></script>`), `${file} is a module`);
   assert.match(page, /<canvas class="sea" aria-hidden="true"><\/canvas>/);
   assert.match(readFileSync(new URL("styles/print.css", SITE), "utf8"), /\.sea\b[^}]*display: none/, "no water on paper");
   const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
@@ -375,6 +375,13 @@ test("motion that starts by itself stops when the device asks for less motion, a
   assert.doesNotMatch(css, /\.still\b(?!-water)|\.motion\b/, "no styles left for the button");
   assert.doesNotMatch(readFileSync(new URL("styles/print.css", SITE), "utf8"), /\.motion\b/);
   assert.ok(!content.legal.privacy.some(({ words }) => /paused the motion/.test(words)), "the privacy page doesn't speak of a pause");
+});
+
+test("a block of text that waits to rise is hidden only by the script, never on paper, and never the courses ring", () => {
+  const rise = readFileSync(new URL("scripts/rise.js", SITE), "utf8");
+  assert.doesNotMatch(page, /data-rise/, "the built page hides nothing");
+  assert.match(rise, /\.orbit/, "the ring and what holds it never rise");
+  assert.match(readFileSync(new URL("styles/print.css", SITE), "utf8"), /\[data-rise\][^}]*opacity: 1 !important/);
 });
 
 test("Turnstile is let in from Cloudflare only where Ezeekiel uses it, and the privacy page says what it does", () => {
