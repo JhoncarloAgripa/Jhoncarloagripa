@@ -41,7 +41,7 @@
     const box = $('log'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     box.replaceChildren(...(state.log.length ? state.log.map(l => el('p', {}, el('b', { textContent: bot(l.bot).name + ' ', style: `color:${bot(l.bot).color}` }, el('small', { textContent: new Date(l.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (l.practice ? ', practice' : '') })), l.text)) : [el('p', { className: 'soft', textContent: 'Quiet so far.' })]));
     if (low) box.scrollTop = box.scrollHeight;
-    videos(); links(active?.id);
+    videos(); extras(); links(active?.id);
     if (picked) panel();
   }
   const status = b => b.status === 'working' ? el('span', { className: 'ready', textContent: 'Working now' })
@@ -57,7 +57,7 @@
       const facts = v.seconds ? `${clock(v.seconds)}, ${v.width}×${v.height}` : `${(v.size / 1048576).toFixed(1)} MB`;
       const out = [el('div', { className: 'video' }, v.poster ? el('img', { src: '/posters/' + v.poster, alt: '' }) : el('i'), el('div', {}, el('b', { textContent: v.name, title: v.name }), el('span', { textContent: `${facts}. ${next ? 'Next: ' + next : 'Finished'}` })))];
       if (v.clips?.length) {
-        out.push(el('div', { className: 'clips' }, ...v.clips.map(c => { const b = el('button', { onclick: () => play(v, c) }, el('img', { src: `/clips/${v.id}/${c.n}.jpg`, alt: '' }), el('span', { textContent: clock(c.end - c.start) })); b.setAttribute('aria-label', `Watch clip ${c.n}: ${c.hook || c.why}`); return b; })));
+        out.push(el('div', { className: 'clips' }, ...v.clips.map(c => { const b = el('button', { onclick: () => play(v, c) }, el('img', { src: c.thumb ? cover(v, c) : `/clips/${v.id}/${c.n}.jpg`, alt: '' }), el('span', { textContent: clock(c.end - c.start) })); b.setAttribute('aria-label', `Watch clip ${c.n}: ${c.hook || c.why}`); return b; })));
         const again = (what, text) => el('button', { textContent: text, disabled: busy, onclick: () => api('POST', `/api/again/${v.id}/${what}`) });
         out.push(el('div', { className: 'again' }, again('finder', 'Find new moments'), again('editor', 'Cut again')));
       }
@@ -68,8 +68,41 @@
   }
 
   /* watching a clip */
-  let shared = null;
+  let shared = null, watching = null;
+  const cover = (v, c) => `/clips/${v.id}/${c.n}-cover.jpg?v=${c.thumb.at}`;
+  // The thumbnail and the words can change while the window is open.
+  function extras() {
+    if (!watching) return;
+    const v = state.videos.find(x => x.id === watching.id), c = v?.clips?.find(x => x.n === watching.n), busy = state.mode !== 'free';
+    if (!c) return;
+    $('cover').hidden = !c.thumb; $('post').hidden = !c.post;
+    if (c.thumb && $('coverImg').getAttribute('src') !== cover(v, c)) { $('coverImg').src = cover(v, c); $('coverSave').href = cover(v, c) + '&save'; }
+    const words = JSON.stringify(c.post);
+    if (c.post && words !== watching.words) { watching.words = words; $('postTitle').value = c.post.title; $('postText').value = c.post.text; }
+    $('coverNew').disabled = $('postNew').disabled = busy;
+    if (watching.busy && !busy) $('clipNote').textContent = bot('manager').say;
+    else if (busy) $('clipNote').textContent = 'The team is working...';
+    watching.busy = busy;
+  }
+  const redo = async who => { await savePost(); await api('POST', `/api/again/${watching.id}/${who}/${watching.n}`); };
+  $('coverNew').onclick = () => redo('thumbs');
+  $('postNew').onclick = () => redo('writer');
+  let saving = Promise.resolve();
+  function savePost() {
+    const post = { title: $('postTitle').value, text: $('postText').value }, w = watching;
+    if (!w?.words || JSON.stringify(post) === w.words) return saving;
+    return saving = api('POST', `/api/post/${w.id}/${w.n}`, JSON.stringify(post)).then(async r => { if (r.ok) w.words = JSON.stringify(post); else $('clipNote').textContent = (await r.json()).error; }).catch(() => { $('clipNote').textContent = 'The office did not answer, so your change is not saved.'; });
+  }
+  $('postTitle').onchange = $('postText').onchange = savePost;
+  async function copy(field, text) {
+    try { await navigator.clipboard.writeText(field.value); } catch { field.select(); document.execCommand('copy'); } // home Wi-Fi pages have no clipboard
+    $('clipNote').textContent = text;
+  }
+  $('postCopy').onclick = () => copy($('postText'), 'Copied. Paste it when you post the clip.');
+  $('titleCopy').onclick = () => copy($('postTitle'), 'Title copied.');
+
   async function play(v, c) {
+    watching = { id: v.id, n: c.n }; $('clipNote').textContent = ''; $('coverImg').removeAttribute('src'); extras();
     const url = `/clips/${v.id}/${c.n}.mp4`;
     $('clip').src = url; $('clip').poster = `/clips/${v.id}/${c.n}.jpg`;
     $('clipTitle').textContent = c.hook || `Clip ${c.n}`; $('clipWhy').textContent = c.why;
@@ -83,7 +116,7 @@
     } catch { /* Save still works */ }
   }
   $('share').onclick = () => navigator.share({ files: [shared] }).catch(() => {});
-  $('player').onclose = () => { $('clip').pause(); $('clip').removeAttribute('src'); $('clip').load(); };
+  $('player').onclose = () => { savePost(); watching = null; $('clip').pause(); $('clip').removeAttribute('src'); $('clip').load(); };
   document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 
   /* settings */

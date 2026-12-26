@@ -9,6 +9,8 @@ const fakeGroq = require('./fake-groq');
 const { join } = require('../bots/listener');
 const { split, moments, best, loud } = require('../bots/finder');
 const { captions, picture, safe } = require('../bots/editor');
+const { measure, order, title } = require('../bots/thumbs');
+const writer = require('../bots/writer');
 
 const hasFfmpeg = (() => { try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true; } catch { return false; } })();
 const lines = (n, long = 5) => Array.from({ length: n }, (_, i) => ({ s: i * long, e: i * long + long - .5, t: `line ${i}` }));
@@ -53,6 +55,25 @@ test('captions follow the clip time, and cannot be broken by strange words', () 
   assert.match(picture({ width: 1080, height: 1920 }, 'whole', true), /crop=1080:1920/);
 });
 
+test('Thumbnail Bot likes a clear picture better than a black or flat one', () => {
+  const size = 40, make = f => { const b = Buffer.alloc(size * size * 3); for (let i = 0; i < size * size; i++) f(i).forEach((v, k) => { b[i * 3 + k] = v; }); return b; };
+  const looks = [make(() => [0, 0, 0]), make(() => [120, 120, 120]), make(i => (i >> 2) % 2 ? [230, 120, 30] : [30, 60, 160])].map((b, at) => ({ at, ...measure(b, size) }));
+  assert.equal(order(looks)[0], 2); assert.equal(order(looks).length, 3);
+  assert.ok(!title('Hi {\\pos(0,0)} boss').includes('\\pos'));
+});
+test('Caption Bot asks again for a forgotten clip, and is honest when nobody talks', async t => {
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'office-')); t.after(() => fs.rmSync(workDir, { recursive: true }));
+  fs.writeFileSync(path.join(workDir, 'transcript.json'), JSON.stringify({ words: Array.from({ length: 40 }, (_, i) => [i, i + .5, `w${i}`]) }));
+  const clips = [{ n: 1, start: 0, end: 20 }, { n: 2, start: 20, end: 40 }, { n: 3, start: 90, end: 110 }], asked = [], says = [];
+  const post = clip => ({ clip, title: 'T' + clip, text: 'x', tags: 'pusa #aso' });
+  const out = await writer.run({ video: { clips }, workDir, say: s => says.push(s), ai: { askJSON: async (_, q) => { asked.push(q); return { posts: [post(asked.length), post(77)] }; } } });
+  assert.deepEqual(out.clips.map(c => c.post.title), ['T1', 'T2', '']);
+  assert.ok(asked[0].includes('w0 w1') && !asked[1].includes('w0 w1') && !asked.join().includes('Clip 3'));
+  assert.equal(out.clips[0].post.text, 'x\n\n#pusa #aso'); assert.match(says.at(-1), /1 clip has no talking/);
+  await assert.rejects(writer.run({ video: { clips }, workDir, say() {}, ai: { askJSON: async () => ({}) } }), /did not write every caption/);
+  assert.equal(writer.clean({ title: 'a', text: '' }), null);
+});
+
 async function office(t, groq) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'office-'));
   const o = createOffice({ root, pace: 5, env: {}, phonePort: 0, aiBase: groq.base, aiSecond: 5 });
@@ -76,8 +97,8 @@ test('one long video becomes vertical clips that a phone can play', { skip: !has
   o.film('My vlog.mp4', 60);
   await o.post('/api/run'); await o.free();
   const v = o.state.videos[0];
-  assert.equal(v.next, 'thumbs', JSON.stringify(o.state.log)); assert.equal(v.clips.length, 2);
-  assert.match(o.last(), /2 clips ready to watch.*Thumbnail Bot/);
+  assert.equal(v.next, 'scheduler', JSON.stringify(o.state.log)); assert.equal(v.clips.length, 2);
+  assert.match(o.last(), /2 clips ready to watch.*Scheduler Bot/);
   const sent = groq.calls.find(c => c.url === '/audio/transcriptions').body.toString('latin1');
   for (const field of ['timestamp_granularities[]', 'verbose_json', 'whisper-large-v3', 'sound.m4a']) assert.ok(sent.includes(field), field);
 
@@ -91,12 +112,36 @@ test('one long video becomes vertical clips that a phone can play', { skip: !has
   assert.equal(part.status, 206); assert.equal((await part.arrayBuffer()).byteLength, 2);
   assert.match((await fetch(`${o.url}/clips/${v.id}/1.mp4?save`)).headers.get('content-disposition'), /attachment/);
 
-  // Cut again keeps the old files, and does not ask the AI again
-  const asked = groq.calls.length;
+  // every clip has a full-size thumbnail and a caption
+  for (const c of v.clips) {
+    const jpg = path.join(o.root, 'clips', c.thumb.file);
+    const size = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_streams', jpg])).streams[0];
+    assert.deepEqual([size.width, size.height], [1080, 1920]);
+    assert.ok(c.thumb.times.every(t => t >= c.start && t <= c.end));
+    assert.deepEqual(c.post, { title: `Title ${c.n}`, text: 'Ano sa tingin mo?\n\n#Kwento #pinoyvlog' });
+  }
+  assert.equal((await fetch(`${o.url}/clips/${v.id}/1-cover.jpg`)).headers.get('content-type'), 'image/jpeg');
+
+  // your own words are kept when only the picture changes, and the other clip is left alone
+  assert.equal((await o.post(`/api/post/${v.id}/1`, { title: 'Mine', text: 'My words' })).status, 200);
+  const before = o.state.videos[0].clips, talked = groq.calls.length;
+  await o.post(`/api/again/${v.id}/thumbs/1`); await o.free();
+  let now = o.state.videos[0].clips;
+  assert.equal(now[0].thumb.pick, 1); assert.deepEqual(now[0].post, { title: 'Mine', text: 'My words' });
+  assert.deepEqual(now[1], before[1]); assert.equal(groq.calls.length, talked);
+  await o.post(`/api/again/${v.id}/writer/1`); await o.free();
+  now = o.state.videos[0].clips;
+  assert.equal(now[0].post.title, 'Title 1'); assert.deepEqual(now[1], before[1]);
+  assert.match(groq.calls.at(-1).body.toString(), /clearly different from this one: Mine/);
+  assert.equal((await o.post(`/api/again/${v.id}/thumbs/9`)).status, 409);
+
+  // Cut again keeps the old files, and does not listen or choose again
+  const heard = () => groq.calls.filter(c => c.url === '/audio/transcriptions' || c.body.includes('moments')).length, asked = heard();
   await o.post('/api/settings', { framing: 'fill' });
   await o.post(`/api/again/${v.id}/editor`); await o.free();
-  assert.equal(groq.calls.length, asked);
-  assert.equal(fs.readdirSync(path.dirname(file)).length, 4);
+  assert.equal(heard(), asked);
+  assert.equal(fs.readdirSync(path.dirname(file)).filter(f => f.endsWith('.mp4')).length, 4);
+  assert.ok(o.state.videos[0].clips.every(c => c.thumb && c.post));
 });
 
 test('a wrong key is refused, and a used-up free limit says when to return', async t => {

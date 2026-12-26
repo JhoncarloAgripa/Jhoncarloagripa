@@ -58,10 +58,11 @@ canvas{image-rendering:pixelated}
 .again{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}.again button{font-size:13px;padding:4px 10px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
 dialog::backdrop{background:#0a0618c9}dialog h2{font-size:20px;margin:0 0 12px}dialog p{margin:0 0 12px}
-dialog label{display:block;font-weight:600;margin:12px 0 5px}dialog input,dialog select{font:inherit;font-size:16px;width:100%;min-height:44px;background:#140d28;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+dialog label{display:block;font-weight:600;margin:12px 0 5px}dialog input,dialog select,dialog textarea{font:inherit;font-size:16px;width:100%;min-height:44px;background:#140d28;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
 dialog a{color:var(--sun)}.bad{color:#ff9d96}.bad:empty{display:none}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 a.button{font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:9px;min-height:40px;padding:8px 14px;text-decoration:none}
 #keyBox p{margin-top:8px}#qr svg{display:block;width:min(240px,70vw);height:auto;margin:0 auto 12px;border-radius:10px}#phoneLinks{overflow-wrap:anywhere;font-size:13px}
+#player h3{font-size:16px;margin:0 0 8px}#coverImg{display:block;width:180px;aspect-ratio:9/16;border-radius:10px;background:#000}dialog textarea{resize:vertical}#post label:first-child{margin-top:0}#clipNote{grid-column:1/-1;margin:0}#clipNote:empty{display:none}
 #player[open]{display:grid;grid-template-columns:auto 1fr;gap:20px;width:min(640px,calc(100vw - 24px))}#clip{width:100%;height:min(66dvh,520px);aspect-ratio:9/16;background:#000;border-radius:10px}
 @media(max-width:600px){#player[open]{grid-template-columns:1fr;gap:12px}#clip{width:auto;max-width:100%;margin:auto;height:56dvh}}
 @media(max-width:900px){body{height:auto;min-height:100%}main{display:block}#stage{height:56vh;min-height:340px}.zoom{bottom:auto;top:12px}#side{border-left:0;border-top:1px solid var(--line)}#videos{max-height:none}#log{max-height:300px}footer{flex-direction:column;align-items:stretch}#team{overflow-x:auto}.grow{display:none}}

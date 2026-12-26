@@ -69,16 +69,19 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
   }
   const remember = (id, data) => { saved[id] = { ...saved[id], ...data }; write('videos.json', saved); };
 
-  async function runReal() {
+  // With `only`, the team works on one video, and `only.clip` asks one bot to make one thing again.
+  async function runReal(only) {
     scan();
     if (!state.videos.length) return say('manager', 'No videos yet, boss. Add one to the office first.');
     state.mode = 'work'; changed();
     job = new AbortController();
     const { signal } = job, untrained = new Set();
-    let problems = 0, made = 0, noKey = false;
-    say('manager', `Okay team, ${many(state.videos.length, 'video')} to look at!`);
+    const list = state.videos.filter(v => !only || v.id === only.id);
+    let problems = 0, made = 0, worked = false, noKey = false;
+    say('manager', only ? `Okay team, ${only.clip ? `clip ${only.clip} of ` : ''}${list[0].name} again!` : `Okay team, ${many(list.length, 'video')} to look at!`);
     try {
-      for (const { id } of [...state.videos]) {
+      for (const { id } of list) {
+        let again = only?.clip;
         for (;;) {
           const video = state.videos.find(v => v.id === id), b = video && bot(video.next);
           if (!b || signal.aborted) break;
@@ -91,13 +94,14 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
             fs.mkdirSync(workDir, { recursive: true });
             const [result] = await Promise.all([
               skill(b.id).run({
-                video, videoPath: path.join(videosDir, video.name), dataDir, workDir, clipsDir, say: talk, signal,
+                video, videoPath: path.join(videosDir, video.name), dataDir, workDir, clipsDir, say: talk, signal, again,
                 settings: { language: settings.language, clips: settings.clips, framing: settings.framing },
                 exec: (cmd, args, o) => run(cmd, args, { ...o, signal }),
                 ai: createAI({ key: groqKey(), base: aiBase, second: aiSecond, signal, say: talk })
               }),
               wait(pace / 2)
             ]);
+            again = undefined; worked = true;
             if (b.id === 'editor') made += result.clips.length;
             const after = line[line.findIndex(x => x.id === b.id) + 1];
             remember(id, { ...result, next: after ? after.id : 'done' });
@@ -113,7 +117,7 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
       if (signal.aborted) say('manager', 'Stopped, boss.');
       else if (problems) say('manager', `${ready}${many(problems, 'video')} had a problem. Check the bot log.`);
       else if (noKey) say('manager', `${ready}The team needs your free Groq key to continue. Open Settings.`);
-      else if (untrained.size) say('manager', `${ready || 'Nothing new to do. '}${[...untrained].join(', ')} still needs training for the next step.`);
+      else if (untrained.size) say('manager', `${ready || (worked ? 'Done, boss! ' : 'Nothing new to do. ')}${[...untrained].join(', ')} still needs training for the next step.`);
       else say('manager', `${ready}All done!`);
     } finally { state.mode = 'free'; job = null; changed(); }
   }
@@ -245,11 +249,12 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
       if (url === '/api/state') return send(res, 200, state);
       if (url === '/api/phone') return send(res, 200, phone ? { guest: true } : phoneInfo());
       if (/^\/posters\/[0-9a-f]{12}\.jpg$/.test(url)) return file(req, res, dataDir, path.basename(url));
-      const c = /^\/clips\/([0-9a-f]{12})\/(\d+)\.(mp4|jpg)$/.exec(url);
+      const c = /^\/clips\/([0-9a-f]{12})\/(\d+)(-cover\.jpg|\.mp4|\.jpg)$/.exec(url);
       if (c) {
         const clip = state.videos.find(v => v.id === c[1])?.clips?.find(x => x.n === Number(c[2]));
         if (!clip) return send(res, 404, { error: 'Not found' });
-        return c[3] === 'jpg' ? file(req, res, path.join(dataDir, c[1]), clip.n + '.jpg') : file(req, res, clipsDir, clip.file, query.has('save'));
+        if (c[3] === '.jpg') return file(req, res, path.join(dataDir, c[1]), clip.n + '.jpg');
+        return file(req, res, clipsDir, c[3] === '.mp4' ? clip.file : clip.thumb?.file || '-', query.has('save'));
       }
       return file(req, res, path.join(__dirname, 'public'), url === '/' ? 'index.html' : url.slice(1));
     }
@@ -262,17 +267,27 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
       return send(res, 202, { ok: true });
     }
     if (url === '/api/stop') { job?.abort(); return send(res, 202, { ok: true }); }
-    const again = /^\/api\/again\/([0-9a-f]{12})\/(finder|editor)$/.exec(url);
+    const again = /^\/api\/again\/([0-9a-f]{12})\/(?:(finder|editor)|(thumbs|writer)\/(\d+))$/.exec(url);
     if (again) {
       const v = state.videos.find(x => x.id === again[1]);
       if (state.mode !== 'free') return send(res, 409, { error: 'The team is working. Wait for them to finish.' });
-      if (!v || v.seconds === undefined || (again[2] === 'editor' ? !v.moments : v.words === undefined)) return send(res, 409, { error: 'This video is not ready for that yet.' });
-      remember(v.id, { next: again[2] }); scan();
-      runReal().catch(e => say('manager', `Problem, boss: ${e.message}`));
+      const who = again[2] || again[3], clip = Number(again[4]) || undefined, step = id => id === 'done' ? line.length : line.findIndex(b => b.id === id);
+      const ready = v && step(v.next) >= step(who) && (clip ? v.clips?.some(c => c.n === clip) : who === 'editor' ? v.moments : v.words !== undefined);
+      if (!ready) return send(res, 409, { error: 'This video is not ready for that yet. Press Run everything first.' });
+      remember(v.id, { next: who }); scan();
+      runReal({ id: v.id, clip }).catch(e => say('manager', `Problem, boss: ${e.message}`));
       return send(res, 202, { ok: true });
     }
     let body;
     try { body = await json(req); } catch { return send(res, 400, { error: 'Bad request' }); }
+    const post = /^\/api\/post\/([0-9a-f]{12})\/(\d+)$/.exec(url);
+    if (post) { // your own changes to a caption
+      const v = state.videos.find(x => x.id === post[1]), clip = v?.clips?.find(c => c.n === Number(post[2]));
+      if (!clip || typeof body.title !== 'string' || typeof body.text !== 'string') return send(res, 404, { error: 'Not found' });
+      if (state.mode === 'work') return send(res, 409, { error: 'The team is working. Change this when they finish.' });
+      remember(v.id, { clips: v.clips.map(c => c === clip ? { ...c, post: { title: body.title.slice(0, 200), text: body.text.slice(0, 3000) } } : c) }); scan();
+      return send(res, 200, { ok: true });
+    }
     if (url === '/api/settings') {
       if (LANGUAGES.includes(body.language)) settings.language = body.language;
       if (Number.isInteger(body.clips) && body.clips >= 1 && body.clips <= 10) settings.clips = body.clips;

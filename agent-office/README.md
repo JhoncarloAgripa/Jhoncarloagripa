@@ -1,7 +1,7 @@
 # Agent Office
 
 A pixel office where your clipping bots live and work. Put in one long video, get back short vertical clips
-with captions. Use it from your phone, or on your computer. Leaving it open uses no AI tokens.
+with captions, thumbnails and descriptions. Use it from your phone, or on your computer. Leaving it open uses no AI tokens.
 
 ## Open it with only a phone
 
@@ -15,6 +15,12 @@ GitHub can lend you a free cloud computer, called a Codespace.
    Save that page to your home screen. Only you, signed in to GitHub, can open it.
 
 Next time, start it again from <https://github.com/codespaces>, then open your saved page.
+
+To get new bots, wait until the team is free, then type this in the terminal. Your videos, clips and key stay:
+
+```
+git pull && sh agent-office/cloud.sh update
+```
 
 Good to know:
 
@@ -37,14 +43,15 @@ If Windows asks, press Allow for private networks. Use this at home, not on publ
 
 ## Give the team its free key
 
-Listener Bot and Clip Finder use [Groq](https://console.groq.com/keys). Make a free key there, then paste it in **Settings**.
+Listener Bot, Clip Finder and Caption Bot use [Groq](https://console.groq.com/keys). Make a free key there, then paste it in **Settings**.
 Groq has a limit for each hour and day. When it is used up, the bots say how long to wait, and they continue from the same place.
 
-Listener Bot sends the sound of your videos to Groq, and Clip Finder sends the text. The picture is never sent.
+Listener Bot sends the sound of your videos to Groq. Clip Finder and Caption Bot send the text. The picture is never sent.
 
 ## What you can do
 
 - **Add videos**, then press **Run everything**. The clips appear under the video. Tap one to watch, share or save it.
+- In the same window, save the **thumbnail** or try a **New picture**. **Copy** the description, change it, or let the bot **Write again**.
 - **Find new moments** looks for different parts. **Cut again** makes the same clips with your new settings. Old clips stay.
 - **Settings** has the language, how many clips to make, and how wide videos become vertical.
 - **Practice run** shows how a video will move through all the bots. It uses no real video and saves nothing.
@@ -60,21 +67,23 @@ Finished clips are in `clips/`, in a folder for each video.
 | Listener Bot | Writes down every word and when it was said |
 | Clip Finder | Picks the best moments, 15 to 60 seconds long. With little talking, it picks the loudest parts |
 | Video Editor | Cuts vertical 1080×1920 clips with a title, moving captions and even sound |
+| Thumbnail Bot | Picks a clear picture from each clip and adds a big title. It cannot recognise faces, so use New picture if you blinked |
+| Caption Bot | Writes a title, description and hashtags from what is said in the clip |
 | Bot Manager | Runs the line and reports problems |
-| Thumbnail, Caption, Scheduler, Posting | Not yet: practice runs only |
+| Scheduler, Posting | Not yet: practice runs only |
 
-Watch every clip before you post it. Speech to text makes mistakes, more often in Taglish and noisy videos.
+Watch every clip and read its description before you post. Speech to text makes mistakes, more often in Taglish and noisy videos.
 
 ## Train a bot
 
-Add a file named after the bot's id, such as `bots/thumbs.js`. Restart the office and the bot is ready.
+Add a file named after the bot's id, such as `bots/scheduler.js`. Restart the office and the bot is ready.
 
 ```js
 exports.needsKey = true;  // only if it uses ai
 exports.run = async ({ video, videoPath, workDir, clipsDir, settings, exec, ai, say }) => {
   say('Working...');             // shows in the office and the bot log
   // do the work here; exec('ffmpeg', [...]) runs a program, ai.askJSON(rules, text) asks the AI
-  return { thumbs: ['...'] };    // saved with the video, for the next bots
+  return { slots: ['...'] };     // saved with the video, for the next bots
 };
 ```
 

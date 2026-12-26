@@ -47,7 +47,7 @@
   <div id="keyBox">
     <label for="key">Your free Groq key</label>
     <input id="key" type="password" autocomplete="off" placeholder="gsk_...">
-    <p class="soft">Get one at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, no credit card needed. It stays in this office. Listener Bot sends the sound of your videos to Groq, and Clip Finder sends the text. The picture is never sent.</p>
+    <p class="soft">Get one at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, no credit card needed. It stays in this office. Listener Bot sends the sound of your videos to Groq, and Clip Finder and Caption Bot send the text. The picture is never sent.</p>
   </div>
   <p id="keyGuest" class="soft" hidden>Put in the Groq key on your computer. Home Wi-Fi links are not encrypted.</p>
   <label for="language">Language in your videos</label>
@@ -70,6 +70,10 @@
   <video id="clip" controls playsinline></video>
   <div><h2 id="clipTitle"></h2><p id="clipWhy"></p><p id="clipTime" class="soft"></p>
   <div class="row"><button id="share" class="go" hidden>Share</button><a id="save" class="button" download>Save</a><button data-close>Close</button></div></div>
+  <section id="cover" hidden><h3>Thumbnail</h3><img id="coverImg" alt="Thumbnail for this clip"><div class="row"><a id="coverSave" class="button" download>Save</a><button id="coverNew">New picture</button></div></section>
+  <section id="post" hidden><label for="postTitle">Title</label><input id="postTitle" maxlength="200"><label for="postText">Description and hashtags</label><textarea id="postText" rows="6" maxlength="3000"></textarea>
+  <div class="row"><button id="postCopy" class="go">Copy</button><button id="titleCopy">Copy title</button><button id="postNew">Write again</button></div></section>
+  <p id="clipNote" class="soft" role="status"></p>
 </dialog>
 <script src="vendor/qrcode.js"></script><script src="art.js"></script><script src="office.js"></script><script src="app.js"></script>
 </body>
