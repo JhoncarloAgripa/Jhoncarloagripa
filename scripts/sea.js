@@ -47,4 +47,134 @@ export function contrast(a, b) {
 }
 
 if (globalThis.document) { // on the page; the tests use only the arithmetic
+  const { calm } = await import("./motion.js");
+
+  const FRAME = 32; // milliseconds between pictures, at least
+  const PACE = { good: 0.033, tooSlow: 0.042 }; // seconds for each picture; slower than this, the bubbles stop
+  const root = document.documentElement;
+  const canvas = document.querySelector(".sea");
+  const opening = document.querySelector(".opening");
+  const about = document.querySelector("#about");
+  const contact = document.querySelector("#contact");
+  const pen = canvas?.getContext("2d");
+
+  // Bubbles are rings that rise; specks are dots that hardly do. Places and speeds are shares of the screen.
+  const make = (count, size, rise, isBubble) => Array.from({ length: count }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    size: size[0] + Math.random() ** 2 * (size[1] - size[0]),
+    rise: rise[0] + Math.random() * (rise[1] - rise[0]),
+    turn: Math.random() * 6.3,
+    isBubble,
+  }));
+  const drifting = [...make(24, [2, 6], [0.04, 0.1], true), ...make(40, [0.6, 1.6], [0.013, 0.033], false)];
+
+  let marks = { under: 0, deepest: 0, up: 0 };
+  let depth = 0;
+  let shown = -1; // the depth the colours were last set for
+  let asked = 0; // a frame asked for by a scroll
+  let frame = 0;
+  let lastFrame = 0;
+  let lastScroll = scrollY;
+  let speed = 0; // how fast the page scrolls, in pixels a second, smoothed
+  let pace = PACE.good;
+  let tooSlow = false; // true for a device that cannot draw the bubbles in time
+  let detail = 1;
+
+  const pageTop = (element) => element.getBoundingClientRect().top + scrollY;
+
+  function measure() {
+    marks = {
+      under: pageTop(opening) + opening.offsetHeight,
+      deepest: pageTop(about) + about.offsetHeight / 2,
+      up: pageTop(contact),
+    };
+    detail = Math.min(devicePixelRatio, 1.5);
+    canvas.width = Math.round(innerWidth * detail);
+    canvas.height = Math.round(innerHeight * detail);
+    follow();
+  }
+
+  /** Sets the water's colours for where the visitor is now. This also happens with reduced motion: it isn't motion. */
+  function follow() {
+    depth = depthAt(scrollY + innerHeight / 2, marks);
+    if (Math.abs(depth - shown) > 0.002 || (depth === 0 && shown !== 0)) {
+      const { top, bottom } = waterColours(depth);
+      root.style.setProperty("--water-top", `rgb(${top.join(" ")})`);
+      root.style.setProperty("--water-bottom", `rgb(${bottom.join(" ")})`);
+      root.style.setProperty("--depth", depth.toFixed(3));
+      shown = depth;
+    }
+    runOrRest();
+  }
+
+  function draw(now) {
+    frame = requestAnimationFrame(draw);
+    if (now - lastFrame < FRAME) return;
+    const seconds = Math.min(now - lastFrame, 100) / 1000;
+    lastFrame = now;
+    pace += (seconds - pace) * 0.04; // one hiccup hardly counts
+    if (pace > PACE.tooSlow) {
+      tooSlow = true;
+      runOrRest();
+      return;
+    }
+
+    speed += ((scrollY - lastScroll) / seconds - speed) * (1 - Math.exp(-seconds * 8));
+    lastScroll = scrollY;
+    const rush = rushFrom(speed, innerHeight);
+    const inWater = soft(clamp(depth / COMING_IN, 0, 1));
+    const [width, height] = [innerWidth, innerHeight];
+
+    pen.setTransform(detail, 0, 0, detail, 0, 0);
+    pen.clearRect(0, 0, width, height);
+    for (const one of drifting) {
+      one.y -= (one.rise + rush * (one.isBubble ? 1 : 0.5)) * seconds;
+      if (one.y < -0.05 || one.y > 1.05) { // gone off one edge, so it comes back at the other, somewhere else
+        one.y += one.y < 0 ? 1.1 : -1.1;
+        one.x = Math.random();
+      }
+      const x = one.x * width + Math.sin(now / 1100 + one.turn) * one.size * (one.isBubble ? 2.2 : 6);
+      const y = one.y * height;
+      pen.beginPath();
+      pen.arc(x, y, one.size, 0, 7);
+      if (one.isBubble) {
+        pen.strokeStyle = `rgba(206, 255, 233, ${0.34 * inWater * (1 - 0.6 * depth)})`;
+        pen.lineWidth = 1;
+        pen.stroke();
+        pen.fillStyle = `rgba(206, 255, 233, ${0.5 * inWater * (1 - 0.6 * depth)})`;
+        pen.fillRect(x - one.size * 0.45, y - one.size * 0.45, 1, 1); // the glint on its top
+      } else {
+        pen.fillStyle = `rgba(206, 255, 233, ${0.22 * inWater})`;
+        pen.fill();
+      }
+    }
+  }
+
+  /** Starts or stops the bubbles, so they never run unseen, out of the water, or with reduced motion. */
+  function runOrRest() {
+    const run = depth > 0.02 && !document.hidden && !calm.matches && !tooSlow;
+    if (run && !frame) {
+      lastFrame = performance.now();
+      lastScroll = scrollY;
+      speed = 0;
+      frame = requestAnimationFrame(draw);
+    } else if (!run && frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      pen.setTransform(1, 0, 0, 1, 0, 0);
+      pen.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  if (pen && opening && about && contact) {
+    addEventListener("scroll", () => {
+      if (!asked) asked = requestAnimationFrame(() => { asked = 0; follow(); });
+    }, { passive: true });
+    addEventListener("resize", measure);
+    new ResizeObserver(measure).observe(document.querySelector("main")); // fonts, pictures and Ezeekiel change heights
+    document.fonts.ready.then(measure);
+    for (const [target, event] of [[document, "visibilitychange"], [calm, "change"]]) target.addEventListener(event, runOrRest);
+    measure();
+  }
 }

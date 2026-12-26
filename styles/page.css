@@ -25,11 +25,13 @@ body::before,
 }
 body::before { position: fixed; z-index: -2; height: 100vh; }
 [data-reading]:not([data-reading="contact"]) body::before,
-[data-reading]:not([data-reading="contact"]) .site-header::after { opacity: 1; }
+[data-reading]:not([data-reading="contact"]) .site-header::after { opacity: calc(1 - 0.55 * var(--depth, 0)); } /* the deeper, the less light from the surface */
 
 /* Dust in the reading light (scripts/air.js), and the sparks around Ezeekiel (scripts/ezeekiel/effects.js) */
-.air, .sparks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.air, .sea, .sparks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .air { z-index: -1; }
+/* The water between the shores, darker the deeper the visitor dives (scripts/sea.js). Its bubbles are drawn on it. */
+.sea { z-index: -3; background: linear-gradient(var(--water-top, transparent), var(--water-bottom, transparent)); }
 .sparks { z-index: 16; } /* in front of him, because the dark behind a chat would hide them */
 .sparks.behind { z-index: 14; }
 
