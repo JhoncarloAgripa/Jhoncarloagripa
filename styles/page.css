@@ -53,7 +53,7 @@ body::before { position: fixed; z-index: -2; height: 100vh; }
   top: 0;
   left: 0;
   width: 100%;
-  background: var(--night);
+  background: var(--water-top, var(--night)); /* under water, the water itself (scripts/sea.js) */
   transition: opacity 400ms;
   pointer-events: none;
 }

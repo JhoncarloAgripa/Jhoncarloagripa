@@ -32,6 +32,9 @@ export function rushFrom(pixelsPerSecond, screenHeight) {
   return clamp((0.9 * pixelsPerSecond) / screenHeight, -RUSH_MOST, RUSH_MOST);
 }
 
+/** The share of the bubbles to draw after a device fell behind: half as many, twice, then none. */
+export const lessToDraw = (share) => (share > 0.25 ? share / 2 : 0);
+
 const lightness = (rgb) => {
   const [r, g, b] = rgb.map((value) => {
     const c = value / 255;
@@ -50,7 +53,7 @@ if (globalThis.document) { // on the page; the tests use only the arithmetic
   const { calm } = await import("./motion.js");
 
   const FRAME = 32; // milliseconds between pictures, at least
-  const PACE = { good: 0.033, tooSlow: 0.042 }; // seconds for each picture; slower than this, the bubbles stop
+  const PACE = { good: 0.033, tooSlow: 0.042 }; // seconds for each picture; slower than this, fewer bubbles
   const root = document.documentElement;
   const canvas = document.querySelector(".sea");
   const opening = document.querySelector(".opening");
@@ -67,7 +70,8 @@ if (globalThis.document) { // on the page; the tests use only the arithmetic
     turn: Math.random() * 6.3,
     isBubble,
   }));
-  const drifting = [...make(24, [2, 6], [0.04, 0.1], true), ...make(40, [0.6, 1.6], [0.013, 0.033], false)];
+  // Shuffled, so a device that draws only some of them still gets both kinds.
+  const drifting = [...make(24, [2, 6], [0.04, 0.1], true), ...make(40, [0.6, 1.6], [0.013, 0.033], false)].sort(() => Math.random() - 0.5);
 
   let marks = { under: 0, deepest: 0, up: 0 };
   let depth = 0;
@@ -78,7 +82,7 @@ if (globalThis.document) { // on the page; the tests use only the arithmetic
   let lastScroll = scrollY;
   let speed = 0; // how fast the page scrolls, in pixels a second, smoothed
   let pace = PACE.good;
-  let tooSlow = false; // true for a device that cannot draw the bubbles in time
+  let share = 1; // the share of the bubbles this device can draw in time; at 0 they stop for the visit
   let detail = 1;
 
   const pageTop = (element) => element.getBoundingClientRect().top + scrollY;
@@ -114,10 +118,13 @@ if (globalThis.document) { // on the page; the tests use only the arithmetic
     const seconds = Math.min(now - lastFrame, 100) / 1000;
     lastFrame = now;
     pace += (seconds - pace) * 0.04; // one hiccup hardly counts
-    if (pace > PACE.tooSlow) {
-      tooSlow = true;
-      runOrRest();
-      return;
+    if (pace > PACE.tooSlow) { // like the sea (water.js): half the work, twice, before giving up
+      pace = PACE.good;
+      share = lessToDraw(share);
+      if (!share) {
+        runOrRest();
+        return;
+      }
     }
 
     speed += ((scrollY - lastScroll) / seconds - speed) * (1 - Math.exp(-seconds * 8));
@@ -128,7 +135,7 @@ if (globalThis.document) { // on the page; the tests use only the arithmetic
 
     pen.setTransform(detail, 0, 0, detail, 0, 0);
     pen.clearRect(0, 0, width, height);
-    for (const one of drifting) {
+    for (const one of drifting.slice(0, Math.ceil(drifting.length * share))) {
       one.y -= (one.rise + rush * (one.isBubble ? 1 : 0.5)) * seconds;
       if (one.y < -0.05 || one.y > 1.05) { // gone off one edge, so it comes back at the other, somewhere else
         one.y += one.y < 0 ? 1.1 : -1.1;
@@ -153,7 +160,7 @@ if (globalThis.document) { // on the page; the tests use only the arithmetic
 
   /** Starts or stops the bubbles, so they never run unseen, out of the water, or with reduced motion. */
   function runOrRest() {
-    const run = depth > 0.02 && !document.hidden && !calm.matches && !tooSlow;
+    const run = depth > 0.02 && !document.hidden && !calm.matches && share > 0;
     if (run && !frame) {
       lastFrame = performance.now();
       lastScroll = scrollY;
