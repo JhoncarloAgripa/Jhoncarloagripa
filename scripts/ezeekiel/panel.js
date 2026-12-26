@@ -51,6 +51,7 @@ export class Panel {
   #turn = null;
   #shown = null; // the buttons below his words
   #following = true; // until the visitor scrolls up to read something again
+  #at = 0; // where follow() last scrolled to
 
   constructor(element, { status, email, places }) {
     this.#element = element;
@@ -59,7 +60,9 @@ export class Panel {
     this.#status = status;
     this.#known = { email, places };
     this.#words.addEventListener("scroll", () => {
-      if (this.#words.clientHeight) this.#following = this.#words.scrollTop >= this.#goal - 4; // a closed window has no height
+      if (!this.#words.clientHeight) return; // a closed window has no height
+      // Buttons or a larger field move the goal down before follow() hears of it: only a place above the last one is the visitor's.
+      this.#following = this.#words.scrollTop >= Math.min(this.#goal, this.#at) - 4;
     }, { passive: true });
     new ResizeObserver(() => this.follow()).observe(this.#words); // the buttons, a larger field or a phone's keyboard
   }
@@ -72,7 +75,9 @@ export class Panel {
 
   /** Brings the newest words into view: also called when the window opens, as they may have come while it was closed. */
   follow() {
-    if (this.#following && this.#words.clientHeight) this.#words.scrollTop = this.#goal;
+    if (!this.#following || !this.#words.clientHeight) return;
+    this.#words.scrollTop = this.#goal;
+    this.#at = this.#words.scrollTop;
   }
 
   /**
@@ -84,19 +89,23 @@ export class Panel {
     if (this.#turn) this.finish([]);
     const element = document.createElement("div");
     element.className = "turn";
-    const line = (className, text = "") => {
+    const line = (place, className, text = "") => {
       const paragraph = document.createElement("p");
       paragraph.className = className;
       paragraph.textContent = text;
-      element.append(paragraph);
+      place.append(paragraph);
       return paragraph;
     };
-    if (asked) line("asked", asked);
-    const said = line("said");
-    if (details) element.append(this.#list(details));
-    if (note) line("note").append(...asNodes([note].flat()));
+    if (asked) line(element, "asked", asked);
+    const [answer, beside] = [document.createElement("div"), document.createElement("div")];
+    answer.className = "answer";
+    answer.append(this.#element.querySelector(".avatar").cloneNode(true), beside); // his profile, from the heading
+    element.append(answer);
+    const said = line(beside, "said");
+    if (details) beside.append(this.#list(details));
+    if (note) line(beside, "note").append(...asNodes([note].flat()));
 
-    this.#turn = { element, said, finished: false };
+    this.#turn = { element, answer, said, finished: false };
     this.#words.append(element);
     while (this.#words.childElementCount > MOST_TURNS) this.#words.firstElementChild.remove();
     this.#show([]);
@@ -124,7 +133,9 @@ export class Panel {
     turn.finished = true;
     this.#element.classList.remove("waiting");
     turn.said.replaceChildren(...asNodes(linksIn(turn.said.textContent, this.#known)));
-    this.#status.textContent = Array.from(turn.element.children, ({ textContent }) => textContent).join(" ");
+    if (!turn.said.textContent) turn.answer.remove(); // he goes on with something else, so no profile stands beside nothing
+    if (!turn.element.childElementCount) turn.element.remove();
+    this.#status.textContent = Array.from(turn.element.querySelectorAll("p, dl"), ({ textContent }) => textContent).join(" ");
     this.#show(buttons);
     if (document.activeElement === this.#words) this.#buttons.firstElementChild?.focus({ preventScroll: true });
     this.follow();

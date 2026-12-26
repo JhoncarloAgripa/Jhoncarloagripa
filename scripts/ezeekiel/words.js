@@ -23,8 +23,6 @@ export const WORDS = {
     buttons: {
       cv: "Download CV",
       credentials: "View qualifications",
-      skills: "See all skills",
-      projects: "See his projects",
       about: "Meet Jhoncarlo",
       summary: "Quick summary",
       message: "Leave a message",
@@ -39,7 +37,7 @@ export const WORDS = {
       keep: "No, go back",
     },
     fields: {
-      question: { label: "Your question for Ezeekiel", hint: "Ask me anything", button: "Ask" },
+      question: { label: "Your question for Ezeekiel", hint: "Write here", button: "Ask" },
       name: { label: "Your name", hint: "Your name", button: "Next" },
       email: { label: "Your email address", hint: "name@example.com", button: "Next" },
       words: { label: "Your message", hint: "Your message", button: "Next" },
@@ -90,8 +88,6 @@ export const WORDS = {
     buttons: {
       cv: "I-download ang CV",
       credentials: "Tingnan ang mga kwalipikasyon",
-      skills: "Tingnan ang lahat ng kasanayan",
-      projects: "Tingnan ang kanyang mga proyekto",
       about: "Kilalanin si Jhoncarlo",
       summary: "Maikling buod",
       message: "Mag-iwan ng mensahe",
@@ -106,7 +102,7 @@ export const WORDS = {
       keep: "Hindi, bumalik",
     },
     fields: {
-      question: { label: "Ang inyong tanong para kay Ezeekiel", hint: "Magtanong ng kahit ano", button: "Itanong" },
+      question: { label: "Ang inyong tanong para kay Ezeekiel", hint: "Sumulat dito", button: "Itanong" },
       name: { label: "Ang inyong pangalan", hint: "Ang inyong pangalan", button: "Susunod" },
       email: { label: "Ang inyong email address", hint: "pangalan@example.com", button: "Susunod" },
       words: { label: "Ang inyong mensahe", hint: "Ang inyong mensahe", button: "Susunod" },
