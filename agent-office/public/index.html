@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#140d28">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Agent Office</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
@@ -14,11 +16,13 @@
     <button id="viewOffice" aria-pressed="true">Office</button><button id="viewCanvas" aria-pressed="false">Canvas</button>
   </div>
   <span class="grow"></span>
+  <button id="phoneOpen" hidden>Phone</button>
+  <button id="setOpen">Settings</button>
   <button id="add">Add videos</button><input id="files" type="file" accept="video/*,.mkv" multiple hidden>
   <button id="practice">Practice run</button>
   <button id="run" class="go">Run everything</button>
 </header>
-<p id="lost" role="alert" hidden>The office is closed. Start it again with <b>start.bat</b>, <b>start.command</b> or <b>npm start</b>. This page reconnects by itself.</p>
+<p id="lost" role="alert" hidden>I cannot reach the office. Check that the computer or Codespace running it is awake. This page reconnects by itself.</p>
 <main>
   <section id="stage" aria-label="The office">
     <div id="office"><canvas id="floor" aria-label="Pixel office with nine robots. Use the team buttons below to open a bot."></canvas><div id="labels" aria-hidden="true"></div>
@@ -38,6 +42,35 @@
   <div id="manager"><canvas width="18" height="22"></canvas><div><b>Bot Manager</b><span id="order"></span></div></div>
   <div id="team" aria-label="Team"></div>
 </footer>
-<script src="art.js"></script><script src="office.js"></script><script src="app.js"></script>
+<dialog id="settings" aria-labelledby="setTitle"><form method="dialog">
+  <h2 id="setTitle">Settings</h2>
+  <div id="keyBox">
+    <label for="key">Your free Groq key</label>
+    <input id="key" type="password" autocomplete="off" placeholder="gsk_...">
+    <p class="soft">Get one at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, no credit card needed. It stays in this office. Listener Bot sends the sound of your videos to Groq, and Clip Finder sends the text. The picture is never sent.</p>
+  </div>
+  <p id="keyGuest" class="soft" hidden>Put in the Groq key on your computer. Home Wi-Fi links are not encrypted.</p>
+  <label for="language">Language in your videos</label>
+  <select id="language"><option value="auto">Find out by itself</option><option value="tl">Tagalog or Taglish</option><option value="en">English</option></select>
+  <label for="clips">Clips from each video</label>
+  <select id="clips"></select>
+  <label for="framing">Wide videos become vertical by</label>
+  <select id="framing"><option value="whole">Showing the whole picture, blurred behind</option><option value="fill">Filling the screen, sides cut off</option></select>
+  <p id="setError" class="bad" role="alert"></p>
+  <div class="row"><button id="setSave" type="submit" class="go">Save</button><button type="button" data-close>Cancel</button></div>
+</form></dialog>
+<dialog id="phone" aria-labelledby="phoneTitle">
+  <h2 id="phoneTitle">Open on your phone</h2>
+  <div id="phoneOff"><p>Your phone must be on the same Wi-Fi as this computer. If Windows asks, press Allow for private networks.</p></div>
+  <div id="phoneOn" hidden><p>Scan this with your phone's camera. Do this once; after that, just open the page again.</p><div id="qr"></div><p id="phoneLinks"></p><p class="soft">Anyone with this link on your Wi-Fi can use your office. Press New code to cut off old phones.</p></div>
+  <p id="phoneError" class="bad" role="alert"></p>
+  <div class="row"><button id="phoneToggle" class="go">Turn on</button><button id="phoneNew" hidden>New code</button><button data-close>Close</button></div>
+</dialog>
+<dialog id="player" aria-labelledby="clipTitle">
+  <video id="clip" controls playsinline></video>
+  <div><h2 id="clipTitle"></h2><p id="clipWhy"></p><p id="clipTime" class="soft"></p>
+  <div class="row"><button id="share" class="go" hidden>Share</button><a id="save" class="button" download>Save</a><button data-close>Close</button></div></div>
+</dialog>
+<script src="vendor/qrcode.js"></script><script src="art.js"></script><script src="office.js"></script><script src="app.js"></script>
 </body>
 </html>

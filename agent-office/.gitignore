@@ -1,4 +1,6 @@
 videos/*
 !videos/.gitkeep
+clips/*
+!clips/.gitkeep
 data/
 .env

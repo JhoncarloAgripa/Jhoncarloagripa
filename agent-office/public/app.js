@@ -44,25 +44,90 @@
     videos(); links(active?.id);
     if (picked) panel();
   }
-  const status = b => b.status === 'working' ? el('span', { className: 'ready', textContent: 'Working now' }) : b.ready ? el('span', { className: 'ready', textContent: 'Ready' }) : el('span', { className: 'train', textContent: 'Needs training' });
+  const status = b => b.status === 'working' ? el('span', { className: 'ready', textContent: 'Working now' })
+    : b.needs ? el('span', { className: 'train', textContent: b.needs === 'key' ? 'Needs your free key' : 'Needs training' }) : el('span', { className: 'ready', textContent: 'Ready' });
 
+  let drawn = '';
   function videos() {
-    const list = state.videos.map(v => {
+    const busy = state.mode !== 'free', now = JSON.stringify([state.videos, uploads, busy]);
+    if (now === drawn) return;
+    drawn = now;
+    const list = state.videos.flatMap(v => {
       const next = bot(v.next)?.name;
       const facts = v.seconds ? `${clock(v.seconds)}, ${v.width}×${v.height}` : `${(v.size / 1048576).toFixed(1)} MB`;
-      return el('div', { className: 'video' }, v.poster ? el('img', { src: '/posters/' + v.poster, alt: '' }) : el('i'), el('div', {}, el('b', { textContent: v.name, title: v.name }), el('span', { textContent: `${facts}. ${next ? 'Next: ' + next : 'Finished'}` })));
+      const out = [el('div', { className: 'video' }, v.poster ? el('img', { src: '/posters/' + v.poster, alt: '' }) : el('i'), el('div', {}, el('b', { textContent: v.name, title: v.name }), el('span', { textContent: `${facts}. ${next ? 'Next: ' + next : 'Finished'}` })))];
+      if (v.clips?.length) {
+        out.push(el('div', { className: 'clips' }, ...v.clips.map(c => { const b = el('button', { onclick: () => play(v, c) }, el('img', { src: `/clips/${v.id}/${c.n}.jpg`, alt: '' }), el('span', { textContent: clock(c.end - c.start) })); b.setAttribute('aria-label', `Watch clip ${c.n}: ${c.hook || c.why}`); return b; })));
+        const again = (what, text) => el('button', { textContent: text, disabled: busy, onclick: () => api('POST', `/api/again/${v.id}/${what}`) });
+        out.push(el('div', { className: 'again' }, again('finder', 'Find new moments'), again('editor', 'Cut again')));
+      }
+      return out;
     });
-    if (uploads) list.push(el('p', { className: 'soft', textContent: uploads }));
-    $('videos').replaceChildren(...(list.length ? list : [el('p', { className: 'soft', textContent: 'No videos yet. Drag one anywhere onto this page.' })]));
+    if (uploads) list.push(el('p', { className: 'soft', textContent: uploads, role: 'status' }));
+    $('videos').replaceChildren(...(list.length ? list : [el('p', { className: 'soft', textContent: 'No videos yet. Press Add videos, or drag one onto this page.' })]));
   }
+
+  /* watching a clip */
+  let shared = null;
+  async function play(v, c) {
+    const url = `/clips/${v.id}/${c.n}.mp4`;
+    $('clip').src = url; $('clip').poster = `/clips/${v.id}/${c.n}.jpg`;
+    $('clipTitle').textContent = c.hook || `Clip ${c.n}`; $('clipWhy').textContent = c.why;
+    $('clipTime').textContent = `From ${clock(c.start)} to ${clock(c.end)} in ${v.name}`;
+    $('save').href = url + '?save'; $('share').hidden = true; shared = null;
+    $('player').showModal();
+    if (!navigator.canShare) return; // phones allow this only on secure (https) pages
+    try {
+      const f = new File([await (await fetch(url)).blob()], `clip-${c.n}.mp4`, { type: 'video/mp4' });
+      if ($('player').open && $('clip').src.endsWith(url) && navigator.canShare({ files: [f] })) { shared = f; $('share').hidden = false; }
+    } catch { /* Save still works */ }
+  }
+  $('share').onclick = () => navigator.share({ files: [shared] }).catch(() => {});
+  $('player').onclose = () => { $('clip').pause(); $('clip').removeAttribute('src'); $('clip').load(); };
+  document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
+
+  /* settings */
+  for (let i = 1; i <= 10; i++) $('clips').add(new Option(i, i));
+  $('setOpen').onclick = () => {
+    const s = state.settings;
+    $('language').value = s.language; $('clips').value = s.clips; $('framing').value = s.framing;
+    $('key').value = ''; $('key').placeholder = s.hasKey ? 'Saved. Type a new one to replace it.' : 'gsk_...'; $('setError').textContent = '';
+    $('settings').showModal();
+  };
+  $('settings').querySelector('form').onsubmit = async e => {
+    e.preventDefault();
+    $('setSave').disabled = true; $('setSave').textContent = 'Saving...';
+    try {
+      const r = await api('POST', '/api/settings', JSON.stringify({ language: $('language').value, clips: Number($('clips').value), framing: $('framing').value, ...($('key').value.trim() && { key: $('key').value }) }));
+      if (r.ok) $('settings').close(); else $('setError').textContent = (await r.json()).error;
+    } catch { $('setError').textContent = 'The office did not answer.'; }
+    $('setSave').disabled = false; $('setSave').textContent = 'Save';
+  };
+
+  /* phone link */
+  async function phone(body) {
+    const r = await api(body ? 'POST' : 'GET', '/api/phone', body && JSON.stringify(body)), p = await r.json();
+    $('phoneError').textContent = p.error || ''; if (p.error) return;
+    $('phoneOpen').hidden = !!(p.guest || p.cloud); $('keyBox').hidden = !!p.guest; $('keyGuest').hidden = !p.guest;
+    if (p.guest) return;
+    $('phoneOff').hidden = p.on; $('phoneOn').hidden = !p.on; $('phoneNew').hidden = !p.on;
+    $('phoneToggle').textContent = p.on ? 'Turn off' : 'Turn on'; $('phoneToggle').classList.toggle('go', !p.on); $('phoneToggle').onclick = () => phone({ on: !p.on });
+    if (!p.on) return;
+    if (!p.links.length) { $('phoneError').textContent = 'This computer is not on a Wi-Fi or home network.'; $('qr').replaceChildren(); $('phoneLinks').textContent = ''; return; }
+    const q = qrcode(0, 'M'); q.addData(p.links[0]); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 24, scalable: true });
+    $('phoneLinks').textContent = p.links.length > 1 ? `Not opening? Type this one instead: ${p.links[1]}` : p.links[0];
+  }
+  $('phoneOpen').onclick = () => { phone(); $('phone').showModal(); };
+  $('phoneNew').onclick = () => phone({ on: true, renew: true });
+  phone().catch(() => {});
 
   function open(id) { picked = id; office.picked = id; $('panel').hidden = !id; if (id) { panel(); $('panel').querySelector('button').focus({ preventScroll: true }); } }
   function panel() {
     const b = bot(picked), had = $('panel').contains(document.activeElement);
     const close = el('button', { textContent: 'Close', onclick: () => { const t = teamButtons[picked]; open(null); t.focus(); } });
     $('panel').replaceChildren(portrait(b.id), el('h2', { textContent: b.name }), el('p', { textContent: b.job }), status(b),
-      el('dl', {}, el('dt', { textContent: b.ready ? 'Works with' : 'Will work with' }), el('dd', { textContent: b.uses }), el('dt', { textContent: 'Last words' }), el('dd', { textContent: b.say || 'Nothing yet.' })),
-      ...(b.ready ? [] : [el('p', { className: 'soft', textContent: 'This bot joins practice runs only. It has not learned the real job yet.' })]), close);
+      el('dl', {}, el('dt', { textContent: b.needs === 'training' ? 'Will work with' : 'Works with' }), el('dd', { textContent: b.uses }), el('dt', { textContent: 'Last words' }), el('dd', { textContent: b.say || 'Nothing yet.' })),
+      ...(b.needs === 'training' ? [el('p', { className: 'soft', textContent: 'This bot joins practice runs only. It has not learned the real job yet.' })] : []), el('div', { className: 'row' }, ...(b.needs === 'key' ? [el('button', { className: 'go', textContent: 'Add the free key', onclick: () => $('setOpen').click() })] : []), close));
     if (had) close.focus({ preventScroll: true });
   }
 
@@ -96,13 +161,30 @@
   $('files').onchange = async e => { const list = [...e.target.files]; e.target.value = ''; await give(list); };
   document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => office.gather(b.dataset.go); });
   $('in').onclick = () => office.zoom(1.3); $('out').onclick = () => office.zoom(1 / 1.3); $('fit').onclick = () => office.fit();
-  async function give(files) {
-    const problems = [];
-    for (const f of files) {
-      uploads = `Receiving ${f.name}...`; videos();
-      try { const r = await api('PUT', '/api/videos/' + encodeURIComponent(f.name), f); if (!r.ok) problems.push(`${f.name}: ${(await r.json()).error}`); }
-      catch { problems.push(`${f.name}: the office did not answer.`); }
+  const PIECE = 8 * 1024 * 1024, rest = ms => new Promise(r => setTimeout(r, ms));
+  const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+  async function sendVideo(f) {
+    const id = newId(); let from = 0, tries = 0;
+    for (;;) {
+      uploads = `Receiving ${f.name}: ${Math.floor(from / f.size * 100)}%. Keep this page open.`; videos();
+      try {
+        const r = await api('PUT', `/api/videos/${encodeURIComponent(f.name)}?id=${id}&from=${from}&size=${f.size}`, f.slice(from, from + PIECE)), a = await r.json();
+        if (r.status === 201) return;
+        if (a.have === undefined) throw Object.assign(new Error(a.error), { final: r.status < 500 });
+        from = a.have; tries = 0;
+      } catch (e) {
+        if (e.final || ++tries > 6) throw e.final ? e : new Error('the connection was lost. Try again.');
+        uploads = `Weak connection. Trying ${f.name} again...`; videos(); await rest(tries * 1500);
+      }
     }
+  }
+  async function give(files) {
+    const problems = [], lock = await navigator.wakeLock?.request('screen').catch(() => null);
+    for (const f of files) {
+      if (!f.size) { problems.push(`${f.name} is empty.`); continue; }
+      try { await sendVideo(f); } catch (e) { problems.push(`${f.name}: ${e.message}`); }
+    }
+    lock?.release().catch(() => {});
     uploads = problems.join(' '); videos();
   }
   let over = 0;
@@ -111,7 +193,7 @@
   addEventListener('dragleave', e => { if (hasFiles(e) && --over <= 0) { over = 0; $('drop').hidden = true; } });
   addEventListener('dragover', e => e.preventDefault());
   addEventListener('drop', e => { e.preventDefault(); over = 0; $('drop').hidden = true; give([...e.dataTransfer.files]); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && picked) open(null); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && picked && !document.querySelector('dialog[open]')) open(null); });
 
   const live = new EventSource('/api/events');
   live.onmessage = e => { $('lost').hidden = true; const fresh = !state; state = JSON.parse(e.data); if (fresh) { first(); view(location.hash === '#canvas'); } if ((state.log.at(-1)?.n ?? 0) < seen) seen = 0; show(); };
