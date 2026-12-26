@@ -29,7 +29,9 @@ exports.run = async ({ video, videoPath, workDir, clipsDir, exec, say, settings 
     do name = `clip ${++n}${title ? ' - ' + title : ''}`; while (fs.readdirSync(dir).some(f => f.startsWith(`clip ${n}.`) || f.startsWith(`clip ${n} -`)));
     fs.copyFileSync(path.join(workDir, 'clip.mp4'), path.join(dir, name + '.mp4'));
     fs.copyFileSync(path.join(workDir, 'clip.jpg'), path.join(workDir, `${n}.jpg`));
-    clips.push({ n, file: `${folder}/${name}.mp4`, start: m.start, end: m.end, hook: m.hook, why: m.why });
+    // the same moment keeps its description, its time and whether it was posted
+    const { post, slot } = (video.clips || []).find(c => c.start === m.start && c.end === m.end) || {};
+    clips.push({ post, slot, n, file: `${folder}/${name}.mp4`, start: m.start, end: m.end, hook: m.hook, why: m.why });
   }
   for (const f of ['clip.mp4', 'clip.jpg', 'captions.ass']) fs.rmSync(path.join(workDir, f), { force: true });
   say(`${clips.length} vertical ${clips.length === 1 ? 'clip is' : 'clips are'} ready!`);

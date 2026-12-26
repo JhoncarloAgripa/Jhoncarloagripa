@@ -53,7 +53,10 @@ Listener Bot sends the sound of your videos to Groq. Clip Finder and Caption Bot
 - **Add videos**, then press **Run everything**. The clips appear under the video. Tap one to watch, share or save it.
 - In the same window, save the **thumbnail** or try a **New picture**. **Copy** the description, change it, or let the bot **Write again**.
 - **Find new moments** looks for different parts. **Cut again** makes the same clips with your new settings. Old clips stay.
-- **Settings** has the language, how many clips to make, and how wide videos become vertical.
+- **Posting plan** shows what to post and when. Tap a clip, then **Post to TikTok**: it copies the description and opens your phone's
+  share menu. Choose TikTok, paste, post, then come back and press **I posted it**. Change the time or add a reminder at the bottom.
+- **New times for all** plans again everything you have not posted.
+- **Settings** has the language, posts each day, how many clips to make, and how wide videos become vertical.
 - **Practice run** shows how a video will move through all the bots. It uses no real video and saves nothing.
 - **Canvas** shows the same bots as connected boxes. **Break**, **Meeting** and **Back to desks** move the team.
 
@@ -69,14 +72,24 @@ Finished clips are in `clips/`, in a folder for each video.
 | Video Editor | Cuts vertical 1080×1920 clips with a title, moving captions and even sound |
 | Thumbnail Bot | Picks a clear picture from each clip and adds a big title. It cannot recognise faces, so use New picture if you blinked |
 | Caption Bot | Writes a title, description and hashtags from what is said in the clip |
-| Bot Manager | Runs the line and reports problems |
-| Scheduler, Posting | Not yet: practice runs only |
+| Scheduler Bot | Gives each clip its own day and time, best clips first, in your time zone |
+| Posting Bot | Checks each clip for TikTok and puts it in the plan. You do the last tap |
+| Bot Manager | Runs the line, reports problems, and calls you when it is time to post |
 
 Watch every clip and read its description before you post. Speech to text makes mistakes, more often in Taglish and noisy videos.
 
+## Why you do the last tap
+
+[TikTok's rules](https://developers.tiktok.com/docs/en/content-sharing-guidelines) do not accept tools that only post to your own account,
+and apps it has not approved [can only post privately](https://developers.tiktok.com/docs/en/content-posting-api-reference-direct-post).
+So the office never logs in to TikTok and never asks for your password.
+
+A sleeping Codespace cannot call you. Use **Add reminder**, which opens Google Calendar with the time filled in.
+The 7 AM, 12 PM and 7 PM times are only a starting point. Your TikTok analytics show when your own followers are online.
+
 ## Train a bot
 
-Add a file named after the bot's id, such as `bots/scheduler.js`. Restart the office and the bot is ready.
+Add a file named after the bot's id, such as `bots/youtube.js`, and add it to `bots/roster.js`. Restart the office and the bot is ready.
 
 ```js
 exports.needsKey = true;  // only if it uses ai
@@ -87,7 +100,7 @@ exports.run = async ({ video, videoPath, workDir, clipsDir, settings, exec, ai, 
 };
 ```
 
-The ids and the order are in `bots/roster.js`. Run the tests with `npm test`.
+The order in `bots/roster.js` is the order of the work. Run the tests with `npm test`.
 
 ## Safety
 

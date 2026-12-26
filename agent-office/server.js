@@ -27,7 +27,7 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
   const read = (name, fallback) => { try { return JSON.parse(fs.readFileSync(path.join(dataDir, name), 'utf8')); } catch { return fallback; } };
   const write = (name, value) => { const f = path.join(dataDir, name); fs.writeFileSync(f + '.tmp', JSON.stringify(value, null, 1), { mode: 0o600 }); fs.renameSync(f + '.tmp', f); };
   const saved = read('videos.json', {});
-  const settings = { language: 'auto', clips: 3, framing: 'whole', key: '', phone: null, ...read('settings.json', {}) };
+  const settings = { language: 'auto', clips: 3, framing: 'whole', perDay: 1, zone: 'Asia/Manila', key: '', phone: null, ...read('settings.json', {}) };
   const groqKey = () => settings.key || env.GROQ_API_KEY || '';
 
   const skill = id => { const f = path.join(skillsDir, id + '.js'); return fs.existsSync(f) ? require(f) : null; };
@@ -39,7 +39,7 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
 
   function refresh() {
     for (const b of bots) { const s = b.id === 'manager' ? {} : skill(b.id); b.needs = !s ? 'training' : s.needsKey && !groqKey() ? 'key' : null; }
-    state.settings = { language: settings.language, clips: settings.clips, framing: settings.framing, hasKey: !!groqKey() };
+    state.settings = { language: settings.language, clips: settings.clips, framing: settings.framing, perDay: settings.perDay, zone: settings.zone, hasKey: !!groqKey() };
     changed();
   }
   function changed() {
@@ -95,7 +95,8 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
             const [result] = await Promise.all([
               skill(b.id).run({
                 video, videoPath: path.join(videosDir, video.name), dataDir, workDir, clipsDir, say: talk, signal, again,
-                settings: { language: settings.language, clips: settings.clips, framing: settings.framing },
+                settings: { language: settings.language, clips: settings.clips, framing: settings.framing, perDay: settings.perDay, zone: settings.zone },
+                taken: state.videos.flatMap(v => v.clips || []).flatMap(c => c.slot ? [c.slot.at] : []),
                 exec: (cmd, args, o) => run(cmd, args, { ...o, signal }),
                 ai: createAI({ key: groqKey(), base: aiBase, second: aiSecond, signal, say: talk })
               }),
@@ -118,8 +119,18 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
       else if (problems) say('manager', `${ready}${many(problems, 'video')} had a problem. Check the bot log.`);
       else if (noKey) say('manager', `${ready}The team needs your free Groq key to continue. Open Settings.`);
       else if (untrained.size) say('manager', `${ready || (worked ? 'Done, boss! ' : 'Nothing new to do. ')}${[...untrained].join(', ')} still needs training for the next step.`);
-      else say('manager', `${ready}All done!`);
+      else say('manager', ready ? `${ready}The posting plan is ready too.` : worked ? 'Done, boss!' : 'Nothing new to do, boss. Add a video, or post a clip from the plan.');
     } finally { state.mode = 'free'; job = null; changed(); }
+  }
+
+  // While the office is awake, the manager calls you when it is time to post.
+  const called = new Set();
+  function remind() {
+    if (state.mode !== 'free') return;
+    const due = state.videos.flatMap(v => (v.clips || []).filter(c => c.slot && !c.slot.posted && c.slot.at <= Date.now()).map(c => ({ v, c, id: `${v.id}/${c.n}/${c.slot.at}` }))).filter(d => !called.has(d.id));
+    if (!due.length) return;
+    for (const d of due) called.add(d.id);
+    say('manager', due.length === 1 ? `Time to post clip ${due[0].c.n} of ${due[0].v.name}, boss!` : `${due.length} clips are waiting to be posted, boss!`, false);
   }
 
   async function runPractice() {
@@ -278,6 +289,16 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
       runReal({ id: v.id, clip }).catch(e => say('manager', `Problem, boss: ${e.message}`));
       return send(res, 202, { ok: true });
     }
+    if (url === '/api/replan') { // new times for everything you have not posted
+      if (state.mode !== 'free') return send(res, 409, { error: 'The team is working. Wait for them to finish.' });
+      for (const v of state.videos) if (v.clips?.some(c => c.slot && !c.slot.posted)) {
+        const late = line.findIndex(b => b.id === v.next), at = line.findIndex(b => b.id === 'scheduler');
+        remember(v.id, { clips: v.clips.map(({ slot, ...c }) => slot?.posted ? { ...c, slot } : c), ...((late < 0 || late > at) && { next: 'scheduler' }) });
+      }
+      scan();
+      runReal().catch(e => say('manager', `Problem, boss: ${e.message}`));
+      return send(res, 202, { ok: true });
+    }
     let body;
     try { body = await json(req); } catch { return send(res, 400, { error: 'Bad request' }); }
     const post = /^\/api\/post\/([0-9a-f]{12})\/(\d+)$/.exec(url);
@@ -285,13 +306,29 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
       const v = state.videos.find(x => x.id === post[1]), clip = v?.clips?.find(c => c.n === Number(post[2]));
       if (!clip || typeof body.title !== 'string' || typeof body.text !== 'string') return send(res, 404, { error: 'Not found' });
       if (state.mode === 'work') return send(res, 409, { error: 'The team is working. Change this when they finish.' });
-      remember(v.id, { clips: v.clips.map(c => c === clip ? { ...c, post: { title: body.title.slice(0, 200), text: body.text.slice(0, 3000) } } : c) }); scan();
+      const mine = { ...clip, post: { title: body.title.slice(0, 200), text: body.text.slice(0, 4000) } };
+      if (clip.check) mine.check = skill('poster').check(mine, clipsDir);
+      remember(v.id, { clips: v.clips.map(c => c === clip ? mine : c) }); scan();
+      return send(res, 200, { ok: true });
+    }
+    const slot = /^\/api\/slot\/([0-9a-f]{12})\/(\d+)$/.exec(url);
+    if (slot) { // you moved a clip, or you posted it
+      const v = state.videos.find(x => x.id === slot[1]), clip = v?.clips?.find(c => c.n === Number(slot[2]));
+      if (!clip?.slot) return send(res, 404, { error: 'Not found' });
+      if (state.mode === 'work') return send(res, 409, { error: 'The team is working. Change this when they finish.' });
+      const next = { ...clip.slot };
+      if (Number.isSafeInteger(body.at) && body.at > 0 && body.at < 4e12) next.at = body.at;
+      if (typeof body.posted === 'boolean') next.posted = body.posted ? Date.now() : undefined;
+      remember(v.id, { clips: v.clips.map(c => c === clip ? { ...c, slot: next } : c) }); scan();
+      if (body.posted) say('poster', `Clip ${clip.n} is posted. Congrats, boss!`, false);
       return send(res, 200, { ok: true });
     }
     if (url === '/api/settings') {
       if (LANGUAGES.includes(body.language)) settings.language = body.language;
       if (Number.isInteger(body.clips) && body.clips >= 1 && body.clips <= 10) settings.clips = body.clips;
       if (['whole', 'fill'].includes(body.framing)) settings.framing = body.framing;
+      if ([1, 2, 3].includes(body.perDay)) settings.perDay = body.perDay;
+      if (typeof body.zone === 'string') try { new Intl.DateTimeFormat('en', { timeZone: body.zone }); settings.zone = body.zone; } catch { /* keep the old one */ }
       if (typeof body.key === 'string') {
         if (phone) return send(res, 403, { error: 'Put the key in on your computer. Home Wi-Fi links are not encrypted.' });
         const key = body.key.trim();
@@ -318,7 +355,7 @@ function createOffice({ root = __dirname, pace = 3200, skillsDir = path.join(__d
   const server = http.createServer((q, s) => handle(q, s, false).catch(() => { if (!s.headersSent) send(s, 500, { error: 'Something went wrong' }); }));
   server.requestTimeout = 0; // big videos over Wi-Fi take longer than the usual five minutes
   scan(); refresh();
-  const timer = setInterval(scan, 3000);
+  const timer = setInterval(() => { scan(); remind(); }, 3000);
   timer.unref();
   server.on('close', () => { clearInterval(timer); closeDoor(); });
   if (settings.phoneOn) openDoor().catch(e => say('manager', `Phone access could not start: ${e.message}`));

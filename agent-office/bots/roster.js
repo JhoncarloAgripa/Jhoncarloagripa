@@ -15,7 +15,7 @@ module.exports = [
     practice: ['Nagsusulat ng hook...', 'Titles and descriptions done.'] },
   { id: 'scheduler', name: 'Scheduler Bot', job: 'Picks the day and time for each post', uses: 'Nothing extra', color: '#35b8e8',
     practice: ['Checking the calendar...', 'Slots picked: 7 AM, 3 PM, 9 PM.'] },
-  { id: 'poster', name: 'Posting Bot', job: 'Sends approved clips to your accounts', uses: 'The accounts you connect', color: '#f0504f',
+  { id: 'poster', name: 'Posting Bot', job: 'Gets clips ready for TikTok. You do the last tap', uses: 'The TikTok app on your phone', color: '#f0504f',
     practice: ['3, 2, 1...', 'Ready to launch. Waiting for your OK, boss.'] },
   { id: 'manager', name: 'Bot Manager', job: 'Gives the orders and reports problems to you', uses: 'Nothing extra', color: '#2fd0b0' }
 ];

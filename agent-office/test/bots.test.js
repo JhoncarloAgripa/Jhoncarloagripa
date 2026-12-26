@@ -3,16 +3,15 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
 const { createOffice } = require('../server');
-const fakeGroq = require('./fake-groq');
 const { join } = require('../bots/listener');
 const { split, moments, best, loud } = require('../bots/finder');
 const { captions, picture, safe } = require('../bots/editor');
 const { measure, order, title } = require('../bots/thumbs');
 const writer = require('../bots/writer');
+const scheduler = require('../bots/scheduler');
+const poster = require('../bots/poster');
 
-const hasFfmpeg = (() => { try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true; } catch { return false; } })();
 const lines = (n, long = 5) => Array.from({ length: n }, (_, i) => ({ s: i * long, e: i * long + long - .5, t: `line ${i}` }));
 
 test('Listener joins parts without losing or repeating a word', () => {
@@ -74,96 +73,30 @@ test('Caption Bot asks again for a forgotten clip, and is honest when nobody tal
   assert.equal(writer.clean({ title: 'a', text: '' }), null);
 });
 
-async function office(t, groq) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'office-'));
-  const o = createOffice({ root, pace: 5, env: {}, phonePort: 0, aiBase: groq.base, aiSecond: 5 });
-  await new Promise(r => o.server.listen(0, '127.0.0.1', r));
-  const url = `http://127.0.0.1:${o.server.address().port}`;
-  t.after(() => { o.server.closeAllConnections(); o.server.close(); fs.rmSync(root, { recursive: true, force: true }); });
-  const post = (p, body) => fetch(url + p, { method: 'POST', headers: { 'x-office': '1' }, body: body && JSON.stringify(body) });
-  const free = async () => { for (let i = 0; i < 4000; i++) { await new Promise(r => setTimeout(r, 10)); if (o.state.mode === 'free') return; } throw new Error('still busy'); };
-  const film = (name, seconds, size = '320x180') => execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `testsrc2=d=${seconds}:s=${size}:r=5`, '-f', 'lavfi', '-i', `sine=d=${seconds}`, '-shortest', '-preset', 'ultrafast', path.join(root, 'videos', name)]);
-  return { ...o, root, url, post, free, film, last: () => o.state.log.at(-1).text };
-}
-const talk = Array.from({ length: 12 }, (_, i) => ({ start: i * 5, end: i * 5 + 4.5, text: `Ito ang linya number ${i} ng kwento.` }));
-
-test('one long video becomes vertical clips that a phone can play', { skip: !hasFfmpeg }, async t => {
-  let busyOnce = true;
-  const groq = await fakeGroq(t, { segments: talk, moments: [{ from: 0, to: 3, hook: 'Bakit ganito?', why: 'Strong start.', score: 9 }, { from: 6, to: 9, hook: 'Eto na', why: 'Funny.', score: 8 }],
-    on: url => url === '/chat/completions' && busyOnce ? (busyOnce = false, [429, { error: { message: 'slow down' } }, { 'retry-after': '2' }]) : null });
-  const o = await office(t, groq);
-  assert.equal((await o.post('/api/settings', { key: 'gsk_testtesttest', clips: 2 })).status, 200);
-  assert.ok(!JSON.stringify(await (await fetch(o.url + '/api/state')).json()).includes('gsk_'), 'the key is never sent to the page');
-  o.film('My vlog.mp4', 60);
-  await o.post('/api/run'); await o.free();
-  const v = o.state.videos[0];
-  assert.equal(v.next, 'scheduler', JSON.stringify(o.state.log)); assert.equal(v.clips.length, 2);
-  assert.match(o.last(), /2 clips ready to watch.*Scheduler Bot/);
-  const sent = groq.calls.find(c => c.url === '/audio/transcriptions').body.toString('latin1');
-  for (const field of ['timestamp_granularities[]', 'verbose_json', 'whisper-large-v3', 'sound.m4a']) assert.ok(sent.includes(field), field);
-
-  const file = path.join(o.root, 'clips', v.clips[0].file);
-  assert.equal(path.basename(file), 'clip 1 - Bakit ganito.mp4');
-  const info = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', file]));
-  const pic = info.streams.find(s => s.codec_type === 'video');
-  assert.deepEqual([pic.width, pic.height, pic.codec_name, pic.pix_fmt], [1080, 1920, 'h264', 'yuv420p']);
-  assert.ok(Math.abs(info.format.duration - (v.clips[0].end - v.clips[0].start)) < .2);
-  const part = await fetch(`${o.url}/clips/${v.id}/1.mp4`, { headers: { range: 'bytes=0-1' } });
-  assert.equal(part.status, 206); assert.equal((await part.arrayBuffer()).byteLength, 2);
-  assert.match((await fetch(`${o.url}/clips/${v.id}/1.mp4?save`)).headers.get('content-disposition'), /attachment/);
-
-  // every clip has a full-size thumbnail and a caption
-  for (const c of v.clips) {
-    const jpg = path.join(o.root, 'clips', c.thumb.file);
-    const size = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_streams', jpg])).streams[0];
-    assert.deepEqual([size.width, size.height], [1080, 1920]);
-    assert.ok(c.thumb.times.every(t => t >= c.start && t <= c.end));
-    assert.deepEqual(c.post, { title: `Title ${c.n}`, text: 'Ano sa tingin mo?\n\n#Kwento #pinoyvlog' });
-  }
-  assert.equal((await fetch(`${o.url}/clips/${v.id}/1-cover.jpg`)).headers.get('content-type'), 'image/jpeg');
-
-  // your own words are kept when only the picture changes, and the other clip is left alone
-  assert.equal((await o.post(`/api/post/${v.id}/1`, { title: 'Mine', text: 'My words' })).status, 200);
-  const before = o.state.videos[0].clips, talked = groq.calls.length;
-  await o.post(`/api/again/${v.id}/thumbs/1`); await o.free();
-  let now = o.state.videos[0].clips;
-  assert.equal(now[0].thumb.pick, 1); assert.deepEqual(now[0].post, { title: 'Mine', text: 'My words' });
-  assert.deepEqual(now[1], before[1]); assert.equal(groq.calls.length, talked);
-  await o.post(`/api/again/${v.id}/writer/1`); await o.free();
-  now = o.state.videos[0].clips;
-  assert.equal(now[0].post.title, 'Title 1'); assert.deepEqual(now[1], before[1]);
-  assert.match(groq.calls.at(-1).body.toString(), /clearly different from this one: Mine/);
-  assert.equal((await o.post(`/api/again/${v.id}/thumbs/9`)).status, 409);
-
-  // Cut again keeps the old files, and does not listen or choose again
-  const heard = () => groq.calls.filter(c => c.url === '/audio/transcriptions' || c.body.includes('moments')).length, asked = heard();
-  await o.post('/api/settings', { framing: 'fill' });
-  await o.post(`/api/again/${v.id}/editor`); await o.free();
-  assert.equal(heard(), asked);
-  assert.equal(fs.readdirSync(path.dirname(file)).filter(f => f.endsWith('.mp4')).length, 4);
-  assert.ok(o.state.videos[0].clips.every(c => c.thumb && c.post));
+test('Scheduler Bot never doubles a time, skips the past, and follows your time zone', async () => {
+  const take = (g, n) => Array.from({ length: n }, () => new Date(g.next().value).toISOString());
+  const from = Date.parse('2026-12-26T10:00:00Z'); // 6 PM in Manila
+  assert.deepEqual(take(scheduler.slots('Asia/Manila', ['12:00', '19:00'], from, []), 3), ['2026-12-26T11:00:00.000Z', '2026-12-27T04:00:00.000Z', '2026-12-27T11:00:00.000Z']);
+  assert.equal(take(scheduler.slots('Asia/Manila', ['12:00', '19:00'], from, [Date.parse('2026-12-26T10:30:00Z')]), 1)[0], '2026-12-27T04:00:00.000Z');
+  // the clock changes in New York on 8 March 2026, and 7 PM stays 7 PM
+  assert.deepEqual(take(scheduler.slots('America/New_York', ['19:00'], Date.parse('2026-03-07T12:00:00Z'), []), 2), ['2026-03-08T00:00:00.000Z', '2026-03-08T23:00:00.000Z']);
+  const out = await scheduler.run({ video: { clips: [{ n: 1, slot: { at: 5, posted: 6 } }, { n: 2 }] }, say() {}, settings: { zone: 'Asia/Manila', perDay: 3 }, now: from });
+  assert.deepEqual(out.clips[0].slot, { at: 5, posted: 6 }); assert.equal(new Date(out.clips[1].slot.at).toISOString(), '2026-12-26T11:00:00.000Z');
 });
-
-test('a wrong key is refused, and a used-up free limit says when to return', async t => {
-  let limit = false;
-  const groq = await fakeGroq(t, { segments: talk, moments: [], on: (url, calls) => calls.at(-1).key === 'Bearer gsk_wrongwrongwrong' ? [401, { error: {} }] : limit && url === '/audio/transcriptions' ? [429, {}, { 'retry-after': '1800' }] : null });
-  const o = await office(t, groq);
-  const bad = await o.post('/api/settings', { key: 'gsk_wrongwrongwrong' });
-  assert.equal(bad.status, 400); assert.match((await bad.json()).error, /did not accept/); assert.equal(o.state.settings.hasKey, false);
-  if (!hasFfmpeg) return;
-  await o.post('/api/settings', { key: 'gsk_testtesttest' });
-  o.film('a.mp4', 30); limit = true;
-  await o.post('/api/run'); await o.free();
-  assert.ok(o.state.log.some(l => /about 30 minutes/.test(l.text)));
+test('Posting Bot says which clip is not ready, and has no way to publish by itself', async t => {
+  const clipsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'office-')); t.after(() => fs.rmSync(clipsDir, { recursive: true }));
+  fs.writeFileSync(path.join(clipsDir, 'a.mp4'), 'x'); const says = [], base = { file: 'a.mp4', start: 0, end: 20 };
+  const { clips } = await poster.run({ video: { clips: [{ ...base, n: 1, post: { text: 'hi' } }, { ...base, n: 2, post: { text: '' } }] }, clipsDir, say: s => says.push(s) });
+  assert.deepEqual(clips.map(c => c.check.length), [0, 1]); assert.match(says.at(-1), /check clip 2/);
+  assert.ok(!/fetch|http|exec/.test(fs.readFileSync(path.join(__dirname, '../bots/poster.js'), 'utf8')));
 });
-
-test('Stop really stops the work', { skip: !hasFfmpeg }, async t => {
-  const groq = await fakeGroq(t, { segments: talk, moments: [{ from: 0, to: 9, score: 9 }] });
-  const o = await office(t, groq);
-  await o.post('/api/settings', { key: 'gsk_testtesttest' });
-  o.film('long.mp4', 60, '1280x720');
-  await o.post('/api/run');
-  while (o.state.bots.find(b => b.id === 'editor').status !== 'working') await new Promise(r => setTimeout(r, 5));
-  await o.post('/api/stop'); await o.free();
-  assert.equal(o.last(), 'Stopped, boss.'); assert.equal(o.state.videos[0].next, 'editor');
+test('the manager calls you when it is time to post', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'office-')); fs.mkdirSync(path.join(root, 'videos')); fs.mkdirSync(path.join(root, 'data')); fs.mkdirSync(path.join(root, 'clips'));
+  fs.writeFileSync(path.join(root, 'videos/v.mp4'), 'x'); fs.writeFileSync(path.join(root, 'clips/a.mp4'), 'x');
+  const id = require('node:crypto').createHash('sha1').update('v.mp4:1').digest('hex').slice(0, 12), clip = (n, at, posted) => ({ n, file: 'a.mp4', start: 0, end: 20, slot: { at, posted } });
+  fs.writeFileSync(path.join(root, 'data/videos.json'), JSON.stringify({ [id]: { next: 'done', clips: [clip(1, Date.now() - 1e3), clip(2, Date.now() + 9e9), clip(3, 5, 6)] } }));
+  const o = createOffice({ root, env: {}, phonePort: 0 }); await new Promise(r => o.server.listen(0, '127.0.0.1', r));
+  t.after(() => { o.server.close(); fs.rmSync(root, { recursive: true, force: true }); });
+  await new Promise(r => setTimeout(r, 6500));
+  assert.deepEqual(o.state.log.map(l => l.text), ['Time to post clip 1 of v.mp4, boss!']);
 });

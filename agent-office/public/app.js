@@ -41,7 +41,7 @@
     const box = $('log'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     box.replaceChildren(...(state.log.length ? state.log.map(l => el('p', {}, el('b', { textContent: bot(l.bot).name + ' ', style: `color:${bot(l.bot).color}` }, el('small', { textContent: new Date(l.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (l.practice ? ', practice' : '') })), l.text)) : [el('p', { className: 'soft', textContent: 'Quiet so far.' })]));
     if (low) box.scrollTop = box.scrollHeight;
-    videos(); extras(); links(active?.id);
+    videos(); plan(); extras(); links(active?.id);
     if (picked) panel();
   }
   const status = b => b.status === 'working' ? el('span', { className: 'ready', textContent: 'Working now' })
@@ -67,6 +67,34 @@
     $('videos').replaceChildren(...(list.length ? list : [el('p', { className: 'soft', textContent: 'No videos yet. Press Add videos, or drag one onto this page.' })]));
   }
 
+  /* the posting plan */
+  const when = at => { const d = new Date(at), days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return `${days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}, ${time}`; };
+  let planned = '';
+  function plan() {
+    const all = state.videos.flatMap(v => (v.clips || []).filter(c => c.slot).map(c => ({ v, c }))), busy = state.mode !== 'free';
+    const left = all.filter(x => !x.c.slot.posted).sort((a, b) => a.c.slot.at - b.c.slot.at), done = all.length - left.length;
+    const now = JSON.stringify([left, done, busy, new Date().toDateString(), left.filter(x => x.c.slot.at <= Date.now()).length]);
+    if (now === planned) return;
+    planned = now;
+    $('planBox').hidden = !all.length; $('replan').disabled = busy; $('replan').hidden = !left.length;
+    $('plan').replaceChildren(...left.map(({ v, c }) => {
+      const due = c.slot.at <= Date.now();
+      return el('button', { className: due ? 'plan due' : 'plan', onclick: () => play(v, c) }, el('img', { src: c.thumb ? cover(v, c) : `/clips/${v.id}/${c.n}.jpg`, alt: '' }),
+        el('div', {}, el('b', { textContent: c.post?.title || c.hook || `Clip ${c.n} of ${v.name}` }), el('span', { textContent: (due ? 'Post now. Planned for ' : '') + when(c.slot.at) + (c.check?.length ? '. Needs a check' : '') })));
+    }), ...(done ? [el('p', { className: 'soft', textContent: `${done} already posted.` })] : []));
+  }
+  setInterval(() => { if (state) plan(); }, 30000);
+  $('replan').onclick = () => api('POST', '/api/replan');
+  const local = at => new Date(at - new Date(at).getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
+  const stamp = at => new Date(at).toISOString().replace(/[-:]|\.\d+/g, '');
+  const reminder = (v, c) => 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: `Post to TikTok: ${c.post?.title || c.hook || 'clip ' + c.n}`, dates: `${stamp(c.slot.at)}/${stamp(c.slot.at + 9e5)}`, details: `Clip ${c.n} of ${v.name}\nOpen the office: ${/^(localhost|127\.)/.test(location.hostname) ? 'on your computer' : location.origin}` });
+  async function slot(change) {
+    const w = watching;
+    try { const r = await api('POST', `/api/slot/${w.id}/${w.n}`, JSON.stringify(change)); if (!r.ok) $('clipNote').textContent = (await r.json()).error; return r.ok; } catch { $('clipNote').textContent = 'The office did not answer.'; }
+  }
+  $('slotAt').onchange = () => { const at = new Date($('slotAt').value).getTime(); if (at) slot({ at }); };
+  $('posted').onclick = async () => { const undo = watching.posted; if (await slot({ posted: !undo })) $('shareNote').textContent = undo ? 'Back in the plan.' : 'Nice! It is out of the plan.'; };
+
   /* watching a clip */
   let shared = null, watching = null;
   const cover = (v, c) => `/clips/${v.id}/${c.n}-cover.jpg?v=${c.thumb.at}`;
@@ -79,7 +107,14 @@
     if (c.thumb && $('coverImg').getAttribute('src') !== cover(v, c)) { $('coverImg').src = cover(v, c); $('coverSave').href = cover(v, c) + '&save'; }
     const words = JSON.stringify(c.post);
     if (c.post && words !== watching.words) { watching.words = words; $('postTitle').value = c.post.title; $('postText').value = c.post.text; }
-    $('coverNew').disabled = $('postNew').disabled = busy;
+    $('when').hidden = $('posted').hidden = !c.slot;
+    if (c.slot) {
+      watching.posted = !!c.slot.posted;
+      $('posted').textContent = c.slot.posted ? 'Not posted yet' : 'I posted it';
+      if (watching.at !== c.slot.at) { watching.at = c.slot.at; $('slotAt').value = local(c.slot.at); }
+      $('remind').href = reminder(v, c); $('slotCheck').textContent = (c.check || []).join(' ');
+    }
+    $('slotAt').disabled = $('posted').disabled = $('coverNew').disabled = $('postNew').disabled = busy;
     if (watching.busy && !busy) $('clipNote').textContent = bot('manager').say;
     else if (busy) $('clipNote').textContent = 'The team is working...';
     watching.busy = busy;
@@ -102,28 +137,36 @@
   $('titleCopy').onclick = () => copy($('postTitle'), 'Title copied.');
 
   async function play(v, c) {
-    watching = { id: v.id, n: c.n }; $('clipNote').textContent = ''; $('coverImg').removeAttribute('src'); extras();
+    watching = { id: v.id, n: c.n }; $('clipNote').textContent = $('shareNote').textContent = ''; $('coverImg').removeAttribute('src'); extras();
     const url = `/clips/${v.id}/${c.n}.mp4`;
     $('clip').src = url; $('clip').poster = `/clips/${v.id}/${c.n}.jpg`;
     $('clipTitle').textContent = c.hook || `Clip ${c.n}`; $('clipWhy').textContent = c.why;
     $('clipTime').textContent = `From ${clock(c.start)} to ${clock(c.end)} in ${v.name}`;
     $('save').href = url + '?save'; $('share').hidden = true; shared = null;
     $('player').showModal();
+    $('studio').hidden = matchMedia('(pointer: coarse)').matches; // on a computer, TikTok's own website can post it
     if (!navigator.canShare) return; // phones allow this only on secure (https) pages
     try {
       const f = new File([await (await fetch(url)).blob()], `clip-${c.n}.mp4`, { type: 'video/mp4' });
-      if ($('player').open && $('clip').src.endsWith(url) && navigator.canShare({ files: [f] })) { shared = f; $('share').hidden = false; }
+      if ($('player').open && $('clip').src.endsWith(url) && navigator.canShare({ files: [f] })) { shared = f; $('share').hidden = false; $('studio').hidden = true; }
     } catch { /* Save still works */ }
   }
-  $('share').onclick = () => navigator.share({ files: [shared] }).catch(() => {});
+  $('share').onclick = async () => {
+    const words = $('postText').value;
+    if (words) navigator.clipboard?.writeText(words).catch(() => {});
+    $('shareNote').textContent = words ? 'Description copied. Choose TikTok, paste it, and post. Then come back and press "I posted it".' : 'Choose TikTok and post. Then come back and press "I posted it".';
+    try { await navigator.share({ files: [shared] }); }
+    catch (e) { if (e.name !== 'AbortError') $('shareNote').textContent = 'Your phone could not share it. Press Save, then add the clip inside the TikTok app.'; }
+  };
   $('player').onclose = () => { savePost(); watching = null; $('clip').pause(); $('clip').removeAttribute('src'); $('clip').load(); };
   document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 
   /* settings */
+  const myZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   for (let i = 1; i <= 10; i++) $('clips').add(new Option(i, i));
   $('setOpen').onclick = () => {
     const s = state.settings;
-    $('language').value = s.language; $('clips').value = s.clips; $('framing').value = s.framing;
+    $('perDay').value = s.perDay; $('language').value = s.language; $('clips').value = s.clips; $('framing').value = s.framing;
     $('key').value = ''; $('key').placeholder = s.hasKey ? 'Saved. Type a new one to replace it.' : 'gsk_...'; $('setError').textContent = '';
     $('settings').showModal();
   };
@@ -131,7 +174,7 @@
     e.preventDefault();
     $('setSave').disabled = true; $('setSave').textContent = 'Saving...';
     try {
-      const r = await api('POST', '/api/settings', JSON.stringify({ language: $('language').value, clips: Number($('clips').value), framing: $('framing').value, ...($('key').value.trim() && { key: $('key').value }) }));
+      const r = await api('POST', '/api/settings', JSON.stringify({ language: $('language').value, clips: Number($('clips').value), framing: $('framing').value, perDay: Number($('perDay').value), zone: myZone, ...($('key').value.trim() && { key: $('key').value }) }));
       if (r.ok) $('settings').close(); else $('setError').textContent = (await r.json()).error;
     } catch { $('setError').textContent = 'The office did not answer.'; }
     $('setSave').disabled = false; $('setSave').textContent = 'Save';
@@ -229,6 +272,6 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && picked && !document.querySelector('dialog[open]')) open(null); });
 
   const live = new EventSource('/api/events');
-  live.onmessage = e => { $('lost').hidden = true; const fresh = !state; state = JSON.parse(e.data); if (fresh) { first(); view(location.hash === '#canvas'); } if ((state.log.at(-1)?.n ?? 0) < seen) seen = 0; show(); };
+  live.onmessage = e => { $('lost').hidden = true; const fresh = !state; state = JSON.parse(e.data); if (fresh) { first(); if (state.settings.zone !== myZone) api('POST', '/api/settings', JSON.stringify({ zone: myZone })); view(location.hash === '#canvas'); } if ((state.log.at(-1)?.n ?? 0) < seen) seen = 0; show(); };
   live.onerror = () => { $('lost').hidden = false; };
 }

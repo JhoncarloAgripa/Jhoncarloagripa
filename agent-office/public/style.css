@@ -55,6 +55,7 @@ canvas{image-rendering:pixelated}
 .clips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .clips button{padding:0;border:2px solid var(--line);width:62px;height:110px;overflow:hidden;position:relative;background:#000}
 .clips img{width:100%;height:100%;object-fit:cover;display:block}.clips span{position:absolute;left:0;right:0;bottom:0;background:#140d28d0;font-size:12px;padding:1px 0}
+.plan{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:6px;margin-bottom:8px;font-weight:400}.plan img{width:34px;height:60px;object-fit:cover;border-radius:5px;flex:none}.plan b,.plan span{display:block;overflow:hidden;text-overflow:ellipsis}.plan b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.plan span{font-size:13px;opacity:.8}.plan.due{border-color:var(--sun)}.plan.due span{color:var(--sun);opacity:1}a.button.go{background:var(--go);color:#062a1a}#shareNote{margin:12px 0 0}#shareNote:empty{display:none}
 .again{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}.again button{font-size:13px;padding:4px 10px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
 dialog::backdrop{background:#0a0618c9}dialog h2{font-size:20px;margin:0 0 12px}dialog p{margin:0 0 12px}

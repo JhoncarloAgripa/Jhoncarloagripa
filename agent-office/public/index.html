@@ -34,6 +34,7 @@
     <div id="drop" hidden>Drop your videos to hand them to Loader Bot</div>
   </section>
   <aside id="side">
+    <div id="planBox" hidden><h2>Posting plan</h2><div id="plan"></div><div class="again"><button id="replan">New times for all</button></div></div>
     <h2>Videos</h2><div id="videos"></div>
     <h2>Bot log</h2><div id="log" role="log"></div>
   </aside>
@@ -56,6 +57,8 @@
   <select id="clips"></select>
   <label for="framing">Wide videos become vertical by</label>
   <select id="framing"><option value="whole">Showing the whole picture, blurred behind</option><option value="fill">Filling the screen, sides cut off</option></select>
+  <label for="perDay">Posts each day</label>
+  <select id="perDay"><option value="1">1, at 7 PM</option><option value="2">2, at 12 PM and 7 PM</option><option value="3">3, at 7 AM, 12 PM and 7 PM</option></select>
   <p id="setError" class="bad" role="alert"></p>
   <div class="row"><button id="setSave" type="submit" class="go">Save</button><button type="button" data-close>Cancel</button></div>
 </form></dialog>
@@ -69,10 +72,12 @@
 <dialog id="player" aria-labelledby="clipTitle">
   <video id="clip" controls playsinline></video>
   <div><h2 id="clipTitle"></h2><p id="clipWhy"></p><p id="clipTime" class="soft"></p>
-  <div class="row"><button id="share" class="go" hidden>Share</button><a id="save" class="button" download>Save</a><button data-close>Close</button></div></div>
+  <div class="row"><button id="share" class="go" hidden>Post to TikTok</button><a id="studio" class="button go" href="https://www.tiktok.com/tiktokstudio/upload" target="_blank" rel="noopener" hidden>Open TikTok upload</a><button id="posted" hidden>I posted it</button><a id="save" class="button" download>Save</a><button data-close>Close</button></div><p id="shareNote" role="status"></p></div>
   <section id="cover" hidden><h3>Thumbnail</h3><img id="coverImg" alt="Thumbnail for this clip"><div class="row"><a id="coverSave" class="button" download>Save</a><button id="coverNew">New picture</button></div></section>
-  <section id="post" hidden><label for="postTitle">Title</label><input id="postTitle" maxlength="200"><label for="postText">Description and hashtags</label><textarea id="postText" rows="6" maxlength="3000"></textarea>
+  <section id="post" hidden><label for="postTitle">Title</label><input id="postTitle" maxlength="200"><label for="postText">Description and hashtags</label><textarea id="postText" rows="6" maxlength="4000"></textarea>
   <div class="row"><button id="postCopy" class="go">Copy</button><button id="titleCopy">Copy title</button><button id="postNew">Write again</button></div></section>
+  <section id="when" hidden><label for="slotAt">When to post</label><input id="slotAt" type="datetime-local">
+  <p id="slotCheck" class="bad"></p><div class="row"><a id="remind" class="button" target="_blank" rel="noopener">Add reminder</a></div></section>
   <p id="clipNote" class="soft" role="status"></p>
 </dialog>
 <script src="vendor/qrcode.js"></script><script src="art.js"></script><script src="office.js"></script><script src="app.js"></script>
