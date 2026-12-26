@@ -194,9 +194,9 @@
     {
       "name": "Ezeekiel",
       "year": 2026,
-      "about": "The virtual assistant on this page. He answers questions about my work using Claude, gives a spoken tour, and passes on messages after checking the sender’s email with a code.",
+      "about": "The virtual assistant on this page. He answers questions about my work using Claude, and passes on messages after checking the sender’s email with a code.",
       "madeWith": "the Claude API, Cloudflare Workers and JavaScript",
-      "paper": "The AI assistant on my portfolio. He answers questions, gives a spoken tour and passes on messages.",
+      "paper": "The AI assistant on my portfolio. He answers questions about my work and passes on messages.",
       "code": "https://github.com/JhoncarloAgripa/Jhoncarloagripa/tree/main/ezeekiel",
       "assistant": true
     },
@@ -211,11 +211,11 @@
   ],
 
   "legal": {
-    "updated": "2026-12-25",
+    "updated": "2026-12-26",
     "privacy": [
       {
         "about": "This website",
-        "words": "There are no cookies, no ads and no tracking. Until you close the tab, your browser remembers that Ezeekiel has greeted you, how he flew in, and whether you switched his voice or sounds on. Both are off at first, and the switches are in his cloud. While his voice is on, Cloudflare or your own browser turns his words into speech. GitHub hosts the page and logs visitors’ internet addresses for security."
+        "words": "There are no cookies, no ads and no tracking. GitHub hosts the page and logs visitors’ internet addresses for security."
       },
       {
         "about": "Chats with Ezeekiel",
@@ -227,7 +227,7 @@
       },
       {
         "about": "Preventing misuse",
-        "words": "Ezeekiel’s server counts how often each visitor asks, listens and writes, and how many codes go to each email address. With a newer (IPv6) internet address, all the addresses of one home or office count as one visitor. The server uses scrambled codes of these addresses that change every day, and doesn’t save the addresses themselves. The first time you ask Ezeekiel something, Cloudflare Turnstile checks in the background that a person is asking, and shows a box to tick only when it can’t tell. For that it reads your internet address, your browser’s name and version and how it connects; Cloudflare also uses these to improve its bot checks, and says Turnstile sets no cookies. After that, the server lets the page ask for half an hour before it checks again."
+        "words": "Ezeekiel’s server counts how often each visitor asks and writes, and how many codes go to each email address. With a newer (IPv6) internet address, all the addresses of one home or office count as one visitor. The server uses scrambled codes of these addresses that change every day, and doesn’t save the addresses themselves. The first time you ask Ezeekiel something, Cloudflare Turnstile checks in the background that a person is asking, and shows a box to tick only when it can’t tell. For that it reads your internet address, your browser’s name and version and how it connects; Cloudflare also uses these to improve its bot checks, and says Turnstile sets no cookies. After that, the server lets the page ask for half an hour before it checks again."
       },
       {
         "about": "Your rights",
@@ -264,79 +264,8 @@
   "ezeekiel": {
     "server": "https://ezeekiel.ezeekiel-brain.workers.dev/",
     "turnstile": "0x4AAAAAAHA20PNaZzqLMJLz",
-    "greeting": "Good day, and welcome to Jhoncarlo Astillero Agripa’s portfolio. I am Ezeekiel, his virtual assistant. May I give you a short guided tour?",
-    "declined": "Certainly. Please feel free to explore. If you have any questions, I am here to help.",
-    "opening": "Welcome. How may I help you? I can answer questions about Jhoncarlo’s skills, experience and qualifications.",
+    "opening": "Welcome. I am Ezeekiel, Jhoncarlo’s AI assistant. I can answer questions about his skills, experience and qualifications, or pass a message on to him. How may I help you?",
     "privacy": "Chats with Ezeekiel are saved for 7 days so Jhoncarlo can read them, then deleted. He answers with AI and can be wrong.",
-    "questions": ["What does Jhoncarlo do with AI?", "May I see his CV?"],
-    "tour": {
-      "start": "Thank you. Before we begin, may I ask what brings you here today? I will focus the tour on what matters most to you.",
-      "interests": [
-        {
-          "label": "Hiring for tech work",
-          "reply": "Understood. I will begin with his skills in AI and automation, then the projects he has built and the training behind them.",
-          "order": ["skills", "projects", "credentials", "about", "contact"]
-        },
-        {
-          "label": "Hiring for admin work",
-          "reply": "Understood. I will begin with his internship, where he handled administrative work, then his office skills.",
-          "order": ["credentials", "skills", "about", "projects", "contact"]
-        },
-        {
-          "label": "A freelance project",
-          "reply": "Very well. I will show you what he can do, who he is, and how to discuss your project with him.",
-          "order": ["skills", "projects", "about", "credentials", "contact"]
-        },
-        {
-          "label": "Just looking around",
-          "reply": "Very well. I will guide you through the page from top to bottom.",
-          "order": ["credentials", "skills", "projects", "about", "contact"]
-        }
-      ],
-      "stops": {
-        "credentials": {
-          "steps": [
-            { "at": "experience", "say": "Let us begin with his professional experience. From June to August 2026, Jhoncarlo completed an internship at TESDA Iberica in Labo, where he assisted clients and directed each one to the right officer." },
-            { "at": "duties", "say": "His duties included data entry, filing and document review, administrative support, and basic recording of financial data. This gave him hands-on experience with accurate, everyday office work." },
-            { "at": "courses", "say": "In December 2026 he also completed sixteen courses in artificial intelligence: thirteen from Claude Academy, one from Hugging Face and two from Simplilearn. Each certificate can be verified with the link below it." },
-            { "at": "education", "say": "He is studying for a Bachelor of Science in Computer Science at Mabini Colleges, from 2026 to 2027. He also holds a senior high school diploma from the same school." }
-          ],
-          "ask": "Would you like a closer look at any of these qualifications, or shall we continue?",
-          "chat": "Certainly. What would you like to know about his qualifications?"
-        },
-        "skills": {
-          "steps": [
-            { "at": "main", "say": "His main field is artificial intelligence and automation: building AI agents and chatbots, connecting AI to everyday tools, and writing effective prompts, with a focus on Claude." },
-            { "at": "others", "say": "He supports this with Python and API integration, office skills such as Microsoft Office and data entry, and design and video work with Adobe, Canva and DaVinci Resolve." }
-          ],
-          "ask": "Is there a particular skill you would like me to explain in more detail?",
-          "chat": "Certainly. Which of his skills would you like me to explain?"
-        },
-        "projects": {
-          "steps": [
-            { "at": "assistant", "say": "These are the projects Jhoncarlo has built himself. The first is me: I answer questions about his work using Claude, give this spoken tour, and pass on messages once the sender has confirmed their email address with a code." },
-            { "at": "others", "say": "The second is this website. One data file builds the page, the privacy page and his CV, so they always agree, and its code is tested. You can read the code of both projects on GitHub." }
-          ],
-          "ask": "Would you like to know more about how either project works, or shall we continue?",
-          "chat": "Certainly. What would you like to know about his projects?"
-        },
-        "about": {
-          "steps": [
-            { "at": "statement", "say": "Allow me to introduce Jhoncarlo. He describes himself as motivated and detail-oriented, with a genuine interest in technology and a desire to keep learning." },
-            { "at": "background", "say": "He is based in Daet, Camarines Norte, in the Philippines, and works in English and Filipino. He is open to freelance, technical and administrative work, where he can apply his skills and adaptability." }
-          ],
-          "ask": "Is there anything you would like to know about his background, or shall we continue?",
-          "chat": "Certainly. What would you like to know about Jhoncarlo?"
-        },
-        "contact": {
-          "steps": [
-            { "at": "email", "say": "If you would like to work with Jhoncarlo, you may email him directly at the address shown here, or view his work on GitHub." },
-            { "say": "Alternatively, I can take your message now and pass it on to him. I will confirm your email address with a short code first." }
-          ],
-          "chat": "Certainly. What would you like to know about working with Jhoncarlo?"
-        }
-      },
-      "end": "Thank you for your time. If you have any questions about Jhoncarlo’s work, simply click or tap on me, and I will be glad to help."
-    }
+    "questions": ["What does Jhoncarlo do with AI?", "May I see his CV?"]
   }
 }

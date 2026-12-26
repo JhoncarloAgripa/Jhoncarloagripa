@@ -6,7 +6,6 @@ on https://jhoncarloagripa.github.io/Jhoncarloagripa/.
 
 Parts made by others keep their own licences:
 
-- Three.js, bundled in site/scripts/ezeekiel/robot.js, is under the MIT License. Its notice is at the end of that file.
 - The Commissioner font in site/assets/fonts/ is under the SIL Open Font License 1.1, which is in commissioner-OFL.txt
   beside it.
 - The course certificates, badges and the diploma in site/assets/badges/ were designed by the schools and companies

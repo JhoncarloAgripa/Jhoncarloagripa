@@ -13,10 +13,10 @@ export const pagePolicy = ({ ezeekiel }) =>
     "style-src 'self'",
     "font-src 'self'",
     "img-src 'self'",
-    ...(ezeekiel?.server ? [`connect-src 'self' ${new URL(ezeekiel.server).origin}`, "worker-src 'self'"] : []),
+    ...(ezeekiel?.server ? [`connect-src ${new URL(ezeekiel.server).origin}`] : []),
     "base-uri 'none'",
     "form-action 'none'",
     "require-trusted-types-for 'script'",
-    // only main.js may name a script: its own, or Turnstile's; "default" lets Turnstile load its own script again
-    `trusted-types ${ezeekiel?.server ? `ezeekiel${ezeekiel.turnstile ? " default" : ""}` : "'none'"}`,
+    // only main.js may name a script, and only Turnstile's; "default" lets Turnstile load its own script again
+    `trusted-types ${ezeekiel?.server && ezeekiel.turnstile ? "ezeekiel default" : "'none'"}`,
   ].join("; ");

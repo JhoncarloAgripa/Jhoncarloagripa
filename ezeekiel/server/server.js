@@ -4,9 +4,8 @@ import { chat } from "./chat.js";
 import { admit, HUMAN, PASS } from "./human.js";
 import { visitorOf } from "./limits.js";
 import { address, code, message } from "./message.js";
-import { voice } from "./voice.js";
 
-const ROUTES = { "/": chat, "/address": address, "/code": code, "/message": message, "/voice": voice };
+const ROUTES = { "/": chat, "/address": address, "/code": code, "/message": message };
 const MOST_BYTES = 64_000;
 
 /** `later` keeps the server awake for work that goes on after the answer, such as saving the chat. */

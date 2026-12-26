@@ -29,7 +29,7 @@ const mistakes = [
   ["a project whose code is not a web address", (c) => (c.projects[0].code = "github.com/someone"), "projects[1].code must be a web address that starts with https://"],
   ["a project marked as Ezeekiel in words", (c) => (c.projects[0].assistant = "yes"), "projects[1].assistant must be true, or left out"],
   ["a project without its year", (c) => delete c.projects[1].year, "projects[2].year is missing"],
-  ["a tour step at a part the projects don't have", (c) => (c.ezeekiel.tour.stops.projects.steps[0].at = "duties"), "ezeekiel.tour.stops.projects.steps[1].at must be one of assistant, others"],
+  ["a greeting, which Ezeekiel no longer has", (c) => (c.ezeekiel.greeting = "Good day"), "ezeekiel.greeting is not a field the page knows; check the spelling"],
 ];
 for (const [name, change, message] of mistakes) {
   test(`explains ${name}`, () => assert.deepEqual(broken(change), [message]));

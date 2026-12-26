@@ -13,7 +13,6 @@ export const MOST = {
   code: { perMinute: 3, perVisitor: 8, perDay: 45 }, // Google sends 100 emails a day: a code and a message for each
   mailbox: { perMinute: 2, perVisitor: 4, perDay: 45 }, // codes to one email address, whoever asks for them
   message: { perMinute: 6, perVisitor: 20, perDay: 200 }, // tries to send one, with a right or a wrong code
-  voice: { perMinute: 20, perVisitor: 80, perDay: 400 }, // sentences; the free voice lasts for about 100 a day
   signIn: { perMinute: 5, perVisitor: 30, perDay: 10_000 }, // high, so that strangers can't easily lock Jhoncarlo out
 };
 

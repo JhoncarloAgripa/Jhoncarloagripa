@@ -5,9 +5,7 @@ import { test } from "node:test";
 import content from "../../content/portfolio.json" with { type: "json" };
 import { database } from "../records/database.test-help.mjs";
 import { KEPT_DAYS, Records } from "../records/records.js";
-import { FACES } from "../robot/face.js";
 import { chat } from "./chat.js";
-import { FEELINGS } from "./feelings.js";
 import { instructions } from "./instructions.js";
 import { Counter, MOST, visitorOf } from "./limits.js";
 import { code } from "./message.js";
@@ -16,8 +14,8 @@ import { CHAT, claudeFails, claudeSays, heard, MESSAGE, quietly, send, SITE } fr
 import { storage } from "./storage.test-help.mjs";
 import { BUTTONS, TOOLS } from "./tools.js";
 
-const PATHS = ["/", "/address", "/code", "/message", "/voice"];
-const BODIES = { "/message": { ...MESSAGE, code: "123456" }, "/voice": { words: "Hello" } };
+const PATHS = ["/", "/address", "/code", "/message"];
+const BODIES = { "/message": { ...MESSAGE, code: "123456" } };
 
 test("passes a question on to Claude Haiku, sends back only the spoken words, and saves both", async () => {
   const { response, asked, saved } = await send({ turns: ["Hi", "Hello!", "What can Jhoncarlo do?"], claude: () => claudeSays(["AI and ", "admin work."]) });
@@ -46,31 +44,10 @@ test("Claude can offer buttons the page knows, and can start a message", async (
   assert.equal((await saved()).said.length, 1);
 });
 
-test("the feeling at the beginning of an answer goes to his face, and never into his words", async () => {
-  const answered = async (words, more) => {
-    const { response, saved } = await send({ claude: () => claudeSays(words, more) });
-    return { ...(await heard(response)), kept: (await saved()).said[1]?.words };
-  };
-  for (const words of [["[happy] Hello!"], ["[", "hap", "py", "]", " ", "Hel", "lo!"], ["\n[Happy]\n\nHello!"], ["[happy]Hello!"]]) {
-    assert.deepEqual(await answered(words), { feel: "happy", say: "Hello!", kept: "Hello!" }, words.join("|"));
-  }
-  // Anything else is not a feeling. Words in brackets that he can't feel are left out, and all other words are kept.
-  assert.deepEqual(await answered(["[calm] Hello!"]), { say: "Hello!", kept: "Hello!" });
-  assert.deepEqual(await answered(["[toString] Hello!"]), { say: "Hello!", kept: "Hello!" });
-  for (const words of ["Hello [happy] you", "[1] is a number", "[a list of many things] is long", "[", "[happy"]) assert.deepEqual(await answered([words]), { say: words, kept: words });
-
-  assert.deepEqual(await answered(["[happy]"], { uses: [["take_message", ""]] }), { start: "message", say: "", kept: undefined });
-  const silent = await answered(["[happy]"]);
-  assert.match(silent.say, /ask that again/);
-  assert.equal(silent.feel, "embarrassed");
-});
-
-test("he can show every feeling that Claude can choose, and Claude knows them all", () => {
-  const words = instructions(content, "");
-  for (const feeling of Object.keys(FEELINGS)) {
-    assert.ok(Object.hasOwn(FACES, feeling), feeling);
-    assert.ok(words.includes(`[${feeling}] `), feeling);
-  }
+test("words in brackets are words like any others: the page has no face to show a feeling on", async () => {
+  const { response } = await send({ claude: () => claudeSays(["[1] is ", "a number"]) });
+  assert.deepEqual(await heard(response), { say: "[1] is a number" });
+  assert.doesNotMatch(instructions(content, ""), /\[happy\]|feeling/);
 });
 
 test("the page knows every button Claude can offer", async () => {
@@ -95,7 +72,7 @@ test("the page never sends more than the server accepts", async () => {
   for (const tooMuch of [[name + 1, words], [name, words + 1]]) assert.equal(code.read(messageOf(...tooMuch)), null);
 });
 
-test("answers only this website, at five addresses", async () => {
+test("answers only this website, at four addresses", async () => {
   for (const path of PATHS) {
     for (const origin of ["https://evil.example", "null", ""]) {
       const { response, asked } = await send({ path, origin });
@@ -105,7 +82,7 @@ test("answers only this website, at five addresses", async () => {
     assert.equal((await send({ path, method: "OPTIONS" })).response.status, 204);
     assert.equal((await send({ path, method: "GET" })).response.status, 405);
   }
-  for (const path of ["/chats", "/toString", "/message/", "/emailed", "/code/"]) assert.equal((await send({ path })).response.status, 404, path);
+  for (const path of ["/chats", "/voice", "/toString", "/message/", "/emailed", "/code/"]) assert.equal((await send({ path })).response.status, 404, path);
 });
 
 test("without a stand-in, the server uses the real internet", async () => {
@@ -139,7 +116,7 @@ test("refuses anything that is not a short conversation, before it costs money",
 });
 
 test("says why when somebody has asked too much, and then leaves Claude alone", async () => {
-  for (const [path, kind] of [["/", "question"], ["/address", "address"], ["/code", "code"], ["/message", "message"], ["/voice", "voice"]]) {
+  for (const [path, kind] of [["/", "question"], ["/address", "address"], ["/code", "code"], ["/message", "message"]]) {
     for (const allowed of ["minute", "day"]) {
       const { response, asked, visitors } = await send({ path, allowed, ...(BODIES[path] && { body: BODIES[path] }) });
       assert.equal(response.status, 429);
@@ -282,12 +259,13 @@ test("Ezeekiel knows the projects Jhoncarlo built, where their code is, and that
   for (const { name } of content.projects) assert.ok(instructions(content, "").includes(`"name": "${name}`), name);
 });
 
-test("Ezeekiel knows that his voice and sound effects are off until the visitor switches them on", () => {
+test("Ezeekiel knows that he is a chat on the page, and offers no voice, sounds or tour", () => {
   const words = instructions(content, "");
-  assert.ok(words.includes("two switches, Voice and Sound, both off at first") && words.includes("can switch each of them on"));
+  assert.ok(words.includes("chat window"));
+  assert.doesNotMatch(words, /robot|\bwing|cloud above|\bvoice\b|sound effects|switch|\btour\b/i);
 });
 
-test("Ezeekiel gets every date the way people say it, because his voice reads it aloud", () => {
+test("Ezeekiel gets every date the way people say it", () => {
   const words = instructions({ ...content, courses: [{ ...content.courses[0], completed: "2026-12-04" }] }, "");
   assert.ok(words.includes(`"completed": "December 4, 2026"`));
   assert.doesNotMatch(words, /"\d{4}-\d{2}-\d{2}"/);

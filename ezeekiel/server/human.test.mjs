@@ -13,8 +13,8 @@ const turnstile = (answer = { success: true, hostname: new URL(SITE).hostname, a
 const verifications = ({ asked }) => asked.filter(({ host }) => host === "challenges.cloudflare.com");
 
 test("without a pass or a token nothing gets in, not even far enough to use up the day's questions", async () => {
-  for (const path of ["/", "/address", "/code", "/message", "/voice"]) {
-    const { response, asked, visitors } = await send({ path, env, body: path === "/voice" ? { words: "Hello" } : undefined });
+  for (const path of ["/", "/address", "/code", "/message"]) {
+    const { response, asked, visitors } = await send({ path, env });
     assert.equal(response.status, 403, path);
     assert.deepEqual(await response.json(), { reason: "human" });
     assert.deepEqual([asked.length, visitors.length], [0, 0], "neither Claude, nor the limits, nor anybody else was asked");

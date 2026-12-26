@@ -59,7 +59,7 @@ const opening = ({ person, contact, ezeekiel }) => html`
     </section>`;
 
 const experience = (jobs) => html`
-      <div class="ledger" data-tour="experience">
+      <div class="ledger">
         <h3>Experience</h3>
         <ul class="entries">
           ${jobs.map((job) => html`<li class="entry" id="${slug(job.title)}">
@@ -68,7 +68,7 @@ const experience = (jobs) => html`
               <h4>${job.title}</h4>
               <p class="detail">${job.place}</p>
               <p class="highlight">${prose(job.highlight)}</p>
-              <ul class="duties" data-tour="duties">
+              <ul class="duties">
                 ${job.duties.map((duty) => html`<li>${duty}</li>
                 `)}
               </ul>
@@ -86,10 +86,9 @@ const proof = ({ title, badge, verify }) => {
 const badgePicture = (badge) => html`<img src="assets/badges/${badge}" width="720" height="491" alt="" loading="lazy" decoding="async">`;
 
 // On the screen all the courses stand in one list, in the order paper lists them, which scripts/orbit.js turns into
-// a ring. The empty caption and arrows below it are for that ring: they stay hidden without the script. While
-// Ezeekiel talks about the courses he keeps them in view (data-tour-keep), and the badge in front too.
+// a ring. The empty caption and arrows below it are for that ring: they stay hidden without the script.
 const orbit = (list) => html`
-      <div class="ledger orbit-ledger" data-tour="courses">
+      <div class="ledger orbit-ledger">
         <h3>Courses</h3>
         <div class="orbit">
           <ul class="orbit-list">
@@ -105,8 +104,8 @@ const orbit = (list) => html`
             })}
           </ul>
         </div>
-        <div class="orbit-caption" data-tour-keep hidden><p class="when"></p><p class="orbit-title"></p><a class="link"></a></div>
-        <div class="orbit-controls" data-tour-keep hidden>
+        <div class="orbit-caption" hidden><p class="when"></p><p class="orbit-title"></p><a class="link"></a></div>
+        <div class="orbit-controls" hidden>
           <button class="orbit-prev" type="button" aria-label="Previous course"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
           <span class="orbit-count"></span>
           <span class="orbit-progress"><i></i></span>
@@ -142,7 +141,7 @@ const courses = (list) =>
       </div>`);
 
 const education = (schools) => html`
-      <div class="ledger" data-tour="education">
+      <div class="ledger">
         <h3>Education</h3>
         <ul class="entries">
           ${schools.map((entry) => html`<li class="entry" id="${slug(entry.title)}">
@@ -169,7 +168,7 @@ const credentials = (content) => html`
       ${education(content.education)}
     </section>`;
 
-const skillGroup = (kind, part) => ({ name, items }) => html`<div class="ledger ${kind}" data-tour="${part}">
+const skillGroup = (kind) => ({ name, items }) => html`<div class="ledger ${kind}">
         <h3>${name}</h3>
         <ul>
           ${items.map((item) => html`<li>${item}</li>
@@ -181,28 +180,27 @@ const skillGroup = (kind, part) => ({ name, items }) => html`<div class="ledger 
 const skills = ({ skills: { main, others } }) => html`
     <section class="skills" id="skills" aria-labelledby="skills-title">
       <h2 id="skills-title">Skills</h2>
-      ${skillGroup("main-skill", "main")(main)}
-      ${others.map(skillGroup("other-skill", "others"))}
+      ${skillGroup("main-skill")(main)}
+      ${others.map(skillGroup("other-skill"))}
     </section>`;
 
 // Each project has the year on the left and what it is on the right, like Experience. The one that is Ezeekiel himself
-// is shown only while he is on the page, and opens his chat (scripts/ezeekiel/main.js). His tour points at him and at
-// the rest (data-tour), so the entries have no addresses of their own: one would clash with his. While he talks about
-// a project, his cloud keeps off its words (data-tour-keep). Paper has its own shorter line, with what it was built with.
+// is shown only while he is on the page, and opens his chat (scripts/ezeekiel/main.js). Paper has its own shorter line,
+// with what it was built with.
 const projects = ({ projects: list, ezeekiel }) => html`
     <section class="projects" id="projects" aria-labelledby="projects-title">
       <h2 id="projects-title">Projects</h2>
       <div class="ledger project-ledger">
         <ul class="entries">
-          ${list.filter(({ assistant }) => !assistant || ezeekiel).map(({ name, year, about, madeWith, paper, code, assistant }) => html`<li class="entry" data-tour="${assistant ? "assistant" : "others"}">
+          ${list.filter(({ assistant }) => !assistant || ezeekiel).map(({ name, year, about, madeWith, paper, code, assistant }) => html`<li class="entry">
             <p class="when">${time(year, `${year}`)}</p>
-            <div class="what" data-tour-keep>
+            <div class="what">
               <h3>${name}</h3>
               <p class="highlight">${prose(about)}</p>
               <p class="paper-only">${prose(paper)} <span class="made-with">Built with ${madeWith}.</span></p>
               <p class="detail">Built with ${madeWith}.</p>
               <p class="project-links">
-                ${assistant && html`<a class="link ask" href="#ezeekiel">Meet him</a>`}
+                ${assistant && html`<a class="link ask" href="#ezeekiel">Chat with him</a>`}
                 <a class="link" href="${code}" aria-label="See the code: ${name}">See the code</a>
               </p>
             </div>
@@ -215,9 +213,9 @@ const projects = ({ projects: list, ezeekiel }) => html`
 const about = ({ person }) => html`
     <section class="about" id="about" aria-labelledby="about-title">
       <h2 class="visually-hidden" id="about-title">About</h2>
-      <p class="statement" data-tour="statement">${prose(person.statement)}</p>
-      <div class="portrait" data-tour="portrait"><img src="assets/portrait.webp" width="800" height="943" alt="${person.portraitDescription}" loading="lazy" decoding="async"></div>
-      <div class="background" data-tour="background">
+      <p class="statement">${prose(person.statement)}</p>
+      <div class="portrait"><img src="assets/portrait.webp" width="800" height="943" alt="${person.portraitDescription}" loading="lazy" decoding="async"></div>
+      <div class="background">
         <p>${prose(person.background)}</p>
         <dl class="facts">
           <dt>Based in</dt><dd>${person.basedIn}</dd>
@@ -231,14 +229,14 @@ const contactSection = ({ person, contact, legal, ezeekiel }) => {
   const [mailbox, host] = contact.email.split("@");
   return html`
     <section class="shore contact" id="contact" aria-labelledby="contact-title">
-      <div class="standing" data-tour="email">
+      <div class="standing">
         <h2 id="contact-title">${contact.invitation}</h2>
         <p>${contact.note}</p>
         <a class="email" id="email" href="mailto:${contact.email}" data-on-water>${mailbox}<wbr>@${host}</a>
       </div>
       <div class="shallows">
         <p class="copy-status" role="status"></p>
-        <div class="actions" data-tour="links">
+        <div class="actions">
           ${contact.profiles.map(({ name, url }) => html`<a class="link" href="${url}" rel="me">${name}</a>
           `)}
           <a class="link" href="${cvFile(person)}" download>Download CV</a>
@@ -256,40 +254,30 @@ const contactSection = ({ person, contact, legal, ezeekiel }) => {
     </section>`;
 };
 
-// The assistant who flies over the page. He stays hidden until scripts/ezeekiel/main.js brings him to life.
-const assistant = ({ person, contact, ezeekiel: { server, turnstile, ...lines }, recorded }) => {
-  const setup = { server, turnstile, contact: { email: contact.email, cv: cvFile(person), privacy: LEGAL_PAGE }, lines, recorded };
+// The assistant: a round button in the corner, and the chat window it opens. Both stay hidden until
+// scripts/ezeekiel/main.js runs, as neither works without scripts.
+const assistant = ({ person, contact, ezeekiel: { server, turnstile, ...lines } }) => {
+  const setup = { server, turnstile, contact: { email: contact.email, cv: cvFile(person), privacy: LEGAL_PAGE }, lines };
   return html`
-  <canvas class="sparks behind" aria-hidden="true"></canvas>
-  <canvas class="sparks" aria-hidden="true"></canvas>
-  <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, virtual assistant" data-setup="${JSON.stringify(setup)}" hidden>
-    <div class="cloud">
-      <button class="close" type="button" aria-label="Close"></button>
-      <div class="cloud-words" role="group" aria-label="What Ezeekiel says" tabindex="0"></div>
-      <div class="cloud-buttons"></div>
+  <aside class="ezeekiel" id="ezeekiel" aria-label="Ezeekiel, AI assistant" data-setup="${JSON.stringify(setup)}" hidden>
+    <div class="panel" id="chat" role="dialog" aria-label="Chat with Ezeekiel" tabindex="-1" hidden>
+      <header class="panel-head">
+        <p><strong>Ezeekiel</strong> AI assistant</p>
+        <button class="close" type="button" aria-label="Close the chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      </header>
+      <div class="panel-words" role="group" aria-label="What Ezeekiel says" tabindex="0"></div>
+      <div class="panel-buttons"></div>
       <div class="human"></div>
-      <div class="senses">
-        <button type="button" data-sense="voice" aria-pressed="false" aria-label="Voice" title="Read answers aloud">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5v3 M8 7.5v9 M12 4.5v15 M16 8.5v7 M20 10.5v3" /></svg>
-          <span aria-hidden="true">Voice</span>
-        </button>
-        <button type="button" data-sense="sounds" aria-pressed="false" aria-label="Sound" title="Sound effects">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z M15.5 9a4.2 4.2 0 0 1 0 6 M18 6.5a7.8 7.8 0 0 1 0 11" /></svg>
-          <span aria-hidden="true">Sound</span>
-        </button>
-      </div>
+      <form>
+        <input type="text" enterkeyhint="send" spellcheck="true">
+        <textarea rows="2" hidden></textarea>
+        <p class="count" aria-hidden="true" hidden></p>
+        <button class="button" type="submit">Ask</button>
+      </form>
     </div>
-    <div class="body">
-      <img src="assets/ezeekiel/ezeekiel.webp" width="480" height="480" alt="" decoding="async">
-      <canvas aria-hidden="true"></canvas>
-      <button type="button" aria-label="Talk to Ezeekiel" aria-expanded="false"></button>
-    </div>
-    <form>
-      <input type="text" enterkeyhint="send" spellcheck="true">
-      <textarea rows="2" hidden></textarea>
-      <p class="count" aria-hidden="true" hidden></p>
-      <button class="button" type="submit">Ask</button>
-    </form>
+    <button class="launcher" type="button" aria-label="Chat with Ezeekiel" aria-expanded="false" aria-controls="chat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 4h13A2.5 2.5 0 0 1 21 6.5v8a2.5 2.5 0 0 1-2.5 2.5H18v4l-4.5-4h-8A2.5 2.5 0 0 1 3 14.5v-8A2.5 2.5 0 0 1 5.5 4Z" /></svg>
+    </button>
     <p class="visually-hidden" role="status"></p>
   </aside>`;
 };
@@ -317,9 +305,6 @@ const renderPortfolio = (content) =>
   ${content.ezeekiel && assistant(content)}`,
   );
 
-/**
- * Ezeekiel is on the page only when his server has an address, so visitors never meet a chat that can't answer.
- * `recorded` names the recordings of his voice that the site has (ezeekiel/recordings).
- */
-export const renderPage = ({ ezeekiel, ...content }, { recorded = [] } = {}) =>
-  renderPortfolio({ ...content, ezeekiel: ezeekiel?.server && ezeekiel, recorded });
+/** Ezeekiel is on the page only when his server has an address, so visitors never meet a chat that can't answer. */
+export const renderPage = ({ ezeekiel, ...content }) =>
+  renderPortfolio({ ...content, ezeekiel: ezeekiel?.server && ezeekiel });

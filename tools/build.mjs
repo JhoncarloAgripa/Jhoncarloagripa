@@ -2,7 +2,7 @@
 //   node tools/build.mjs
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { findGaps, readContent, readRecordings } from "./content.mjs";
+import { findGaps, readContent } from "./content.mjs";
 import { printCv } from "./cv.mjs";
 import { LEGAL_PAGE } from "./frame.mjs";
 import { renderLegalPage } from "./legal.mjs";
@@ -28,7 +28,7 @@ try {
     console.log(`Took the hidden notes (${notes.join(", ")}) out of ${path.slice(path.indexOf("site")).replaceAll("\\", "/")}.`);
   }
 
-  writeFileSync(page, renderPage(content, { recorded: readRecordings() }));
+  writeFileSync(page, renderPage(content));
   console.log("Built site/index.html.");
   writeFileSync(new URL(LEGAL_PAGE, SITE), renderLegalPage(content));
   console.log(`Built site/${LEGAL_PAGE}.`);

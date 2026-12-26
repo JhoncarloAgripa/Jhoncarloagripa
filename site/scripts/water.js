@@ -519,7 +519,7 @@ import { calm } from "./motion.js";
     element.addEventListener("pointerup", (event) => dropRing(event, 1), { passive: true }); // a click or a tap, never a swipe
   }
 
-  // Ezeekiel touches the water when he skims it (scripts/ezeekiel/main.js).
+  // The name drops back onto the water (scripts/name.js).
   addEventListener("ripple", ({ detail }) => dropRing(detail, detail.strength));
 
   // The name lifts off the water on its way into the menu (scripts/name.js). Water that holds still changes only when

@@ -3,8 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { coursesByDay, readContent, readRecordings } from "./content.mjs";
-import * as spots from "../site/scripts/ezeekiel/spots.js";
+import { coursesByDay, readContent } from "./content.mjs";
 import { LEGAL_PAGE } from "./frame.mjs";
 import { renderLegalPage } from "./legal.mjs";
 import { MISSING_PAGE, renderMissingPage } from "./missing.mjs";
@@ -14,12 +13,10 @@ import { pagePolicy } from "./security.mjs";
 import { html, prose, slug } from "./text.mjs";
 
 const SITE = new URL("../site/", import.meta.url);
-const { cloudBox } = spots;
 const content = readContent();
-const recorded = readRecordings();
-const page = renderPage(content, { recorded });
+const page = renderPage(content);
 const SERVER = content.ezeekiel.server ?? "https://ezeekiel.example.com/";
-const pageWithEzeekiel = renderPage({ ...content, ezeekiel: { ...content.ezeekiel, server: SERVER } }, { recorded });
+const pageWithEzeekiel = renderPage({ ...content, ezeekiel: { ...content.ezeekiel, server: SERVER } });
 const legalPage = renderLegalPage(content);
 const missingPage = renderMissingPage(content);
 
@@ -85,7 +82,6 @@ test("the courses stand once in the ring for the screen, and in their groups for
   const ring = page.match(/<ul class="orbit-list">([\s\S]*?)\n\s*<\/ul>/)?.[1] ?? "";
   const ids = all(/<li id="([^"]+)"/g, ring);
   assert.deepEqual(ids, inPapersOrder(content.courses).map(({ title }) => slug(title)), "every course, in the order paper lists them");
-  assert.deepEqual(all(/class="([^"]*)" data-tour="courses"/g, page), ["ledger orbit-ledger"], "Ezeekiel points at the ring");
   for (const { title, badge, verify } of content.courses) {
     const label = verify ? "Verify badge" : "View certificate";
     assert.ok(ring.includes(`${html`href="${verify ?? `assets/badges/${badge}`}" aria-label="${label}: ${title}">${label}</a>`}`), title);
@@ -96,15 +92,15 @@ test("the ring keeps paper's order when the content lists a course out of its gr
   const [first, ...rest] = content.courses;
   const listed = [...rest, first];
   assert.notDeepEqual(inPapersOrder(listed), listed, "this list is out of paper's order");
-  const ring = renderPage({ ...content, courses: listed }, { recorded }).match(/<ul class="orbit-list">([\s\S]*?)\n\s*<\/ul>/)?.[1] ?? "";
+  const ring = renderPage({ ...content, courses: listed }).match(/<ul class="orbit-list">([\s\S]*?)\n\s*<\/ul>/)?.[1] ?? "";
   assert.deepEqual(all(/<li id="([^"]+)"/g, ring), inPapersOrder(listed).map(({ title }) => slug(title)));
 });
 
 test("a degree he is still studying for says when he expects to finish, on the screen and on paper", () => {
   const studying = { title: "Bachelor of Science", school: "A college", from: 2026, to: 2027, expected: true };
-  const one = renderPage({ ...content, education: [studying] }, { recorded });
+  const one = renderPage({ ...content, education: [studying] });
   assert.match(one, /<p class="when"><time datetime="2026">2026<\/time> to <time datetime="2027">2027<\/time> \(expected\)<\/p>/);
-  const done = renderPage({ ...content, education: [{ ...studying, expected: undefined }] }, { recorded });
+  const done = renderPage({ ...content, education: [{ ...studying, expected: undefined }] });
   assert.doesNotMatch(done, /\(expected\)/);
 });
 
@@ -123,15 +119,9 @@ test("each project says what it is, what it was built with, and where its code i
 });
 
 test("only Ezeekiel's own project opens his chat, and only while he is on the page", () => {
-  const meet = (text) => all(/<li class="entry" data-tour="(\w+)">(?:(?!<\/li>)[\s\S])*?<a class="link ask" href="#ezeekiel">Meet him<\/a>/g, text);
-  assert.deepEqual(meet(pageWithEzeekiel), ["assistant"]);
+  const meet = (text) => all(/<h3>([^<]+)<\/h3>(?:(?!<\/li>)[\s\S])*?<a class="link ask" href="#ezeekiel">Chat with him<\/a>/g, text);
+  assert.deepEqual(meet(pageWithEzeekiel), content.projects.filter(({ assistant }) => assistant).map(({ name }) => name));
   assert.deepEqual(meet(renderPage({ ...content, ezeekiel: undefined })), []);
-  assert.deepEqual(all(/<li class="entry" data-tour="(\w+)">/g), content.projects.map(({ assistant }) => (assistant ? "assistant" : "others")), "he points at himself, and at the rest");
-});
-
-test("Ezeekiel keeps a project's words in view while he talks about it", () => {
-  const kept = all(/<li class="entry" data-tour="\w+">\s*<p class="when">[\s\S]*?<\/p>\s*<div class="what" (data-tour-keep)>/g);
-  assert.equal(kept.length, content.projects.length);
 });
 
 test("the projects come after the skills they show, in the page and in the menu", () => {
@@ -162,48 +152,6 @@ test("the light shines under the link of the section being read, also while the 
   assert.ok(placeLight, "placeLight is found");
   assert.match(placeLight, /root\.dataset\.reading/);
   assert.doesNotMatch(placeLight, /aria-current/, "two links can be marked for a moment, and the first is not always the one");
-});
-
-test("each of Ezeekiel's switches is called by the word on it", () => {
-  const switches = [...pageWithEzeekiel.matchAll(/data-sense="\w+"[^>]*\saria-label="([^"]+)"[^>]*>[\s\S]*?<span aria-hidden="true">([^<]+)<\/span>/g)];
-  assert.equal(switches.length, 2);
-  for (const [, name, word] of switches) assert.ok(name.toLowerCase().startsWith(word.toLowerCase()), `"${name}" for "${word}"`);
-});
-
-test("Ezeekiel's voice and sound effects start off, until the visitor switches them on", () => {
-  assert.deepEqual(all(/data-sense="(\w+)" aria-pressed="false"/g), ["voice", "sounds"]);
-});
-
-test("Ezeekiel keeps the ring's caption and arrows in view while he talks about the courses", () => {
-  assert.equal(all(/<div class="orbit-(caption|controls)" data-tour-keep hidden>/g, page).join(), "caption,controls");
-});
-
-test("the tour stops the courses low enough for Ezeekiel's cloud above the ring, as far as the screen has room", () => {
-  const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
-  // The media queries that give the courses their own scroll-margin-top, as [query, value].
-  const rules = [...css.matchAll(/@media ([^{]+) \{\s*\.orbit-ledger \{ scroll-margin-top: ([^;]+); \}\s*\}/g)].map(([, query, value]) => [query, value]);
-  const holds = (query, [width, height]) => query.split(",").some((either) => [...either.matchAll(/\((min|max)-(width|height): ([\d.]+)rem\)/g)]
-    .every(([, end, side, value]) => { const size = side === "width" ? width : height; return end === "min" ? size >= value * 16 : size <= value * 16; }));
-  // A value in pixels on a screen this high: rem, viewport heights and clamp().
-  const px = (value, [, height]) => Function("clamp", `return ${value.replace(/([\d.]+)rem/g, "($1 * 16)").replace(/([\d.]+)s?vh/g, `($1 * ${height} / 100)`)}`)(
-    (low, wanted, high) => Math.max(low, Math.min(wanted, high)));
-  const lower = (screen) => rules.filter(([query]) => holds(query, screen)).reduce((most, [, value]) => Math.max(most, px(value, screen)), 0);
-  // Measured in a browser: on these the cloud stands over the ring and lands on the badge in front unless it stops lower.
-  for (const screen of [[375, 667], [390, 844], [412, 915], [800, 1000], [1024, 768], [1100, 800]])
-    assert.ok(lower(screen) >= 160, `at ${screen.join("x")} the courses stop ${lower(screen)}px lower; the cloud needs about 10rem`);
-  // At 1024x600 the cloud reaches 422px down. The badge begins 265px below the top of the courses, which stand 88px
-  // below the top of the screen plus what they stop lower, and is 133px high: it must begin below the cloud and end on the screen.
-  const short = lower([1024, 600]);
-  assert.ok(88 + short + 265 >= 422, `at 1024x600 the badge begins at ${88 + short + 265}px, under the cloud that ends at 422px`);
-  assert.ok(88 + short + 265 + 133 <= 600, `at 1024x600 the badge ends at ${88 + short + 398}px, past the bottom of the screen`);
-  // At 320x568 the cloud reaches 396px down, and the badge (larger than half the ring there) begins 228px below the top
-  // of the courses and is 105px high.
-  const small = lower([320, 568]);
-  assert.ok(88 + small + 228 >= 396, `at 320x568 the badge begins at ${88 + small + 228}px, under the cloud that ends at 396px`);
-  assert.ok(88 + small + 228 + 105 <= 568, `at 320x568 the badge ends at ${88 + small + 333}px, past the bottom of the screen`);
-  // Too short for the cloud above and the badge below it, or wide enough for the cloud to stand beside the ring.
-  for (const screen of [[667, 375], [844, 390], [1200, 800], [1280, 900], [1920, 1080]])
-    assert.equal(lower(screen), 0, `at ${screen.join("x")} the courses should stop where every other part does`);
 });
 
 test("the ring turns with a script of the site's own", () => {
@@ -238,7 +186,8 @@ test("privacy and terms can be read from the bottom of the page, and that page r
 });
 
 test("Ezeekiel is on the page only when his server has an address, and the page may talk to nothing else", () => {
-  assert.ok(pageWithEzeekiel.includes(`connect-src &#39;self&#39; ${new URL(SERVER).origin};`));
+  assert.ok(pageWithEzeekiel.includes(`connect-src ${new URL(SERVER).origin};`));
+  assert.doesNotMatch(pageWithEzeekiel, /worker-src|connect-src[^;]*self/, "only his server is asked, and nothing runs beside the page");
   for (const part of [`id="ezeekiel"`, `href="#ezeekiel"`, "scripts/ezeekiel/main.js"]) assert.ok(pageWithEzeekiel.includes(part), part);
 
   for (const ezeekiel of [undefined, { ...content.ezeekiel, server: undefined }]) {
@@ -250,8 +199,7 @@ test("Ezeekiel is on the page only when his server has an address, and the page 
 test("Ezeekiel gets everything he needs in one piece", () => {
   const [setup] = all(/ data-setup="([^"]+)"/g).map((text) => JSON.parse(text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")));
   const { server, turnstile, ...lines } = { ...content.ezeekiel, server: SERVER };
-  assert.deepEqual(setup, { server, turnstile, contact: { email: content.contact.email, cv: cvFile(content.person), privacy: LEGAL_PAGE }, lines, recorded });
-  assert.ok(recorded.length, "and the recordings of his voice");
+  assert.deepEqual(setup, { server, turnstile, contact: { email: content.contact.email, cv: cvFile(content.person), privacy: LEGAL_PAGE }, lines });
 });
 
 test("visitors can read what happens to their chats, wherever they can chat", () => {
@@ -262,7 +210,7 @@ test("visitors can read what happens to their chats, wherever they can chat", ()
 
 test("the chat tells visitors that it is saved, before they ask anything", () => {
   const talk = readFileSync(new URL("scripts/ezeekiel/talk.js", SITE), "utf8");
-  assert.match(/open\(opening[^]*?\n  \}/.exec(talk)?.[0] ?? "", /note: this\.#privacy\(\)/);
+  assert.match(/\n  open\(\)[^]*?\n  \}/.exec(talk)?.[0] ?? "", /note: this\.#privacy\(\)/);
   assert.match(/#startMessage\(found[^]*?\n  \}/.exec(talk)?.[0] ?? "", /this\.#privacy\(\)/, "also when a visitor only leaves a message");
 });
 
@@ -279,49 +227,22 @@ test("an address that leads nowhere shows the site's own page, which works from 
   assert.ok(!/<script|<style|\sstyle=|\son[a-z]+=/.test(missingPage));
 });
 
-test("Ezeekiel's tour has a stop for every link in the menu, and nothing else", () => {
-  assert.deepEqual(Object.keys(content.ezeekiel.tour.stops).sort(), all(/<a href="#([^"]+)"/g).sort());
-});
-
-test("on his tour he only points at parts of the page that are there, in the section he is showing", () => {
-  for (const [stop, { steps }] of Object.entries(content.ezeekiel.tour.stops)) {
-    const section = new RegExp(`<section [^>]*id="${stop}"[\\s\\S]*?</section>`).exec(page)?.[0];
-    assert.ok(section, stop);
-    for (const { at } of steps) if (at) assert.ok(section.includes(`data-tour="${at}"`), `${stop}: ${at}`);
-    assert.ok(steps[0].at, `${stop} begins somewhere`);
-  }
-});
-
-test("whatever brings the visitor here, the tour shows every stop once", () => {
-  const stops = Object.keys(content.ezeekiel.tour.stops).sort();
-  for (const { label, order } of content.ezeekiel.tour.interests) assert.deepEqual([...order].sort(), stops, label);
-});
-
-test("his cloud always stays on the screen", () => {
-  const cloud = { width: 340, height: 200 };
-  for (const width of [360, 820, 1920]) {
-    for (const x of [0, width / 2, width]) {
-      const box = cloudBox({ x, y: 600 }, 112, cloud, { width });
-      assert.ok(box.left >= 0 && box.right <= width && box.bottom < 600, `${x} of ${width}`);
-    }
-  }
-});
-
-test("his cloud is a square box, with one small point down to his head", () => {
-  const cloud = /<div class="cloud">[\s\S]*?<div class="cloud-words"/.exec(page)?.[0] ?? "";
-  assert.ok(cloud, "the cloud is on the page");
-  assert.doesNotMatch(cloud, /<svg/, "no drawn outline");
-  assert.doesNotMatch(readFileSync(new URL("scripts/ezeekiel/cloud.js", SITE), "utf8"), /function outline|setAttribute\("d"/, "nothing draws bumps");
+test("Ezeekiel is a round button with a speech bubble that stands still, and opens the chat", () => {
+  const [launcher] = all(/(<button class="launcher"[\s\S]*?<\/button>)/g);
+  assert.match(launcher, /type="button" aria-label="Chat with Ezeekiel" aria-expanded="false" aria-controls="chat"/);
+  assert.equal(all(/(<path )/g, launcher).length, 1, "one bubble, and nothing else");
+  assert.match(pageWithEzeekiel, /<div class="panel" id="chat" [^>]*hidden>/, "closed until somebody opens it");
   const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
-  const box = /\n\.cloud \{([^}]+)\}/.exec(css)?.[1] ?? "";
-  assert.match(box, /background: var\(--cloud\);/);
-  const corner = /border-radius: ([\d.]+)rem;/.exec(box);
-  assert.ok(corner && +corner[1] <= 0.75, `square, with corners rounded no more than 0.75rem: ${corner?.[1]}`);
-  assert.match(css, /\.cloud::before \{[^}]*rotate: 45deg;/, "the point");
-  assert.doesNotMatch(css, /\.cloud::after/, "no second puff");
-  const { TAIL } = spots;
-  assert.ok(TAIL > 0 && TAIL < 26, `the point needs less room above his head than the puffs did: ${TAIL}px`);
-  assert.match(css, new RegExp(`bottom: calc\\(var\\(--head, 3rem\\) \\+ ${TAIL}px\\);`), "the styles leave the same room as spots.js");
+  const rules = [...css.matchAll(/([^{}]*\.launcher[^{}]*)\{([^}]*)\}/g)];
+  assert.ok(rules.length);
+  for (const [, selector, rule] of rules) assert.doesNotMatch(rule, /transition|animation|transform|translate|scale|rotate/, selector.trim());
+});
+
+test("nothing of the robot is left: no body, voice, sounds, sparks or tour", () => {
+  assert.deepEqual(readdirSync(new URL("scripts/ezeekiel/", SITE)).sort(), ["human.js", "main.js", "panel.js", "talk.js", "words.js"]);
+  assert.ok(!existsSync(new URL("assets/ezeekiel", SITE)));
+  assert.doesNotMatch(pageWithEzeekiel, /data-tour|data-sense|class="sparks|ezeekiel\.webp/);
+  for (const words of [JSON.stringify(content.legal), JSON.stringify(content.projects), JSON.stringify(content.ezeekiel)]) assert.doesNotMatch(words, /\btour\b|\bvoice\b|\bsounds\b|\bflew\b|\brobot\b/i);
 });
 
 test("no key is in any file that gets published", () => {
@@ -363,7 +284,7 @@ test("motion that starts by itself stops when the device asks for less motion, a
   const motion = read("motion.js");
   assert.match(motion, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/, "the device decides (tools/motion.test.mjs)");
   assert.doesNotMatch(motion, /sessionStorage|querySelector/, "nothing kept, nothing to click");
-  for (const file of ["water.js", "air.js", "sea.js", "rise.js", "orbit.js", "ezeekiel/main.js"]) {
+  for (const file of ["water.js", "air.js", "sea.js", "rise.js", "orbit.js"]) {
     assert.match(read(file), /\{ [^}]*\bcalm\b[^}]*\} (?:from|= await import\() ?"(?:\.|\.\.)\/motion\.js"/, `${file} asks motion.js`);
     assert.doesNotMatch(read(file), /matchMedia\("\(prefers-reduced-motion: reduce\)"\)|askedForLess/, `${file} asks motion.js, and only that`);
   }
@@ -399,7 +320,7 @@ test("Turnstile is let in from Cloudflare only where Ezeekiel uses it, and the p
   // Turnstile loads its own script again when the copy a browser kept is out of date, by a plain address: only a policy
   // named "default" sees that, and main.js makes one that lets in nothing but Turnstile's script
   assert.match(policy, /trusted-types ezeekiel default(;|$)/);
-  assert.match(pagePolicy({ ezeekiel: { ...content.ezeekiel, turnstile: undefined } }), /trusted-types ezeekiel(;|$)/);
+  assert.match(pagePolicy({ ezeekiel: { ...content.ezeekiel, turnstile: undefined } }), /trusted-types 'none'(;|$)/);
   assert.match(pagePolicy({}), /trusted-types 'none'(;|$)/);
   const main = readFileSync(new URL("scripts/ezeekiel/main.js", SITE), "utf8");
   assert.match(main, /if \(turnstile\) letTurnstileReload\(globalThis\.trustedTypes\);/);

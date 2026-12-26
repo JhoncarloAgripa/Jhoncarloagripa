@@ -114,10 +114,8 @@ export class Orbit {
   tell() {
     const i = this.at(this.pos);
     if (i === this.front) return;
-    this.items[this.front]?.removeAttribute("data-tour-keep");
     this.front = i;
     const item = this.items[i];
-    item.setAttribute("data-tour-keep", ""); // Ezeekiel keeps the badge in front in view while he talks about the courses
     const link = item.querySelector("a");
     const title = item.querySelector("h4").textContent;
     const shown = this.caption.querySelector(".link");

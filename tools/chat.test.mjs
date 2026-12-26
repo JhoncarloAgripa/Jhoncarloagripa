@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { linksIn } from "../site/scripts/ezeekiel/cloud.js";
+import { linksIn } from "../site/scripts/ezeekiel/panel.js";
 import { readContent } from "./content.mjs";
 import { detailsIn } from "../site/scripts/ezeekiel/talk.js";
 import { WORDS, languageOf } from "../site/scripts/ezeekiel/words.js";

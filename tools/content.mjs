@@ -1,11 +1,10 @@
 // Reads content/portfolio.json and checks it, so a typing mistake is explained
 // in plain words here instead of showing up on the page.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const CONTENT_FILE = new URL("../content/portfolio.json", import.meta.url);
 const BADGES = new URL("../site/assets/badges/", import.meta.url);
-const RECORDINGS = new URL("../site/assets/ezeekiel/voice/", import.meta.url);
 
 // A rule gets a value and returns what is wrong with it, or "" when it is fine.
 const text = (value) => (typeof value === "string" && value.trim() ? "" : "needs some text");
@@ -25,20 +24,6 @@ const turnstileKey = (value) =>
 
 const optional = (rule) => ({ optional: rule });
 const listOf = (item) => ({ listOf: item });
-
-/** The stops of Ezeekiel's tour, and the parts of each that he can point at (data-tour in tools/page.mjs). */
-export const TOUR = {
-  credentials: ["experience", "duties", "courses", "education"],
-  skills: ["main", "others"],
-  projects: ["assistant", "others"], // Ezeekiel's own project, and the rest
-  about: ["statement", "portrait", "background"],
-  contact: ["email", "links"],
-};
-const stopName = (value) => (Object.hasOwn(TOUR, value) ? "" : `must be one of ${Object.keys(TOUR).join(", ")}`);
-const partOf = (stop) => (value) => (TOUR[stop].includes(value) ? "" : `must be one of ${TOUR[stop].join(", ")}`);
-// At every step he says something, and can point at a part; at the end of a stop he can ask the visitor something.
-// `chat` is how he opens the chat when the visitor asks about the stop.
-const tourStop = (stop) => ({ steps: listOf({ at: optional(partOf(stop)), say: text }), ask: optional(text), chat: text });
 
 /** The shape of portfolio.json: every field the page knows about, and the rule it follows. */
 const SHAPE = {
@@ -87,17 +72,9 @@ const SHAPE = {
   ezeekiel: optional({
     server: optional(webAddress), // where ezeekiel/server is online; without it Ezeekiel is not on the page
     turnstile: optional(turnstileKey), // the site key of the Turnstile widget his server checks (ezeekiel/server/human.js)
-    greeting: text,
-    declined: text,
-    opening: text,
+    opening: text, // the first thing in his chat
     privacy: text, // at the bottom of the page
-    questions: listOf(text),
-    tour: {
-      start: text, // asks what brings the visitor here
-      interests: listOf({ label: text, reply: text, order: listOf(stopName) }), // each answer, and the order of the stops for it
-      stops: Object.fromEntries(Object.keys(TOUR).map((stop) => [stop, tourStop(stop)])),
-      end: text,
-    },
+    questions: listOf(text), // buttons below the opening
   }),
 };
 
@@ -151,10 +128,6 @@ export const coursesByDay = (courses) =>
       .map(([completed, taken]) => ({ completed, taken }))
       .sort((a, b) => b.completed.localeCompare(a.completed)),
   }));
-
-/** The names of the recordings of Ezeekiel's voice that the site has (made by ezeekiel/recordings). */
-export const readRecordings = () =>
-  existsSync(RECORDINGS) ? readdirSync(RECORDINGS).filter((name) => name.endsWith(".mp3")).map((name) => name.slice(0, -".mp3".length)).sort() : [];
 
 export function readContent() {
   let content;
