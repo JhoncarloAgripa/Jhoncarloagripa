@@ -1,7 +1,7 @@
 // Checks the finished page and the folder that gets published.
 
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import { coursesByDay, readContent } from "./content.mjs";
 import { LEGAL_PAGE } from "./frame.mjs";
@@ -198,7 +198,7 @@ test("Ezeekiel is on the page only when his server has an address, and the page 
 
 test("Ezeekiel gets everything he needs in one piece", () => {
   const [setup] = all(/ data-setup="([^"]+)"/g).map((text) => JSON.parse(text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&")));
-  const { server, turnstile, ...lines } = { ...content.ezeekiel, server: SERVER };
+  const { server, turnstile, invitation, ...lines } = { ...content.ezeekiel, server: SERVER };
   assert.deepEqual(setup, { server, turnstile, contact: { email: content.contact.email, cv: cvFile(content.person), privacy: LEGAL_PAGE }, lines });
 });
 
@@ -208,16 +208,23 @@ test("visitors can read what happens to their chats, wherever they can chat", ()
   assert.ok(!renderPage({ ...content, ezeekiel: undefined }).includes(line));
 });
 
-test("the chat begins with one short line, and says that it is saved before a visitor gives a name or address", () => {
-  assert.equal(content.ezeekiel.opening, "Ask me anything, or give me your feedback.");
+test("Ezeekiel greets the visitor, below a line in the heading that invites questions and feedback", () => {
+  assert.equal(content.ezeekiel.opening, "Hello there! How may I help you?");
+  assert.equal(content.ezeekiel.invitation, "Ask me anything, or give me your feedback.");
+  const [head] = all(/(<header class="panel-head">[\s\S]*?<\/header>)/g);
+  assert.ok(head.includes(`<p class="invitation">${content.ezeekiel.invitation}</p>`), "it stays in view while the messages scroll");
+});
+
+test("the chat says that it is saved before a visitor gives a name or address", () => {
   const talk = readFileSync(new URL("scripts/ezeekiel/talk.js", SITE), "utf8");
   const part = (pattern) => pattern.exec(talk)?.[0] ?? assert.fail(`${pattern}`);
   assert.doesNotMatch(part(/\n  open\(\)[^]*?\n  \}/), /note/);
   assert.match(part(/#startMessage\(found[^]*?\n  \}/), /this\.#privacy\(\)/);
 });
 
-test("Ezeekiel's profile stands in the window's heading, and beside everything he says", () => {
-  assert.match(pageWithEzeekiel, /<header class="panel-head">\s*<span class="avatar" aria-hidden="true"><svg/);
+test("Ezeekiel's picture stands in the window's heading, on his button, and beside everything he says", () => {
+  assert.match(pageWithEzeekiel, /<header class="panel-head">\s*<img class="avatar" src="assets\/ezeekiel\.webp" width="192" height="192" alt="">/);
+  assert.ok(statSync(new URL("assets/ezeekiel.webp", SITE)).size < 20_000, "small enough to come with every page");
   assert.match(readFileSync(new URL("scripts/ezeekiel/panel.js", SITE), "utf8"), /\.avatar"\)\.cloneNode\(true\)/);
 });
 
@@ -234,10 +241,11 @@ test("an address that leads nowhere shows the site's own page, which works from 
   assert.ok(!/<script|<style|\sstyle=|\son[a-z]+=/.test(missingPage));
 });
 
-test("Ezeekiel is a round button with a speech bubble that stands still, and opens the chat", () => {
+test("Ezeekiel is a round button with his picture and a speech bubble that stands still, and opens the chat", () => {
   const [launcher] = all(/(<button class="launcher"[\s\S]*?<\/button>)/g);
   assert.match(launcher, /type="button" aria-label="Chat with Ezeekiel" aria-expanded="false" aria-controls="chat"/);
-  assert.equal(all(/(<path )/g, launcher).length, 1, "one bubble, with the profile in it");
+  assert.match(launcher, /<img src="assets\/ezeekiel\.webp" width="192" height="192" alt="">/);
+  assert.equal(all(/(<path )/g, launcher).length, 1, "one bubble");
   assert.match(pageWithEzeekiel, /<div class="panel" id="chat" [^>]*hidden>/, "closed until somebody opens it");
   const css = readFileSync(new URL("styles/page.css", SITE), "utf8");
   const rules = [...css.matchAll(/([^{}]*\.launcher[^{}]*)\{([^}]*)\}/g)];
@@ -245,10 +253,10 @@ test("Ezeekiel is a round button with a speech bubble that stands still, and ope
   for (const [, selector, rule] of rules) assert.doesNotMatch(rule, /transition|animation|transform|translate|scale|rotate/, selector.trim());
 });
 
-test("nothing of the robot is left: no body, voice, sounds, sparks or tour", () => {
+test("of the robot only a still picture is left: no 3D body, voice, sounds, sparks or tour", () => {
   assert.deepEqual(readdirSync(new URL("scripts/ezeekiel/", SITE)).sort(), ["human.js", "main.js", "panel.js", "talk.js", "words.js"]);
   assert.ok(!existsSync(new URL("assets/ezeekiel", SITE)));
-  assert.doesNotMatch(pageWithEzeekiel, /data-tour|data-sense|class="sparks|ezeekiel\.webp/);
+  assert.doesNotMatch(pageWithEzeekiel, /data-tour|data-sense|class="sparks/);
   for (const words of [JSON.stringify(content.legal), JSON.stringify(content.projects), JSON.stringify(content.ezeekiel)]) assert.doesNotMatch(words, /\btour\b|\bvoice\b|\bsounds\b|\bflew\b|\brobot\b/i);
 });
 

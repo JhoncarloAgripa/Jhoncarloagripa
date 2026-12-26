@@ -73,6 +73,7 @@ const SHAPE = {
     server: optional(webAddress), // where ezeekiel/server is online; without it Ezeekiel is not on the page
     turnstile: optional(turnstileKey), // the site key of the Turnstile widget his server checks (ezeekiel/server/human.js)
     opening: text, // the first thing in his chat
+    invitation: text, // stays in the heading of the chat window
     privacy: text, // at the bottom of the page
     questions: listOf(text), // buttons below the opening
   }),

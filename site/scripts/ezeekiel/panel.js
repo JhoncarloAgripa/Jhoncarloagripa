@@ -99,7 +99,7 @@ export class Panel {
     if (asked) line(element, "asked", asked);
     const [answer, beside] = [document.createElement("div"), document.createElement("div")];
     answer.className = "answer";
-    answer.append(this.#element.querySelector(".avatar").cloneNode(true), beside); // his profile, from the heading
+    answer.append(this.#element.querySelector(".avatar").cloneNode(true), beside); // his picture, from the heading
     element.append(answer);
     const said = line(beside, "said");
     if (details) beside.append(this.#list(details));
@@ -133,7 +133,7 @@ export class Panel {
     turn.finished = true;
     this.#element.classList.remove("waiting");
     turn.said.replaceChildren(...asNodes(linksIn(turn.said.textContent, this.#known)));
-    if (!turn.said.textContent) turn.answer.remove(); // he goes on with something else, so no profile stands beside nothing
+    if (!turn.said.textContent) turn.answer.remove(); // he goes on with something else, so no picture stands beside nothing
     if (!turn.element.childElementCount) turn.element.remove();
     this.#status.textContent = Array.from(turn.element.querySelectorAll("p, dl"), ({ textContent }) => textContent).join(" ");
     this.#show(buttons);
